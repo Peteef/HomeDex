@@ -90,7 +90,7 @@ describe('plants API', () => {
     const api = fakeApi({ 'PUT /api/m/plant-assistant/plants/1': { status: 204 } });
 
     // When
-    await editPlant({ id: 1, changes: { ...FERN_FIELDS, nextWateringOn: '2026-11-25' } });
+    await editPlant({ id: 1, changes: FERN_FIELDS });
 
     // Then
     expect(api.callsTo('PUT /api/m/plant-assistant/plants/1')[0]?.body).toEqual({
@@ -99,7 +99,6 @@ describe('plants API', () => {
       tags: ['Shade'],
       summerIntervalDays: 7,
       winterIntervalDays: 14,
-      nextWateringOn: '2026-11-25',
     });
   });
 

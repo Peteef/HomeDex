@@ -16,13 +16,8 @@ export interface AddPlantValues extends PlantFormValues {
   lastWateredOn: string;
 }
 
-export interface EditPlantValues extends PlantFormValues {
-  nextWateringOn: string;
-}
-
 export type PlantFormField = Exclude<keyof PlantFormValues, 'tags' | 'photo'>;
 export type AddPlantField = PlantFormField | 'lastWateredOn';
-export type EditPlantField = PlantFormField | 'nextWateringOn';
 
 export type FieldError =
   | 'nameRequired'
@@ -30,8 +25,7 @@ export type FieldError =
   | 'descriptionTooLong'
   | 'intervalInvalid'
   | 'dateRequired'
-  | 'dateInFuture'
-  | 'dateInPast';
+  | 'dateInFuture';
 
 export type FormErrors<Field extends string> = Partial<Record<Field, FieldError>>;
 export type ErrorEntry<Field extends string> = [Field, FieldError | undefined];
@@ -49,5 +43,4 @@ export interface AddPlantContext {
 
 export interface EditPlantContext {
   plant: PlantDetails;
-  today: string;
 }

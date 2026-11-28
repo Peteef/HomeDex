@@ -1,11 +1,11 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import i18next from 'i18next';
 import { describe, expect, it, vi } from 'vitest';
-import type { EditPlantValues } from '../../types.ts';
+import type { PlantFormValues } from '../../types.ts';
 import type { EditPlantFormProps } from '../EditPlantForm.tsx';
 import { EditPlantForm } from '../EditPlantForm.tsx';
 
-const VALUES: EditPlantValues = {
+const VALUES: PlantFormValues = {
   name: "Bulbasaur's fern",
   description: '',
   tags: [],
@@ -13,7 +13,6 @@ const VALUES: EditPlantValues = {
   summerIntervalDays: '7',
   winterIntervalDays: '14',
   photo: { kind: 'keep' },
-  nextWateringOn: '2026-11-17',
 };
 
 const renderForm = (props: Partial<EditPlantFormProps> = {}) => {
@@ -27,7 +26,6 @@ const renderForm = (props: Partial<EditPlantFormProps> = {}) => {
       tagSuggestions={[]}
       photoUrl={null}
       photoUnreadable={false}
-      dateLimits={{ min: '2026-11-20' }}
       saving={false}
       failed={false}
       onChange={onChange}
@@ -55,29 +53,16 @@ describe('EditPlantForm', () => {
     expect(screen.getByRole('group', { name: 'Water every' })).toBeInTheDocument();
   });
 
-  it('should ask for the next watering within its limits', () => {
+  it('should ask for no date', () => {
     // When
     renderForm();
 
     // Then
-    expect(field('Next watering')).toHaveAttribute('type', 'date');
-    expect(field('Next watering')).toHaveValue('2026-11-17');
-    expect(field('Next watering')).toHaveAttribute(...['min', '2026-11-20']);
+    expect(screen.queryByLabelText('Next watering')).not.toBeInTheDocument();
     expect(screen.queryByLabelText('Last watered')).not.toBeInTheDocument();
   });
 
-  it('should pass on a change of the next watering', () => {
-    // Given
-    const onChange = renderForm();
-
-    // When
-    fireEvent.change(field('Next watering'), { target: { value: '2026-11-25' } });
-
-    // Then
-    expect(onChange).toHaveBeenCalledWith('nextWateringOn', '2026-11-25');
-  });
-
-  it('should pass on a change of the other fields', () => {
+  it('should pass on a change of a field', () => {
     // Given
     const onChange = renderForm();
 
@@ -90,11 +75,10 @@ describe('EditPlantForm', () => {
 
   it('should show the errors next to their fields', () => {
     // When
-    renderForm({ errors: { name: 'nameRequired', nextWateringOn: 'dateInPast' } });
+    renderForm({ errors: { name: 'nameRequired' } });
 
     // Then
     expect(field('Name')).toHaveAccessibleDescription('Enter a name.');
-    expect(field('Next watering')).toHaveAccessibleDescription('Choose today or a later date.');
   });
 
   it('should show its text in Polish', async () => {
@@ -105,6 +89,6 @@ describe('EditPlantForm', () => {
     renderForm();
 
     // Then
-    expect(field('Następne podlewanie')).toBeInTheDocument();
+    expect(field('Nazwa')).toBeInTheDocument();
   });
 });

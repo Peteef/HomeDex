@@ -223,19 +223,13 @@ export const plantsService = (db: Storage, { today }: PlantsServiceOptions): Pla
     return detailsOf(requirePlant(id), day);
   };
 
-  // A changed next watering must not be in the past; an unchanged one stays even when it is,
-  // so editing an overdue plant's name keeps it overdue.
-  const edit = (id: number, { nextWateringOn, photo, ...fields }: PlantChanges): void => {
+  const edit = (id: number, { photo, ...fields }: PlantChanges): void => {
     const valid = validate(fields);
     const jpeg = decodedPhoto(photo);
-    const current = requirePlant(id);
-
-    if (nextWateringOn !== current.nextWateringOn && daysBetween(today(), nextWateringOn) < 0) {
-      throw invalidPlant('The next watering is in the past');
-    }
+    const { lastWateredOn, nextWateringOn } = requirePlant(id);
 
     db.transaction(() => {
-      plants.update(id, { ...valid, lastWateredOn: current.lastWateredOn, nextWateringOn });
+      plants.update(id, { ...valid, lastWateredOn, nextWateringOn });
       savePhoto(id, jpeg);
     })();
   };

@@ -84,7 +84,6 @@ export default {
     },
     editPlantForm: {
       title: 'Edit {{name}}',
-      nextWatering: 'Next watering',
     },
     plantForm: {
       name: 'Name',
@@ -103,7 +102,6 @@ export default {
         intervalInvalid: 'Enter whole days from 1 to 365.',
         dateRequired: 'Choose a date.',
         dateInFuture: "This date can't be in the future.",
-        dateInPast: 'Choose today or a later date.',
       },
     },
     photoField: {

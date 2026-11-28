@@ -19,9 +19,8 @@ const FERN_CHANGES = {
   name: "Bulbasaur's fern",
   description: null,
   tags: [],
-  summerIntervalDays: 7,
+  summerIntervalDays: 3,
   winterIntervalDays: 30,
-  nextWateringOn: '2026-06-10',
 };
 
 const PREVIOUS = { lastWateredOn: '2026-06-01', nextWateringOn: '2026-06-08' };
@@ -184,7 +183,7 @@ describe('watering routes', () => {
       expect((await plantOf(id)).plant).toMatchObject(PREVIOUS);
     });
 
-    it('should answer 409 when the plant changed since', async () => {
+    it('should answer 409 when the intervals changed since', async () => {
       // Given
       const { send, createFern } = await signedInApp();
       const id = await createFern();

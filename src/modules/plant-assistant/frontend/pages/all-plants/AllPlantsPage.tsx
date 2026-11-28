@@ -176,7 +176,7 @@ export const AllPlantsPage = () => {
 
   const editOpened = (): void => {
     if (openPlant.data !== undefined) {
-      editor.open(openPlant.data.plant, openPlant.data.today);
+      editor.open(openPlant.data.plant);
     }
   };
 
@@ -272,7 +272,6 @@ export const AllPlantsPage = () => {
           tagSuggestions={tags.data?.tags ?? NO_TAGS}
           photoUrl={editor.photoUrl}
           photoUnreadable={editor.form.photoUnreadable}
-          dateLimits={editor.dateLimits}
           saving={editor.saving}
           failed={editor.failed}
           onChange={editor.change}

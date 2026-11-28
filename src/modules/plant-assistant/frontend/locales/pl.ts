@@ -95,7 +95,6 @@ export default {
     },
     editPlantForm: {
       title: 'Edycja: {{name}}',
-      nextWatering: 'Następne podlewanie',
     },
     plantForm: {
       name: 'Nazwa',
@@ -114,7 +113,6 @@ export default {
         intervalInvalid: 'Wpisz pełne dni, od 1 do 365.',
         dateRequired: 'Wybierz datę.',
         dateInFuture: 'Ta data nie może być w przyszłości.',
-        dateInPast: 'Wybierz dzisiejszą lub późniejszą datę.',
       },
     },
     photoField: {

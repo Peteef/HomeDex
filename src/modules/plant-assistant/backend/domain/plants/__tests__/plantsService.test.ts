@@ -30,13 +30,12 @@ const newService = (initialToday = '2026-06-03') => {
   };
 };
 
-const changesOf = (plant: NewPlant, nextWateringOn: string): PlantChanges => ({
+const changesOf = (plant: NewPlant): PlantChanges => ({
   name: plant.name,
   description: plant.description,
   tags: plant.tags,
   summerIntervalDays: plant.summerIntervalDays,
   winterIntervalDays: plant.winterIntervalDays,
-  nextWateringOn,
 });
 
 const errorOf = (action: () => unknown): PlantError => {
@@ -275,7 +274,6 @@ describe('plants service', () => {
         tags: ['Balcony'],
         summerIntervalDays: 3,
         winterIntervalDays: 10,
-        nextWateringOn: '2026-06-08',
       });
 
       // Then
@@ -296,66 +294,28 @@ describe('plants service', () => {
       const fern = service.create(FERN);
 
       // When
-      service.edit(fern.id, { ...changesOf(FERN, '2026-06-08'), summerIntervalDays: 2 });
+      service.edit(fern.id, { ...changesOf(FERN), summerIntervalDays: 2 });
 
       // Then
       expect(service.get(fern.id).plant.nextWateringOn).toBe('2026-06-08');
     });
 
-    it('should move the next watering to a later day', () => {
-      // Given
-      const { service } = newService();
-      const fern = service.create(FERN);
-
-      // When
-      service.edit(fern.id, changesOf(FERN, '2026-06-20'));
-
-      // Then
-      expect(service.get(fern.id).plant.nextWateringOn).toBe('2026-06-20');
-    });
-
-    it('should accept a changed next watering today', () => {
-      // Given
-      const { service } = newService();
-      const fern = service.create(FERN);
-
-      // When
-      service.edit(fern.id, changesOf(FERN, '2026-06-03'));
-
-      // Then
-      expect(service.get(fern.id).plant.urgency).toBe('today');
-    });
-
-    it('should keep a past next watering when it is not changed', () => {
+    it('should keep the dates when a plant is edited', () => {
       // Given
       const { service, moveTo } = newService();
       const fern = service.create(FERN);
       moveTo('2026-06-12');
 
       // When
-      service.edit(fern.id, { ...changesOf(FERN, '2026-06-08'), name: 'Oddish' });
+      service.edit(fern.id, { ...changesOf(FERN), name: 'Oddish' });
 
       // Then
       expect(service.get(fern.id).plant).toMatchObject({
         name: 'Oddish',
+        lastWateredOn: '2026-06-01',
         nextWateringOn: '2026-06-08',
         urgency: 'overdue',
       });
-    });
-
-    it('should reject a changed next watering when it is in the past', () => {
-      // Given
-      const { service } = newService();
-      const fern = service.create(FERN);
-
-      // When
-      const error = errorOf(() => {
-        service.edit(fern.id, changesOf(FERN, '2026-06-02'));
-      });
-
-      // Then
-      expect(error.code).toBe('invalid');
-      expect(service.get(fern.id).plant.nextWateringOn).toBe('2026-06-08');
     });
 
     it('should reject invalid fields', () => {
@@ -365,7 +325,7 @@ describe('plants service', () => {
 
       // When
       const error = errorOf(() => {
-        service.edit(fern.id, { ...changesOf(FERN, '2026-06-08'), name: '' });
+        service.edit(fern.id, { ...changesOf(FERN), name: '' });
       });
 
       // Then
@@ -375,7 +335,7 @@ describe('plants service', () => {
     it('should reject an unknown plant', () => {
       // When
       const error = errorOf(() => {
-        newService().service.edit(42, changesOf(FERN, '2026-06-08'));
+        newService().service.edit(42, changesOf(FERN));
       });
 
       // Then
@@ -444,19 +404,6 @@ describe('plants service', () => {
       // Then
       expect(service.countDue()).toBe(2);
     });
-
-    it('should not count a plant whose next watering moved later', () => {
-      // Given
-      const { service } = newService('2026-06-03');
-      const ivy = { ...FERN, name: "Oddish's ivy", lastWateredOn: '2026-05-20' };
-      const { id } = service.create(ivy);
-
-      // When
-      service.edit(id, changesOf(ivy, '2026-06-05'));
-
-      // Then
-      expect(service.countDue()).toBe(0);
-    });
   });
 
   describe('photo', () => {
@@ -496,7 +443,7 @@ describe('plants service', () => {
       const plant = service.create({ ...FERN, photo: base64Of(JPEG) });
 
       // When
-      service.edit(plant.id, changesOf(FERN, '2026-06-08'));
+      service.edit(plant.id, changesOf(FERN));
 
       // Then
       expect(service.photo(plant.id).jpeg).toEqual(JPEG);
@@ -508,7 +455,7 @@ describe('plants service', () => {
       const plant = service.create({ ...FERN, photo: base64Of(JPEG) });
 
       // When
-      service.edit(plant.id, { ...changesOf(FERN, '2026-06-08'), photo: base64Of(OTHER_JPEG) });
+      service.edit(plant.id, { ...changesOf(FERN), photo: base64Of(OTHER_JPEG) });
 
       // Then
       const photo = service.photo(plant.id);
@@ -522,7 +469,7 @@ describe('plants service', () => {
       const plant = service.create({ ...FERN, photo: base64Of(JPEG) });
 
       // When
-      service.edit(plant.id, { ...changesOf(FERN, '2026-06-08'), photo: null });
+      service.edit(plant.id, { ...changesOf(FERN), photo: null });
 
       // Then
       expect(service.get(plant.id).plant.photoId).toBeNull();

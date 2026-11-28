@@ -170,7 +170,7 @@ describe('plants queries', () => {
       await act(() =>
         result.current.mutation.mutateAsync({
           id: 1,
-          changes: { ...FERN_FIELDS, nextWateringOn: '2026-11-25' },
+          changes: FERN_FIELDS,
         }),
       );
 

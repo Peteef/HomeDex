@@ -464,7 +464,6 @@ describe('AllPlantsPage', () => {
         tags: [],
         summerIntervalDays: 7,
         winterIntervalDays: 28,
-        nextWateringOn: '2026-11-25',
       });
 
       expect(api.callsTo(FERN_PATH)).toHaveLength(2);
