@@ -7,12 +7,19 @@ export interface CalendarPlant {
   daysUntil: number;
 }
 
+export interface CalendarWatering {
+  id: number;
+  name: string;
+}
+
 export interface CalendarDay {
   date: string;
   inMonth: boolean;
   isToday: boolean;
   isPast: boolean;
+  isWeekend: boolean;
   plants: CalendarPlant[];
+  watered: CalendarWatering[];
 }
 
 export interface CalendarMonth {

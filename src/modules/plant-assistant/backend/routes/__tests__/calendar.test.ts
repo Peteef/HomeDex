@@ -46,7 +46,7 @@ describe('calendar routes', () => {
     });
   });
 
-  it.each(['2026-06', '2027-06'])('should answer the month %s', async (month) => {
+  it.each(['2025-06', '2026-06', '2027-06'])('should answer the month %s', async (month) => {
     // Given
     const { get } = await signedInApp();
 
@@ -58,7 +58,7 @@ describe('calendar routes', () => {
     expect(response.body).toMatchObject({ month });
   });
 
-  it.each(['month=2026-05', 'month=2027-07', 'month=june', 'month=2026-06&month=2026-07'])(
+  it.each(['month=2025-05', 'month=2027-07', 'month=june', 'month=2026-06&month=2026-07'])(
     'should answer 400 to %s',
     async (query) => {
       // Given
