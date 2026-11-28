@@ -6,6 +6,7 @@ import {
   invalidWatering,
   plantNotDue,
   plantNotFound,
+  plantWateredToday,
   undoUnavailable,
   wateringNotFound,
 } from './errors.ts';
@@ -29,11 +30,12 @@ export interface WateringServiceOptions {
 const isDue = (plant: StoredPlant, today: string): boolean =>
   daysBetween(today, plant.nextWateringOn) <= 0;
 
-// The plant was due before the watering, so its last watering was before today and its next one
-// on or before today.
+const isWateredBefore = (lastWateredOn: string, today: string): boolean =>
+  daysBetween(today, lastWateredOn) < 0;
+
+// A plant is watered at most once a day, so before a watering its last one was on an earlier day.
 const isPossibleBeforeWatering = (previous: PlantDates, today: string): boolean =>
-  daysBetween(today, previous.lastWateredOn) < 0 &&
-  daysBetween(today, previous.nextWateringOn) <= 0;
+  isWateredBefore(previous.lastWateredOn, today);
 
 const isPostponeDays = (days: number): boolean =>
   Number.isInteger(days) && days >= MIN_POSTPONE_DAYS && days <= MAX_POSTPONE_DAYS;
@@ -65,6 +67,16 @@ export const wateringService = (
     return plant;
   };
 
+  const requireNotWateredToday = (id: number, day: string): StoredPlant => {
+    const plant = requirePlant(id);
+
+    if (!isWateredBefore(plant.lastWateredOn, day)) {
+      throw plantWateredToday(id);
+    }
+
+    return plant;
+  };
+
   const requireWatering = (plantId: number, id: number): StoredWateringEvent => {
     const watering = events.find(plantId, id);
 
@@ -85,7 +97,7 @@ export const wateringService = (
 
   const water = (plantId: number, user: CurrentUser): Watering => {
     const day = today();
-    const plant = requireDuePlant(plantId, day);
+    const plant = requireNotWateredToday(plantId, day);
 
     const wateringId = db.transaction(() => {
       const id = events.insert({

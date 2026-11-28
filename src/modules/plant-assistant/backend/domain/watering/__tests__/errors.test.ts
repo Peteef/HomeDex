@@ -3,6 +3,7 @@ import {
   invalidWatering,
   plantNotDue,
   plantNotFound,
+  plantWateredToday,
   undoUnavailable,
   WateringError,
   wateringNotFound,
@@ -40,6 +41,17 @@ describe('watering errors', () => {
 
     // Then
     expect(error).toMatchObject({ code: 'conflict', message: 'Plant 42 is not due' });
+  });
+
+  it('should build a conflict when the plant was already watered today', () => {
+    // When
+    const error = plantWateredToday(42);
+
+    // Then
+    expect(error).toMatchObject({
+      code: 'conflict',
+      message: 'Plant 42 was already watered today',
+    });
   });
 
   it('should build a conflict when the undo is no longer possible', () => {
