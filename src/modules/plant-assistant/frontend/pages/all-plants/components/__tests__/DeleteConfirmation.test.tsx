@@ -5,9 +5,7 @@ import { DeleteConfirmation } from '../DeleteConfirmation.tsx';
 describe('DeleteConfirmation', () => {
   it('should warn that the history goes too and it cannot be undone', () => {
     // When
-    render(
-      <DeleteConfirmation deleting={false} failed={false} onDelete={vi.fn()} onCancel={vi.fn()} />,
-    );
+    render(<DeleteConfirmation deleting={false} failed={false} onDelete={vi.fn()} />);
 
     // Then
     expect(
@@ -19,9 +17,7 @@ describe('DeleteConfirmation', () => {
     // Given
     const onDelete = vi.fn();
 
-    render(
-      <DeleteConfirmation deleting={false} failed={false} onDelete={onDelete} onCancel={vi.fn()} />,
-    );
+    render(<DeleteConfirmation deleting={false} failed={false} onDelete={onDelete} />);
 
     // When
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
@@ -30,33 +26,25 @@ describe('DeleteConfirmation', () => {
     expect(onDelete).toHaveBeenCalledOnce();
   });
 
-  it('should cancel', () => {
-    // Given
-    const onCancel = vi.fn();
-
-    render(
-      <DeleteConfirmation deleting={false} failed={false} onDelete={vi.fn()} onCancel={onCancel} />,
-    );
-
+  it('should offer only Delete', () => {
     // When
-    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    render(<DeleteConfirmation deleting={false} failed={false} onDelete={vi.fn()} />);
 
     // Then
-    expect(onCancel).toHaveBeenCalledOnce();
+    expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual(['Delete']);
   });
 
-  it('should disable both buttons while deleting', () => {
+  it('should disable Delete while deleting', () => {
     // When
-    render(<DeleteConfirmation deleting failed={false} onDelete={vi.fn()} onCancel={vi.fn()} />);
+    render(<DeleteConfirmation deleting failed={false} onDelete={vi.fn()} />);
 
     // Then
     expect(screen.getByRole('button', { name: 'Deleting…' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled();
   });
 
   it('should say so when deleting failed', () => {
     // When
-    render(<DeleteConfirmation deleting={false} failed onDelete={vi.fn()} onCancel={vi.fn()} />);
+    render(<DeleteConfirmation deleting={false} failed onDelete={vi.fn()} />);
 
     // Then
     expect(screen.getByRole('alert')).toHaveTextContent("Can't delete the plant. Try again.");

@@ -453,7 +453,7 @@ describe('AllPlantsPage', () => {
       expect(document.documentElement.style.overflow).toBe('');
     });
 
-    it('should go back to the details when deleting is cancelled', async () => {
+    it('should go back to the details when the question is closed', async () => {
       // Given
       const api = openPage([FERN], { [FERN_PATH]: ok({ today: TODAY, plant: FERN_DETAILS }) });
       const details = await openDetails();
@@ -461,7 +461,7 @@ describe('AllPlantsPage', () => {
       const question = screen.getByRole('dialog', { name: "Delete Bulbasaur's fern?" });
 
       // When
-      fireEvent.click(within(question).getByRole('button', { name: 'Cancel' }));
+      fireEvent.click(within(question).getByRole('button', { name: 'Close' }));
 
       // Then
       expect(screen.getByRole('dialog', { name: "Bulbasaur's fern" })).toBeInTheDocument();
