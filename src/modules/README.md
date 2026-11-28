@@ -23,6 +23,7 @@ src/modules/<id>/
     domain/<name>/       logic of one area behind an index.ts, repositories in internal/
     routes/              thin HTTP handlers: validate, call a domain service, shape the response
     migrations/          NNN_name.sql
+    dev-data/            mock data for testing by hand: index.ts exports devData (see Data)
 ```
 
 `backend/` is optional: a module may be only a page.
@@ -228,6 +229,7 @@ export const register: RegisterModule = ({ router, storage, currentUser, logger 
 - Every table name starts with the id in snake_case plus `_`: module `shopping-list` creates `shopping_list_items`.
 - A merged migration is final: never edit it, add a new one. The server refuses to start when an applied migration's file has changed.
 - Removing or disabling a module leaves its tables and data. Deleting data is a separate, deliberate step.
+- Mock data (optional): `backend/dev-data/index.ts` exports `devData: ModuleDevData` (type from `#platform/backend`) with `seed(ctx)` and `wipe(storage, ids)`. `npm run dev-data -- seed` calls `seed` with `{ storage, today, accounts }` (`accounts` holds at least one active account) in a transaction; it returns the ids of what it added, and `wipe` gets them back to remove exactly that, skipping ids already gone. Seeding again wipes the earlier mock data first. Write through the module's own domain services, so the data follows the module's rules, and give dates relative to `today`. Only that command runs it: the server never imports `dev-data/`, and the Docker image leaves it out. `wipe --all` needs no module code: it empties the tables the module's migrations create.
 
 ## Optional props
 

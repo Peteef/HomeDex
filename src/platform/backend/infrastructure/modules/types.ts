@@ -20,6 +20,22 @@ export interface ModuleContext {
 
 export type RegisterModule = (ctx: ModuleContext) => void;
 
+export interface DevDataContext {
+  storage: Storage;
+  // Today's date as YYYY-MM-DD in the household time zone, as ctx.today() gives it.
+  today: string;
+  accounts: readonly [CurrentUser, ...CurrentUser[]];
+}
+
+// Mock data for testing by hand, exported as `devData` from backend/dev-data/index.ts. Only
+// `npm run dev-data` runs it; the server and the Docker image never see it.
+export interface ModuleDevData {
+  // Adds the mock data and returns the ids of what it added, which `wipe` gets back later.
+  seed: (ctx: DevDataContext) => number[];
+  // Removes what `seed` added, skipping ids that are already gone.
+  wipe: (storage: Storage, ids: readonly number[]) => void;
+}
+
 export interface LoadedModule {
   manifest: ModuleManifest;
   register: RegisterModule | null;

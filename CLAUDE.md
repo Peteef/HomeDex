@@ -16,6 +16,7 @@ A private, Pokémon-themed mission control for a household: a greeting, quick-fi
 - `npm test` (Vitest); `npm run test:e2e` (Playwright: desktop Chrome and Safari, two phone viewports; Safari and the iPhones run Playwright's WebKit build, close to Safari but not the real browser). `npm run test:coverage` adds a coverage report (a report only, no threshold).
 - `npm run fix`: Prettier and ESLint auto-fix. `npm run verify`: typecheck, lint (boundary rules included), format check, unit tests and build; CI runs the same.
 - `npm run users -- list | create | edit | archive | restore`: the account CLI.
+- `npm run dev-data -- seed | wipe [--all] [--module <id>]`: adds or removes each module's mock data (`backend/dev-data/`) in the local database; accounts are never touched.
 
 ## Tech
 
