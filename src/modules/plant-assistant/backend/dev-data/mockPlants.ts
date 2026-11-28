@@ -10,11 +10,12 @@ export interface MockPlant extends PlantFields {
   pastWaterings: number;
 }
 
-// Every urgency, a crowded calendar day (in 6 days), long and short intervals, tags with Polish
-// letters, one long name with many tags, and plants with and without a photo or a description.
+// Latin names, Polish tags and descriptions. Every urgency, a crowded calendar day (in 6 days),
+// long and short intervals, tags with Polish letters, one long name with many tags, and plants
+// with and without a photo or a description.
 export const MOCK_PLANTS: readonly MockPlant[] = [
   {
-    name: 'Monstera dziurawa',
+    name: 'Monstera deliciosa',
     description: 'Lubi jasne, rozproszone światło. Raz w miesiącu przetrzeć liście z kurzu.',
     tags: ['Salon', 'Duże'],
     summerIntervalDays: 7,
@@ -24,7 +25,7 @@ export const MOCK_PLANTS: readonly MockPlant[] = [
     pastWaterings: 8,
   },
   {
-    name: 'Fikus sprężysty',
+    name: 'Ficus elastica',
     description: null,
     tags: ['Salon'],
     summerIntervalDays: 7,
@@ -34,7 +35,7 @@ export const MOCK_PLANTS: readonly MockPlant[] = [
     pastWaterings: 6,
   },
   {
-    name: 'Paproć nefrolepis',
+    name: 'Nephrolepis exaltata',
     description: 'Lubi wilgoć: zraszać liście w ciepłe dni.\nNie stawiać przy kaloryferze.',
     tags: ['Łazienka', 'Cień'],
     summerIntervalDays: 3,
@@ -44,7 +45,7 @@ export const MOCK_PLANTS: readonly MockPlant[] = [
     pastWaterings: 10,
   },
   {
-    name: 'Zamiokulkas',
+    name: 'Zamioculcas zamiifolia',
     description: 'Prawie niezniszczalny. Lepiej podlać za mało niż za dużo.',
     tags: ['Sypialnia', 'Łatwe w uprawie'],
     summerIntervalDays: 14,
@@ -54,7 +55,7 @@ export const MOCK_PLANTS: readonly MockPlant[] = [
     pastWaterings: 4,
   },
   {
-    name: 'Skrzydłokwiat',
+    name: 'Spathiphyllum wallisii',
     description: null,
     tags: ['Kuchnia', 'Kwitnące'],
     summerIntervalDays: 4,
@@ -64,7 +65,7 @@ export const MOCK_PLANTS: readonly MockPlant[] = [
     pastWaterings: 8,
   },
   {
-    name: 'Aloes zwyczajny',
+    name: 'Aloe vera',
     description: 'Sok z liści przydaje się na oparzenia.',
     tags: ['Kuchnia', 'Sukulenty'],
     summerIntervalDays: 14,
@@ -74,7 +75,7 @@ export const MOCK_PLANTS: readonly MockPlant[] = [
     pastWaterings: 4,
   },
   {
-    name: 'Sansewieria',
+    name: 'Sansevieria trifasciata',
     description: null,
     tags: ['Sypialnia', 'Łatwe w uprawie'],
     summerIntervalDays: 14,
@@ -84,7 +85,7 @@ export const MOCK_PLANTS: readonly MockPlant[] = [
     pastWaterings: 3,
   },
   {
-    name: 'Bazylia',
+    name: 'Ocimum basilicum',
     description: 'Na parapecie w kuchni. Zrywać listki od góry.',
     tags: ['Kuchnia', 'Zioła', 'Parapet'],
     summerIntervalDays: 2,
@@ -94,7 +95,7 @@ export const MOCK_PLANTS: readonly MockPlant[] = [
     pastWaterings: 10,
   },
   {
-    name: 'Grubosz jajowaty',
+    name: 'Crassula ovata',
     description: null,
     tags: ['Sukulenty', 'Parapet'],
     summerIntervalDays: 10,
@@ -104,7 +105,7 @@ export const MOCK_PLANTS: readonly MockPlant[] = [
     pastWaterings: 3,
   },
   {
-    name: 'Storczyk falenopsis',
+    name: 'Phalaenopsis amabilis',
     description: 'Podlewać przez zanurzenie doniczki w wodzie na 10 minut.',
     tags: ['Łazienka', 'Kwitnące'],
     summerIntervalDays: 7,
@@ -114,7 +115,7 @@ export const MOCK_PLANTS: readonly MockPlant[] = [
     pastWaterings: 5,
   },
   {
-    name: 'Epipremnum złociste na najwyższej półce regału w salonie',
+    name: "Epipremnum aureum 'Marble Queen' z najwyższej półki regału",
     description: 'Prezent od babci. Pędy przycinać, gdy sięgną podłogi.',
     tags: ['Salon', 'Regał', 'Zwisające', 'Mało światła', 'Łatwe w uprawie', 'Prezent'],
     summerIntervalDays: 7,
@@ -124,7 +125,7 @@ export const MOCK_PLANTS: readonly MockPlant[] = [
     pastWaterings: 5,
   },
   {
-    name: 'Kaktus z parapetu',
+    name: 'Echinopsis oxygona',
     description: 'Zimą prawie bez wody, w chłodnym miejscu.',
     tags: ['Kaktusy', 'Parapet'],
     summerIntervalDays: 14,
@@ -134,7 +135,7 @@ export const MOCK_PLANTS: readonly MockPlant[] = [
     pastWaterings: 3,
   },
   {
-    name: 'Kalatea',
+    name: 'Calathea orbifolia',
     description: 'Tylko odstana woda, bez wapnia.',
     tags: ['Sypialnia', 'Cień'],
     summerIntervalDays: 5,
@@ -144,7 +145,7 @@ export const MOCK_PLANTS: readonly MockPlant[] = [
     pastWaterings: 6,
   },
   {
-    name: 'Dracena obrzeżona',
+    name: 'Dracaena marginata',
     description: null,
     tags: ['Gabinet'],
     summerIntervalDays: 10,
@@ -154,7 +155,7 @@ export const MOCK_PLANTS: readonly MockPlant[] = [
     pastWaterings: 4,
   },
   {
-    name: 'Bluszcz pospolity',
+    name: 'Hedera helix',
     description: null,
     tags: ['Balkon'],
     summerIntervalDays: 3,
@@ -164,7 +165,7 @@ export const MOCK_PLANTS: readonly MockPlant[] = [
     pastWaterings: 6,
   },
   {
-    name: 'Peperomia',
+    name: 'Peperomia obtusifolia',
     description: null,
     tags: ['Gabinet', 'Małe'],
     summerIntervalDays: 7,
@@ -174,7 +175,7 @@ export const MOCK_PLANTS: readonly MockPlant[] = [
     pastWaterings: 4,
   },
   {
-    name: 'Drzewko oliwne',
+    name: 'Olea europaea',
     description: 'Na balkonie od maja do września, zimą w jasnym, chłodnym pokoju.',
     tags: ['Balkon', 'Duże'],
     summerIntervalDays: 5,
@@ -184,7 +185,7 @@ export const MOCK_PLANTS: readonly MockPlant[] = [
     pastWaterings: 4,
   },
   {
-    name: 'Baobab',
+    name: 'Adansonia digitata',
     description: 'Rośnie powoli. Zimą odpoczywa i prawie nie potrzebuje wody.',
     tags: ['Gabinet', 'Rarytas'],
     summerIntervalDays: 21,
