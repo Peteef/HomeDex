@@ -24,7 +24,6 @@ const plantFieldsSchema = z.object({
 });
 
 const newPlantSchema = plantFieldsSchema.extend({ lastWateredOn: dateSchema });
-const plantChangesSchema = plantFieldsSchema.extend({ nextWateringOn: dateSchema });
 
 export interface PlantsRoutesOptions {
   plants: PlantsService;
@@ -55,7 +54,7 @@ export const plantsRoutes = ({ plants }: PlantsRoutesOptions): Router => {
   });
 
   router.put('/plants/:id', (req, res) => {
-    const body = plantChangesSchema.safeParse(req.body);
+    const body = plantFieldsSchema.safeParse(req.body);
 
     if (!body.success) {
       res.status(BAD_REQUEST).json(INVALID_PLANT_RESPONSE);

@@ -46,9 +46,7 @@ export interface NewPlant extends PlantFields, PhotoInput {
   lastWateredOn: string;
 }
 
-export interface PlantChanges extends PlantFields, PhotoInput {
-  nextWateringOn: string;
-}
+export type PlantChanges = PlantFields & PhotoInput;
 
 export interface PlantEdit {
   id: number;

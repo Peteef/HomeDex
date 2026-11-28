@@ -6,7 +6,6 @@ import type { PlantDetails } from '../../../../features/plants/index.ts';
 import { useEditPlantForm } from '../useEditPlantForm.ts';
 
 const EDIT = 'PUT /api/m/plant-assistant/plants/1';
-const TODAY = '2026-11-20';
 
 const FERN: PlantDetails = {
   id: 1,
@@ -31,21 +30,20 @@ type Form = ReturnType<typeof renderForm>;
 
 const openFern = (form: Form) => {
   act(() => {
-    form.result.current.open(FERN, TODAY);
+    form.result.current.open(FERN);
   });
 };
 
 describe('useEditPlantForm', () => {
-  it('should be closed at first, with no date limits', () => {
+  it('should be closed at first', () => {
     // When
     const { result } = renderForm();
 
     // Then
     expect(result.current.form).toBeNull();
-    expect(result.current.dateLimits).toEqual({});
   });
 
-  it('should open with the values of the plant and no limit on its unchanged next watering', () => {
+  it('should open with the values of the plant', () => {
     // Given
     const form = renderForm();
 
@@ -54,9 +52,7 @@ describe('useEditPlantForm', () => {
 
     // Then
     expect(form.result.current.form?.values.name).toBe("Bulbasaur's fern");
-    expect(form.result.current.form?.values.nextWateringOn).toBe('2026-11-17');
     expect(form.result.current.form?.context.plant).toBe(FERN);
-    expect(form.result.current.dateLimits).toEqual({});
   });
 
   it('should show the photo of the plant until it is removed', () => {
@@ -64,7 +60,7 @@ describe('useEditPlantForm', () => {
     const form = renderForm();
 
     act(() => {
-      form.result.current.open({ ...FERN, photoId: 4 }, TODAY);
+      form.result.current.open({ ...FERN, photoId: 4 });
     });
 
     expect(form.result.current.photoUrl).toBe('/api/m/plant-assistant/plants/1/photo?v=4');
@@ -84,7 +80,7 @@ describe('useEditPlantForm', () => {
     const form = renderForm();
 
     act(() => {
-      form.result.current.open({ ...FERN, photoId: 4 }, TODAY);
+      form.result.current.open({ ...FERN, photoId: 4 });
     });
 
     act(() => {
@@ -96,7 +92,7 @@ describe('useEditPlantForm', () => {
     });
 
     act(() => {
-      form.result.current.open({ ...FERN, photoId: 4 }, TODAY);
+      form.result.current.open({ ...FERN, photoId: 4 });
       form.result.current.removePhoto();
     });
 
@@ -112,20 +108,6 @@ describe('useEditPlantForm', () => {
 
     expect(api.callsTo(EDIT)[0]?.body).not.toHaveProperty('photo');
     expect(api.callsTo(EDIT)[1]?.body).toMatchObject({ photo: null });
-  });
-
-  it('should allow no next watering before today once it is changed', () => {
-    // Given
-    const form = renderForm();
-    openFern(form);
-
-    // When
-    act(() => {
-      form.result.current.change('nextWateringOn', '2026-11-25');
-    });
-
-    // Then
-    expect(form.result.current.dateLimits).toEqual({ min: '2026-11-20' });
   });
 
   it('should save the changes of the plant and close when they are saved', async () => {
@@ -154,7 +136,6 @@ describe('useEditPlantForm', () => {
       tags: [],
       summerIntervalDays: 7,
       winterIntervalDays: 21,
-      nextWateringOn: '2026-11-17',
     });
   });
 

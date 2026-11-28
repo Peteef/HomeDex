@@ -21,7 +21,6 @@ const FERN_CHANGES = {
   tags: ['Salon'],
   summerIntervalDays: 7,
   winterIntervalDays: 30,
-  nextWateringOn: '2026-06-08',
 };
 
 const signedInApp = async () => {
@@ -141,7 +140,7 @@ describe('plants routes', () => {
     });
   });
 
-  it('should edit a plant', async () => {
+  it('should edit a plant and keep its dates', async () => {
     // Given
     const { send, create } = await signedInApp();
     const { plant } = await create();
@@ -150,6 +149,24 @@ describe('plants routes', () => {
     const response = await send('put', `${PLANTS}/${String(plant.id)}`, {
       ...FERN_CHANGES,
       name: 'Oddish',
+    });
+
+    // Then
+    expect(response.status).toBe(204);
+
+    expect((await send('get', `${PLANTS}/${String(plant.id)}`)).body).toMatchObject({
+      plant: { name: 'Oddish', lastWateredOn: '2026-06-01', nextWateringOn: '2026-06-08' },
+    });
+  });
+
+  it('should ignore a next watering when an edit sends one', async () => {
+    // Given
+    const { send, create } = await signedInApp();
+    const { plant } = await create();
+
+    // When
+    const response = await send('put', `${PLANTS}/${String(plant.id)}`, {
+      ...FERN_CHANGES,
       nextWateringOn: '2026-06-20',
     });
 
@@ -157,7 +174,7 @@ describe('plants routes', () => {
     expect(response.status).toBe(204);
 
     expect((await send('get', `${PLANTS}/${String(plant.id)}`)).body).toMatchObject({
-      plant: { name: 'Oddish', nextWateringOn: '2026-06-20' },
+      plant: { nextWateringOn: '2026-06-08' },
     });
   });
 
@@ -215,21 +232,6 @@ describe('plants routes', () => {
 
     // When
     const response = await send('post', PLANTS, { ...FERN, lastWateredOn: '2026-06-04' });
-
-    // Then
-    expect(response.status).toBe(400);
-  });
-
-  it('should reject a changed next watering in the past', async () => {
-    // Given
-    const { send, create } = await signedInApp();
-    const { plant } = await create();
-
-    // When
-    const response = await send('put', `${PLANTS}/${String(plant.id)}`, {
-      ...FERN_CHANGES,
-      nextWateringOn: '2026-06-02',
-    });
 
     // Then
     expect(response.status).toBe(400);
