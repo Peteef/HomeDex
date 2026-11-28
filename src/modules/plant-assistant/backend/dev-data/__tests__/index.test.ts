@@ -77,7 +77,7 @@ describe('devData', () => {
 
       // Then
       expect(
-        listPlants(storage, WINTER_DAY).find(({ name }) => name === 'Paproć nefrolepis'),
+        listPlants(storage, WINTER_DAY).find(({ name }) => name === 'Nephrolepis exaltata'),
       ).toMatchObject({
         lastWateredOn: '2026-11-11',
         nextWateringOn: '2026-11-16',
