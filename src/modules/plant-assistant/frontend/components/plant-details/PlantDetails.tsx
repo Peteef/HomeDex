@@ -38,6 +38,9 @@ const DAILY_INTERVAL_DAYS = 1;
 
 const TERM_CLASSES = 'text-dex-ink-muted text-sm font-bold';
 const VALUE_CLASSES = 'flex flex-wrap items-center gap-2 text-base font-bold';
+const CURRENT_SEASON_TERM_CLASSES = 'text-dex-ink text-sm font-bold';
+const CURRENT_SEASON_VALUE_CLASSES = `text-dex-ink ${VALUE_CLASSES}`;
+const OTHER_SEASON_VALUE_CLASSES = `text-dex-ink-muted ${VALUE_CLASSES}`;
 
 export const PlantDetails = ({ plant, photoUrl, renderTag }: PlantDetailsProps) => {
   const text = useText('components.plantDetails');
@@ -46,19 +49,24 @@ export const PlantDetails = ({ plant, photoUrl, renderTag }: PlantDetailsProps) 
 
   const formatDate = (date: string): string => dateFormat.format(new Date(date));
 
-  const interval = (season: Season, days: number) => (
-    <>
-      <dt className={TERM_CLASSES}>{text[season]}</dt>
-      <dd className={VALUE_CLASSES}>
-        {days === DAILY_INTERVAL_DAYS ? text.everyDay : text.every({ count: days })}
-        {plant.currentSeason === season && (
-          <span className="bg-dex-green-soft text-dex-green-text rounded-full px-2 py-0.5 text-sm font-extrabold">
-            {text.now}
-          </span>
-        )}
-      </dd>
-    </>
-  );
+  const everyDays = (days: number): string =>
+    days === DAILY_INTERVAL_DAYS ? text.everyDay : text.every({ count: days });
+
+  const interval = (season: Season, days: number) =>
+    plant.currentSeason === season ? (
+      <>
+        <dt className={CURRENT_SEASON_TERM_CLASSES}>{text[season]}</dt>
+        <dd className={CURRENT_SEASON_VALUE_CLASSES}>
+          {everyDays(days)}
+          <span className="sr-only">{text.currentSeason}</span>
+        </dd>
+      </>
+    ) : (
+      <>
+        <dt className={TERM_CLASSES}>{text[season]}</dt>
+        <dd className={OTHER_SEASON_VALUE_CLASSES}>{everyDays(days)}</dd>
+      </>
+    );
 
   return (
     <div className="flex flex-col gap-4">

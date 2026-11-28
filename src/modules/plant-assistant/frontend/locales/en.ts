@@ -42,7 +42,7 @@ export default {
       everyDay: 'Every day',
       every_one: 'Every {{count}} day',
       every_other: 'Every {{count}} days',
-      now: 'now',
+      currentSeason: 'current season',
       lastWatered: 'Last watered',
       nextWatering: 'Next watering',
       loadFailed: "Can't load this plant.",
