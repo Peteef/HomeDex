@@ -5,5 +5,5 @@ export interface TagChipProps {
 }
 
 export const TagChip = ({ tag }: TagChipProps) => (
-  <span className={`${CHIP_CLASSES} px-2 py-0.5 text-xs`}>{tag}</span>
+  <span className={`${CHIP_CLASSES} px-2 py-0.5 text-sm`}>{tag}</span>
 );
