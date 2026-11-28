@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { gridOf } from '../grid.ts';
+import { gridOf, isWeekend } from '../grid.ts';
 
 describe('gridOf', () => {
   it('should start on the 1st when the month starts on a Monday', () => {
@@ -95,5 +95,20 @@ describe('gridOf', () => {
     // Then
     expect(grid).toHaveLength(weeks);
     expect(grid.every((week) => week.length === 7)).toBe(true);
+  });
+});
+
+describe('isWeekend', () => {
+  it.each(['2026-06-06', '2026-06-07'])(
+    'should be true when %s is a Saturday or a Sunday',
+    (date) => {
+      // When / Then
+      expect(isWeekend(date)).toBe(true);
+    },
+  );
+
+  it.each(['2026-06-01', '2026-06-05'])('should be false when %s is a weekday', (date) => {
+    // When / Then
+    expect(isWeekend(date)).toBe(false);
   });
 });

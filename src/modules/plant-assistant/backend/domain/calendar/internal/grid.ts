@@ -1,5 +1,6 @@
 // Temporal numbers the days of the week from Monday (1) to Sunday (7).
 const MONDAY = 1;
+const SATURDAY = 6;
 const SUNDAY = 7;
 const DAYS_IN_WEEK = 7;
 
@@ -21,3 +22,6 @@ export const gridOf = (yearMonth: string): string[][] => {
     ),
   );
 };
+
+export const isWeekend = (date: string): boolean =>
+  Temporal.PlainDate.from(date).dayOfWeek >= SATURDAY;

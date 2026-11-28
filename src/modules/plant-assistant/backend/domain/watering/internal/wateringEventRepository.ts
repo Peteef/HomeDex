@@ -13,15 +13,26 @@ export interface StoredWateringEvent {
   wateredOn: string;
 }
 
+export interface WateredPlant {
+  plantId: number;
+  wateredOn: string;
+}
+
 export interface WateringEventRepository {
   insert(watering: NewWateringEvent): number;
   find(plantId: number, id: number): StoredWateringEvent | undefined;
   newestOf(plantId: number): StoredWateringEvent | undefined;
+  wateredBetween(firstDay: string, lastDay: string): WateredPlant[];
   remove(id: number): void;
 }
 
 interface WateringEventRow {
   id: number;
+  plant_id: number;
+  watered_on: string;
+}
+
+interface WateredPlantRow {
   plant_id: number;
   watered_on: string;
 }
@@ -48,6 +59,11 @@ export const wateringEventRepository = (db: Storage): WateringEventRepository =>
      WHERE plant_id = ? ORDER BY id DESC LIMIT 1`,
   );
 
+  const selectWateredBetween = db.prepare<[string, string], WateredPlantRow>(
+    `SELECT DISTINCT plant_id, watered_on FROM plant_assistant_watering_events
+     WHERE watered_on BETWEEN ? AND ? ORDER BY watered_on, plant_id`,
+  );
+
   const deleteEvent = db.prepare('DELETE FROM plant_assistant_watering_events WHERE id = ?');
 
   const insert = ({ plantId, wateredOn, accountId, username }: NewWateringEvent): number =>
@@ -63,6 +79,12 @@ export const wateringEventRepository = (db: Storage): WateringEventRepository =>
     return row === undefined ? undefined : toWateringEvent(row);
   };
 
+  const wateredBetween = (firstDay: string, lastDay: string): WateredPlant[] =>
+    selectWateredBetween.all(firstDay, lastDay).map((row) => ({
+      plantId: row.plant_id,
+      wateredOn: row.watered_on,
+    }));
+
   const remove = (id: number): void => {
     deleteEvent.run(id);
   };
@@ -71,6 +93,7 @@ export const wateringEventRepository = (db: Storage): WateringEventRepository =>
     insert,
     find,
     newestOf,
+    wateredBetween,
     remove,
   };
 };

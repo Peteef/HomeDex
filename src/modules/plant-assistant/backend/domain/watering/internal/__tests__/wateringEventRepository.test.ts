@@ -94,6 +94,44 @@ describe('watering event repository', () => {
     });
   });
 
+  describe('wateredBetween', () => {
+    it('should list the waterings between two days', () => {
+      // Given
+      const { plants, events, eventOf } = newRepository();
+      const fern = plants.insert(FERN);
+      const cactus = plants.insert({ ...FERN, name: "Cacnea's cactus" });
+      events.insert(eventOf(cactus, '2026-06-10'));
+      events.insert(eventOf(fern, '2026-06-01'));
+      events.insert(eventOf(fern, '2026-06-10'));
+      events.insert(eventOf(fern, '2026-06-10'));
+
+      // When
+      const watered = events.wateredBetween('2026-06-01', '2026-06-10');
+
+      // Then
+      expect(watered).toEqual([
+        { plantId: fern, wateredOn: '2026-06-01' },
+        { plantId: fern, wateredOn: '2026-06-10' },
+        { plantId: cactus, wateredOn: '2026-06-10' },
+      ]);
+    });
+
+    it('should leave out the waterings outside the days', () => {
+      // Given
+      const { plants, events, eventOf } = newRepository();
+      const fern = plants.insert(FERN);
+      events.insert(eventOf(fern, '2026-05-31'));
+      events.insert(eventOf(fern, '2026-06-05'));
+      events.insert(eventOf(fern, '2026-06-11'));
+
+      // When
+      const watered = events.wateredBetween('2026-06-01', '2026-06-10');
+
+      // Then
+      expect(watered).toEqual([{ plantId: fern, wateredOn: '2026-06-05' }]);
+    });
+  });
+
   describe('remove', () => {
     it('should delete the watering', () => {
       // Given
