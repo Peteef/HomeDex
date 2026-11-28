@@ -118,18 +118,51 @@ describe('watering service', () => {
       expect(plants.find(id)?.nextWateringOn).toBe('2026-04-20');
     });
 
-    it('should refuse a plant that is not due and record nothing', () => {
+    it('should water a plant that is not due yet', () => {
       // Given
-      const { service, plants, eventsOf } = newService('2026-06-07');
+      const { service, plants, eventsOf } = newService('2026-06-05');
       const id = plants.insert(FERN);
 
       // When
-      const error = errorOf(() => service.water(id, MISTY));
+      const watering = service.water(id, MISTY);
 
       // Then
-      expect(error.code).toBe('conflict');
-      expect(plants.find(id)).toMatchObject({ nextWateringOn: '2026-06-08' });
-      expect(eventsOf(id)).toEqual([]);
+      expect(watering.previous).toEqual({
+        lastWateredOn: '2026-06-01',
+        nextWateringOn: '2026-06-08',
+      });
+
+      expect(plants.find(id)).toMatchObject({
+        lastWateredOn: '2026-06-05',
+        nextWateringOn: '2026-06-12',
+      });
+
+      expect(eventsOf(id)).toEqual([
+        { plant_id: id, watered_on: '2026-06-05', account_id: 1, username: 'Misty' },
+      ]);
+    });
+
+    it('should refuse a second watering on the same day and record nothing', () => {
+      // Given
+      const { service, plants, eventsOf } = newService();
+      const id = plants.insert(FERN);
+      service.water(id, MISTY);
+
+      // When
+      const error = errorOf(() => service.water(id, { id: 2, username: 'Brock' }));
+
+      // Then
+      expect(error).toMatchObject({
+        code: 'conflict',
+        message: `Plant ${String(id)} was already watered today`,
+      });
+
+      expect(plants.find(id)).toMatchObject({
+        lastWateredOn: '2026-06-08',
+        nextWateringOn: '2026-06-15',
+      });
+
+      expect(eventsOf(id)).toHaveLength(1);
     });
 
     it('should refuse an unknown plant', () => {
@@ -308,16 +341,29 @@ describe('watering service', () => {
       expect(error.code).toBe('conflict');
     });
 
-    it.each([
-      ['the last watering is today', { lastWateredOn: '2026-06-08', nextWateringOn: '2026-06-08' }],
-      ['the plant was not due', { lastWateredOn: '2026-06-01', nextWateringOn: '2026-06-09' }],
-    ])('should refuse previous dates where %s', (_case, previous) => {
+    it('should undo an early watering', () => {
+      // Given
+      const { service, plants, eventsOf, id, wateringId, previous } = watered('2026-06-05');
+
+      // When
+      service.undo(id, wateringId, previous);
+
+      // Then
+      expect(plants.find(id)).toMatchObject({
+        lastWateredOn: '2026-06-01',
+        nextWateringOn: '2026-06-08',
+      });
+
+      expect(eventsOf(id)).toEqual([]);
+    });
+
+    it('should refuse previous dates where the last watering is today', () => {
       // Given
       const { service, plants, id, wateringId } = watered();
 
       // When
       const error = errorOf(() => {
-        service.undo(id, wateringId, previous);
+        service.undo(id, wateringId, { lastWateredOn: '2026-06-08', nextWateringOn: '2026-06-08' });
       });
 
       // Then

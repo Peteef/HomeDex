@@ -22,5 +22,8 @@ export const wateringNotFound = (id: number): WateringError =>
 export const plantNotDue = (id: number): WateringError =>
   new WateringError('conflict', `Plant ${String(id)} is not due`);
 
+export const plantWateredToday = (id: number): WateringError =>
+  new WateringError('conflict', `Plant ${String(id)} was already watered today`);
+
 export const undoUnavailable = (id: number): WateringError =>
   new WateringError('conflict', `Watering ${String(id)} can no longer be undone`);

@@ -110,6 +110,33 @@ describe('watering routes', () => {
       ).toEqual([{ account_id: 2, username: 'Brock' }]);
     });
 
+    it('should water a plant that is not due yet', async () => {
+      // Given
+      const { send, plantOf } = await signedInApp();
+
+      const { id } = (
+        (await send(PLANTS, { ...FERN, lastWateredOn: '2026-06-05' })).body as {
+          plant: { id: number };
+        }
+      ).plant;
+
+      // When
+      const response = await send(`${PLANTS}/${String(id)}/waterings`);
+
+      // Then
+      expect(response.status).toBe(201);
+
+      expect(response.body).toEqual({
+        wateringId: 1,
+        previous: { lastWateredOn: '2026-06-05', nextWateringOn: '2026-06-12' },
+      });
+
+      expect((await plantOf(id)).plant).toMatchObject({
+        lastWateredOn: '2026-06-08',
+        nextWateringOn: '2026-06-15',
+      });
+    });
+
     it('should answer 409 when another user watered the plant first', async () => {
       // Given
       const { send, signIn, sender, createFern } = await signedInApp();
@@ -122,7 +149,7 @@ describe('watering routes', () => {
 
       // Then
       expect(response.status).toBe(409);
-      expect(response.body).toEqual({ error: `Plant ${String(id)} is not due` });
+      expect(response.body).toEqual({ error: `Plant ${String(id)} was already watered today` });
     });
 
     it.each([`${PLANTS}/42/waterings`, `${PLANTS}/fern/waterings`])(
