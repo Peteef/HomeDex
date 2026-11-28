@@ -22,12 +22,15 @@ describe('ModulePage', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Plants' })).toBeInTheDocument();
   });
 
-  it('should link back to the Dex', () => {
+  it('should link back to the Dex from an arrow named after it', () => {
     // When
     renderPage();
 
     // Then
-    expect(screen.getByRole('link', { name: 'Back to the Dex' })).toHaveAttribute('href', '/');
+    const link = screen.getByRole('link', { name: 'Back to the Dex' });
+    expect(link).toHaveAttribute('href', '/');
+    expect(link).toHaveTextContent(/^$/);
+    expect(link.querySelector('svg')).toBeInTheDocument();
   });
 
   it('should show its children', () => {
