@@ -116,7 +116,6 @@ export default {
       warning: "Its watering history goes with it. You can't undo this.",
       delete: 'Delete',
       deleting: 'Deleting…',
-      cancel: 'Cancel',
       failed: "Can't delete the plant. Try again.",
     },
   },

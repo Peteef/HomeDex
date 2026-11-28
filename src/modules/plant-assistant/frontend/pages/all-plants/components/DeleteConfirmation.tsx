@@ -5,15 +5,9 @@ export interface DeleteConfirmationProps {
   deleting: boolean;
   failed: boolean;
   onDelete: () => void;
-  onCancel: () => void;
 }
 
-export const DeleteConfirmation = ({
-  deleting,
-  failed,
-  onDelete,
-  onCancel,
-}: DeleteConfirmationProps) => {
+export const DeleteConfirmation = ({ deleting, failed, onDelete }: DeleteConfirmationProps) => {
   const text = useText('allPlants.deleteConfirmation');
 
   return (
@@ -24,14 +18,9 @@ export const DeleteConfirmation = ({
           {text.failed}
         </p>
       )}
-      <div className="flex gap-2">
-        <Button variant="secondary" className="flex-1" disabled={deleting} onClick={onCancel}>
-          {text.cancel}
-        </Button>
-        <Button className="flex-1" disabled={deleting} onClick={onDelete}>
-          {deleting ? text.deleting : text.delete}
-        </Button>
-      </div>
+      <Button className="w-full" disabled={deleting} onClick={onDelete}>
+        {deleting ? text.deleting : text.delete}
+      </Button>
     </div>
   );
 };

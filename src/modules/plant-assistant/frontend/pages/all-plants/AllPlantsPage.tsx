@@ -29,7 +29,7 @@ const MESSAGE_CLASSES = 'text-dex-ink-muted py-4 text-center text-base font-bold
 const NO_TAGS: string[] = [];
 
 // One dialog at a time: the plant form covers the details and goes back to them when it closes,
-// and so does the delete question when it is cancelled.
+// and so does the delete question when it closes without deleting.
 interface Opened {
   view: 'details' | 'delete';
   plantId: number;
@@ -202,9 +202,6 @@ export const AllPlantsPage = () => {
           failed={remove.isError}
           onDelete={() => {
             deleteOpened(plant);
-          }}
-          onCancel={() => {
-            open(plant);
           }}
         />
       </Dialog>

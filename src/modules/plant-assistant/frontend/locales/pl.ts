@@ -127,7 +127,6 @@ export default {
       warning: 'Razem z nią zniknie historia podlewania. Tego nie da się cofnąć.',
       delete: 'Usuń',
       deleting: 'Usuwanie…',
-      cancel: 'Anuluj',
       failed: 'Nie udało się usunąć rośliny. Spróbuj ponownie.',
     },
   },

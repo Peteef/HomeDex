@@ -299,6 +299,30 @@ test.describe('plant assistant', () => {
         contentType: 'image/png',
       });
     });
+
+    test(`should have no accessibility or colour contrast violations in the delete question by ${time}`, async ({
+      page,
+    }, testInfo) => {
+      // Given
+      await fixClock(page, at);
+      await openSamplePlants(page);
+      await page.getByRole('button', { name: /Bulbasaur's fern/ }).click();
+      await details(page, "Bulbasaur's fern").getByRole('button', { name: 'Delete' }).click();
+      const question = page.getByRole('dialog', { name: "Delete Bulbasaur's fern?" });
+      await expect(question.getByRole('button', { name: 'Delete' })).toBeVisible();
+      await question.evaluate(finishAnimations);
+
+      // When
+      const results = await new AxeBuilder({ page }).analyze();
+
+      // Then
+      expect(results.violations).toEqual([]);
+
+      await testInfo.attach(`delete question by ${time}.png`, {
+        body: await page.screenshot(),
+        contentType: 'image/png',
+      });
+    });
   }
 
   // Checks the frontend and backend agree, against the real API, once on a phone and once on
@@ -345,6 +369,7 @@ test.describe('plant assistant', () => {
     // When
     await details.getByRole('button', { name: 'Delete' }).click();
     const question = page.getByRole('dialog', { name: `Delete ${name}?` });
+    await expect(question.getByRole('button', { name: 'Cancel' })).toHaveCount(0);
     await question.getByRole('button', { name: 'Delete' }).click();
 
     // Then
