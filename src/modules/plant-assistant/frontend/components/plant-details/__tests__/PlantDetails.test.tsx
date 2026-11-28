@@ -42,13 +42,32 @@ describe('PlantDetails', () => {
     expect(screen.getByText('Shade')).toBeInTheDocument();
   });
 
-  it('should show both intervals and mark the current season', () => {
+  it('should mark the current season for screen readers', () => {
     // When
     renderDetails(FERN);
 
     // Then
+    expect(screen.getByText('current season')).toHaveClass('sr-only');
+    expect(valueOf('Winter')).toBe('Every 21 dayscurrent season');
     expect(valueOf('Summer')).toBe('Every 7 days');
-    expect(valueOf('Winter')).toBe('Every 21 daysnow');
+  });
+
+  it('should show the current season in full ink', () => {
+    // When
+    renderDetails(FERN);
+
+    // Then
+    expect(screen.getByText('Winter')).toHaveClass('text-dex-ink');
+    expect(screen.getByText('Winter').nextElementSibling).toHaveClass('text-dex-ink');
+  });
+
+  it('should mute the other season', () => {
+    // When
+    renderDetails(FERN);
+
+    // Then
+    expect(screen.getByText('Summer')).toHaveClass('text-dex-ink-muted');
+    expect(screen.getByText('Summer').nextElementSibling).toHaveClass('text-dex-ink-muted');
   });
 
   it('should say every day for an interval of one day', () => {
@@ -56,7 +75,7 @@ describe('PlantDetails', () => {
     renderDetails({ ...FERN, summerIntervalDays: 1, currentSeason: 'summer' });
 
     // Then
-    expect(valueOf('Summer')).toBe('Every daynow');
+    expect(valueOf('Summer')).toBe('Every daycurrent season');
   });
 
   it('should show the last and the next watering with its urgency', () => {
@@ -86,7 +105,7 @@ describe('PlantDetails', () => {
 
     // Then
     expect(valueOf('Lato')).toBe('Co 7 dni');
-    expect(valueOf('Zima')).toBe('Co 21 dniteraz');
+    expect(valueOf('Zima')).toBe('Co 21 dniobecna pora roku');
     expect(valueOf('Ostatnie podlewanie')).toBe('pon., 16 lis');
     expect(valueOf('Następne podlewanie')).toBe('pon., 23 lisZa 3 dni');
   });

@@ -53,7 +53,7 @@ export default {
       every_few: 'Co {{count}} dni',
       every_many: 'Co {{count}} dni',
       every_other: 'Co {{count}} dnia',
-      now: 'teraz',
+      currentSeason: 'obecna pora roku',
       lastWatered: 'Ostatnie podlewanie',
       nextWatering: 'Następne podlewanie',
       loadFailed: 'Nie udało się wczytać tej rośliny.',
