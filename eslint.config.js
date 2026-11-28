@@ -571,6 +571,7 @@ export default defineConfig(
       'coverage/',
       'data/',
       'tests/boundaries/fixtures/',
+      '.claude/worktrees/',
     ],
   },
   js.configs.recommended,
