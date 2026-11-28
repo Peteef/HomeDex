@@ -27,6 +27,13 @@ export default {
   },
   common: {
     plantsLoadFailed: 'Nie udało się wczytać roślin.',
+    notices: {
+      watered: '{{name}}: podlane.',
+      alreadyDone: 'Ktoś już się zajął: {{name}}.',
+      waterFailed: 'Nie udało się zapisać podlania: {{name}}. Spróbuj ponownie.',
+      undoConflict: 'Nie da się już cofnąć: roślina w międzyczasie się zmieniła.',
+      undoFailed: 'Nie udało się cofnąć. Spróbuj ponownie.',
+    },
   },
   components: {
     urgencyLabel: {
@@ -141,13 +148,6 @@ export default {
       next: 'Następna: {{name}},',
       noPlantsPhone: 'Dodaj rośliny w zakładce Rośliny.',
       noPlantsDesktop: 'Dodaj rośliny w widoku Wszystkie rośliny.',
-    },
-    notices: {
-      watered: '{{name}}: podlane.',
-      alreadyDone: 'Ktoś już się zajął: {{name}}.',
-      waterFailed: 'Nie udało się zapisać podlania: {{name}}. Spróbuj ponownie.',
-      undoConflict: 'Nie da się już cofnąć: roślina w międzyczasie się zmieniła.',
-      undoFailed: 'Nie udało się cofnąć. Spróbuj ponownie.',
     },
     postponeChoice: {
       title: 'Przełożyć podlewanie: {{name}}?',
