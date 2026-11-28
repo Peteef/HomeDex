@@ -22,6 +22,13 @@ export default {
   },
   common: {
     plantsLoadFailed: "Can't load the plants.",
+    notices: {
+      watered: '{{name}} watered.',
+      alreadyDone: 'Someone already took care of {{name}}.',
+      waterFailed: "Can't save that {{name}} was watered. Try again.",
+      undoConflict: "Can't undo any more: the plant changed meanwhile.",
+      undoFailed: "Can't undo. Try again.",
+    },
   },
   components: {
     urgencyLabel: {
@@ -130,13 +137,6 @@ export default {
       next: 'Next: {{name}},',
       noPlantsPhone: 'Add your plants on the Plants tab.',
       noPlantsDesktop: 'Add your plants under All plants.',
-    },
-    notices: {
-      watered: '{{name}} watered.',
-      alreadyDone: 'Someone already took care of {{name}}.',
-      waterFailed: "Can't save that {{name}} was watered. Try again.",
-      undoConflict: "Can't undo any more: the plant changed meanwhile.",
-      undoFailed: "Can't undo. Try again.",
     },
     postponeChoice: {
       title: 'Postpone {{name}}?',

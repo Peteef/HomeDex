@@ -7,105 +7,40 @@ import { TagChip } from '../../components/tag-chip/TagChip.tsx';
 import { UndoNotice } from '../../components/undo-notice/UndoNotice.tsx';
 import { photoUrl, usePlant, usePlants } from '../../features/plants/index.ts';
 import type { PlantSummary } from '../../features/plants/index.ts';
-import {
-  isConflict,
-  usePostpone,
-  useUndoWatering,
-  useWater,
-} from '../../features/watering/index.ts';
-import type { Watering } from '../../features/watering/index.ts';
+import { isConflict, usePostpone, useWateringWithUndo } from '../../features/watering/index.ts';
 import { useText } from '../../locales/index.ts';
 import { EmptyTodayBoard } from './components/EmptyTodayBoard.tsx';
 import { PostponeChoice } from './components/PostponeChoice.tsx';
 import { TodayBoard } from './components/TodayBoard.tsx';
 import { duePlants, nextPlant } from './internal/duePlants.ts';
-import { useNotice } from './internal/useNotice.ts';
-
-type Notice =
-  | { kind: 'watered'; plant: PlantSummary; watering: Watering }
-  | { kind: 'alreadyDone'; name: string }
-  | { kind: 'waterFailed'; name: string }
-  | { kind: 'undoConflict' }
-  | { kind: 'undoFailed' };
 
 export const TodayPage = () => {
   const text = useText('today');
   const common = useText('common');
   const { i18n } = useTranslation();
   const plants = usePlants();
-  const water = useWater();
-  const undo = useUndoWatering();
+  const watering = useWateringWithUndo();
   const postpone = usePostpone();
-  const notices = useNotice<Notice>();
   // Plants watered but not saved yet leave the board at once, and come back if saving fails.
   const [hidden, setHidden] = useState<number[]>([]);
   const [openedId, setOpenedId] = useState<number | null>(null);
   const [postponing, setPostponing] = useState<PlantSummary | null>(null);
   const openPlant = usePlant(openedId);
-  const { notice } = notices;
-  const canUndo = notice?.kind === 'watered';
 
   // The list names the open plant, so a plant deleted elsewhere closes its dialog.
   const openedPlant =
     openedId === null ? undefined : plants.data?.plants.find(({ id }) => id === openedId);
 
-  const messageOf = (shown: Notice | null): string | null => {
-    if (shown === null) {
-      return null;
-    }
-
-    switch (shown.kind) {
-      case 'watered':
-        return text.notices.watered({ name: shown.plant.name });
-      case 'alreadyDone':
-        return text.notices.alreadyDone({ name: shown.name });
-      case 'waterFailed':
-        return text.notices.waterFailed({ name: shown.name });
-      case 'undoConflict':
-        return text.notices.undoConflict;
-      case 'undoFailed':
-        return text.notices.undoFailed;
-    }
+  const unhide = (plantId: number): void => {
+    setHidden((ids) => ids.filter((id) => id !== plantId));
   };
 
-  const failWatering = (plant: PlantSummary, error: unknown): void => {
-    notices.show(
-      isConflict(error)
-        ? { kind: 'alreadyDone', name: plant.name }
-        : { kind: 'waterFailed', name: plant.name },
-    );
-  };
-
-  // mutateAsync, because mutate's callbacks fire only for the latest of several waterings.
   const waterPlant = (plant: PlantSummary): void => {
     setHidden((ids) => [...ids, plant.id]);
 
-    void water
-      .mutateAsync(plant.id)
-      .then(
-        (watering) => {
-          notices.show({ kind: 'watered', plant, watering });
-        },
-        (error: unknown) => {
-          failWatering(plant, error);
-        },
-      )
-      .finally(() => {
-        setHidden((ids) => ids.filter((id) => id !== plant.id));
-      });
-  };
-
-  const failUndo = (error: unknown): void => {
-    notices.show(isConflict(error) ? { kind: 'undoConflict' } : { kind: 'undoFailed' });
-  };
-
-  const undoWatering = (): void => {
-    if (notice?.kind !== 'watered') {
-      return;
-    }
-
-    const { plant, watering } = notice;
-    undo.mutate({ plantId: plant.id, ...watering }, { onSuccess: notices.hide, onError: failUndo });
+    void watering.water(plant).finally(() => {
+      unhide(plant.id);
+    });
   };
 
   const startPostponing = (plant: PlantSummary): void => {
@@ -120,7 +55,7 @@ export const TodayPage = () => {
   const failPostpone = (plant: PlantSummary, error: unknown): void => {
     if (isConflict(error)) {
       stopPostponing();
-      notices.show({ kind: 'alreadyDone', name: plant.name });
+      watering.showAlreadyDone(plant);
     }
   };
 
@@ -215,12 +150,12 @@ export const TodayPage = () => {
         </Dialog>
       )}
       <UndoNotice
-        message={messageOf(notice)}
-        canUndo={canUndo}
-        undoing={undo.isPending}
-        onUndo={undoWatering}
-        onPause={notices.pause}
-        onResume={notices.resume}
+        message={watering.message}
+        canUndo={watering.canUndo}
+        undoing={watering.undoing}
+        onUndo={watering.undo}
+        onPause={watering.pause}
+        onResume={watering.resume}
       />
     </Section>
   );
