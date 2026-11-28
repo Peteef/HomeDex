@@ -60,8 +60,13 @@ export const Dialog = ({ open, title, onClose, children }: DialogProps) => {
     };
   }, [open]);
 
-  // The parent owns the open state, so Escape asks it to close instead of closing natively.
+  // The parent owns the open state, so Escape asks it to close instead of closing natively. A
+  // dismissed file picker fires a bubbling cancel at its input, which is not the dialog's own.
   const cancel = (event: SyntheticEvent<HTMLDialogElement>): void => {
+    if (event.target !== event.currentTarget) {
+      return;
+    }
+
     event.preventDefault();
     onClose();
   };
