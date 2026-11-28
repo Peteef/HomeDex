@@ -18,9 +18,7 @@ const existingTables = (db: Storage): Set<string> =>
       .map(({ name }) => name),
   );
 
-// A module's tables are the ones its own migrations create, rather than the ones its prefix
-// matches: "plant" would otherwise also match the tables of "plant-assistant". A table a later
-// migration dropped is left out.
+// From the migrations, not the name prefix, which for "plant" would also match plant_assistant_*.
 export const moduleTables = (db: Storage, migrationsDir: string | null): string[] => {
   if (migrationsDir === null) {
     return [];
@@ -37,9 +35,7 @@ export const moduleTables = (db: Storage, migrationsDir: string | null): string[
   return [...new Set(created)].filter((table) => existing.has(table));
 };
 
-// Deletes every row and keeps the tables. Foreign keys are checked only at the commit, once
-// every table is empty, so the order does not matter. AUTOINCREMENT counters stay, so an id is
-// never given twice (a module may build cache-busting URLs from ids).
+// AUTOINCREMENT counters are kept on purpose: a module may build cache-busting URLs from ids.
 export const deleteRows = (db: Storage, tables: readonly string[]): void => {
   db.transaction(() => {
     db.exec('PRAGMA defer_foreign_keys = ON');

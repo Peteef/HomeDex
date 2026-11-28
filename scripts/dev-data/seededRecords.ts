@@ -1,8 +1,7 @@
 import type { Storage } from '../../src/platform/backend/infrastructure/storage/index.ts';
 
-// Created here rather than by a migration, because only development databases need it. It lives
-// in the database, not in a file, so the ids are saved in the same transaction as the mock data
-// and go wherever the database goes.
+// Not a migration, because only development databases need it. In the database rather than a
+// file, so the ids are saved in the same transaction as the mock data.
 const CREATE_TABLE = `
   CREATE TABLE IF NOT EXISTS dev_data_seeded (
     module_id TEXT NOT NULL,
