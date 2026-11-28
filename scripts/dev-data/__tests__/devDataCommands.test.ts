@@ -10,7 +10,6 @@ const TODAY = '2026-11-28';
 const ASH: CurrentUser = { id: 1, username: 'Ash' };
 const MISTY: CurrentUser = { id: 2, username: 'Misty' };
 
-// A notes module whose mock data is one note per account, written on today's date.
 const notesDevData: ModuleDevData = {
   seed: ({ storage, today, accounts }) =>
     accounts.map(({ username }) =>
