@@ -16,16 +16,13 @@ const photoOf = (photo: MockPhoto | null): string | null =>
     ? null
     : fs.readFileSync(path.join(PHOTOS_DIR, `${photo}${PHOTO_EXTENSION}`)).toString('base64');
 
-// Watered one interval before the next watering, or today when the next watering is further
-// away than that.
 const lastWateredOnFor = (plant: MockPlant, today: string): string => {
   const interval = daysBetween(today, nextWateringAfter(plant, today));
   return addDays(today, Math.min(0, plant.daysUntilNextWatering - interval));
 };
 
-// Added on the first date and watered on the others through the watering service, as each day's
-// "today", so the history follows the module's rules. The final dates are then set exactly, so
-// the urgencies do not depend on the season.
+// Watered through the service on each past day, so the history follows the module's rules; the
+// final dates are then set exactly, so the urgencies are the same in every season.
 const seedPlant = ({ storage, today, accounts }: DevDataContext, plant: MockPlant): number => {
   const { photo, daysUntilNextWatering, pastWaterings, ...fields } = plant;
   const lastWateredOn = lastWateredOnFor(plant, today);
@@ -52,7 +49,6 @@ const seedPlant = ({ storage, today, accounts }: DevDataContext, plant: MockPlan
 
 const seed = (ctx: DevDataContext): number[] => MOCK_PLANTS.map((plant) => seedPlant(ctx, plant));
 
-// Deleting a plant also deletes its tags, photo and watering history.
 const wipe = (storage: Storage, ids: readonly number[]): void => {
   const plants = plantRepository(storage);
 

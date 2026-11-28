@@ -4,15 +4,11 @@ export type MockPhoto = 'cactus' | 'fern' | 'monstera' | 'snake' | 'succulent';
 
 export interface MockPlant extends PlantFields {
   photo: MockPhoto | null;
-  // Negative when overdue.
   daysUntilNextWatering: number;
-  // Recorded in the watering history before today, the last one on the last watering.
   pastWaterings: number;
 }
 
-// Latin names, Polish tags and descriptions. Every urgency, a crowded calendar day (in 6 days),
-// long and short intervals, tags with Polish letters, one long name with many tags, and plants
-// with and without a photo or a description.
+// Four plants share the day in 6 days, so the desktop calendar shows "+N more".
 export const MOCK_PLANTS: readonly MockPlant[] = [
   {
     name: 'Monstera deliciosa',
