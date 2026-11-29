@@ -61,6 +61,17 @@ describe('PlantDetails', () => {
     expect(screen.getByText('Winter').nextElementSibling).toHaveClass('text-dex-ink');
   });
 
+  it('should shade the current season and show its icon', () => {
+    // When
+    renderDetails(FERN);
+
+    // Then
+    expect(screen.getByText('Winter').parentElement).toHaveClass('bg-dex-surface');
+    expect(screen.getByText('Winter').querySelector('svg')).toBeInTheDocument();
+    expect(screen.getByText('Summer').parentElement).not.toHaveClass('bg-dex-surface');
+    expect(screen.getByText('Summer').querySelector('svg')).not.toBeInTheDocument();
+  });
+
   it('should mute the other season', () => {
     // When
     renderDetails(FERN);

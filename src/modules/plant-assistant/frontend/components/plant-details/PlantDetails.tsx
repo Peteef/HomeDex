@@ -1,3 +1,5 @@
+import { Snowflake, Sun } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import { Fragment } from 'react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -38,9 +40,19 @@ const DAILY_INTERVAL_DAYS = 1;
 
 const TERM_CLASSES = 'text-dex-ink-muted text-sm font-bold';
 const VALUE_CLASSES = 'flex flex-wrap items-center gap-2 text-base font-bold';
-const CURRENT_SEASON_TERM_CLASSES = 'text-dex-ink text-sm font-bold';
+
+const CURRENT_SEASON_TERM_CLASSES =
+  'text-dex-ink inline-flex items-center gap-1.5 text-sm font-bold';
+
 const CURRENT_SEASON_VALUE_CLASSES = `text-dex-ink ${VALUE_CLASSES}`;
 const OTHER_SEASON_VALUE_CLASSES = `text-dex-ink-muted ${VALUE_CLASSES}`;
+const ROW_CLASSES = 'col-span-2 grid grid-cols-subgrid items-center';
+const CURRENT_SEASON_ROW_CLASSES = `${ROW_CLASSES} bg-dex-surface -mx-2 rounded-xl px-2 py-1`;
+
+const SEASON_ICONS: Record<Season, LucideIcon> = {
+  summer: Sun,
+  winter: Snowflake,
+};
 
 export const PlantDetails = ({ plant, photoUrl, renderTag }: PlantDetailsProps) => {
   const text = useText('components.plantDetails');
@@ -52,21 +64,32 @@ export const PlantDetails = ({ plant, photoUrl, renderTag }: PlantDetailsProps) 
   const everyDays = (days: number): string =>
     days === DAILY_INTERVAL_DAYS ? text.everyDay : text.every({ count: days });
 
-  const interval = (season: Season, days: number) =>
-    plant.currentSeason === season ? (
-      <>
-        <dt className={CURRENT_SEASON_TERM_CLASSES}>{text[season]}</dt>
+  const currentInterval = (season: Season, days: number) => {
+    const Icon = SEASON_ICONS[season];
+
+    return (
+      <div className={CURRENT_SEASON_ROW_CLASSES}>
+        <dt className={CURRENT_SEASON_TERM_CLASSES}>
+          <Icon size={16} aria-hidden />
+          {text[season]}
+        </dt>
         <dd className={CURRENT_SEASON_VALUE_CLASSES}>
           {everyDays(days)}
           <span className="sr-only">{text.currentSeason}</span>
         </dd>
-      </>
-    ) : (
-      <>
-        <dt className={TERM_CLASSES}>{text[season]}</dt>
-        <dd className={OTHER_SEASON_VALUE_CLASSES}>{everyDays(days)}</dd>
-      </>
+      </div>
     );
+  };
+
+  const otherInterval = (season: Season, days: number) => (
+    <div className={ROW_CLASSES}>
+      <dt className={TERM_CLASSES}>{text[season]}</dt>
+      <dd className={OTHER_SEASON_VALUE_CLASSES}>{everyDays(days)}</dd>
+    </div>
+  );
+
+  const interval = (season: Season, days: number) =>
+    plant.currentSeason === season ? currentInterval(season, days) : otherInterval(season, days);
 
   return (
     <div className="flex flex-col gap-4">
@@ -84,13 +107,17 @@ export const PlantDetails = ({ plant, photoUrl, renderTag }: PlantDetailsProps) 
       <dl className="grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-2">
         {interval('summer', plant.summerIntervalDays)}
         {interval('winter', plant.winterIntervalDays)}
-        <dt className={TERM_CLASSES}>{text.lastWatered}</dt>
-        <dd className={VALUE_CLASSES}>{formatDate(plant.lastWateredOn)}</dd>
-        <dt className={TERM_CLASSES}>{text.nextWatering}</dt>
-        <dd className={VALUE_CLASSES}>
-          {formatDate(plant.nextWateringOn)}
-          <UrgencyLabel urgency={plant.urgency} daysUntil={plant.daysUntil} />
-        </dd>
+        <div className={ROW_CLASSES}>
+          <dt className={TERM_CLASSES}>{text.lastWatered}</dt>
+          <dd className={VALUE_CLASSES}>{formatDate(plant.lastWateredOn)}</dd>
+        </div>
+        <div className={ROW_CLASSES}>
+          <dt className={TERM_CLASSES}>{text.nextWatering}</dt>
+          <dd className={VALUE_CLASSES}>
+            {formatDate(plant.nextWateringOn)}
+            <UrgencyLabel urgency={plant.urgency} daysUntil={plant.daysUntil} />
+          </dd>
+        </div>
       </dl>
     </div>
   );
