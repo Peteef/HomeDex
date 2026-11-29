@@ -24,7 +24,7 @@ export const PhonePastDayCell = ({ day, selected, format, onSelect }: PhonePastD
     return (
       <td className="p-0">
         <span
-          className={`${dayNumberColour(day)} ${PAST_DAY_BACKGROUND} flex min-h-11 items-center justify-center rounded-xl text-sm`}
+          className={`${dayNumberColour(day)} ${PAST_DAY_BACKGROUND} flex min-h-11 items-center justify-center text-sm`}
         >
           <span aria-hidden>{format.dayNumber(day.date)}</span>
           <DayLabel day={day} format={format} />

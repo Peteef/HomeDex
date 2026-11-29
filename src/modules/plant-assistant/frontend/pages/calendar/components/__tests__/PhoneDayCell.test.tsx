@@ -48,7 +48,7 @@ describe('PhoneDayCell', () => {
 
     // Then
     const day = screen.getByRole('button', { name: /^Tuesday, November 24, today/ });
-    expect(day).toHaveClass('ring-dex-red');
+    expect(day).toHaveClass('ring-dex-red', 'rounded-xl');
     expect(day).toHaveAttribute('aria-pressed', 'true');
   });
 

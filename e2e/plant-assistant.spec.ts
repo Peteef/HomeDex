@@ -1104,6 +1104,29 @@ test.describe('plant assistant', () => {
     expect(await colourOf('Friday, December 4')).not.toBe(red);
   });
 
+  test('should dim the past days as square cells and keep the other days round on a phone', async ({
+    page,
+  }, testInfo) => {
+    test.skip(!isPhone(testInfo), 'Desktops dim the past days in a table with lines');
+
+    // Given
+    await stubPlants(page, SAMPLE_PLANTS);
+    await stubCalendar(page, SAMPLE_PLANTS);
+
+    // When
+    await page.goto(`${PLANT_ASSISTANT_PATH}/calendar`);
+    await expect(page.getByRole('heading', { name: 'November 2026' })).toBeVisible();
+
+    // Then
+    const radiusOf = (day: RegExp) =>
+      page
+        .getByRole('button', { name: day })
+        .evaluate((button) => getComputedStyle(button).borderTopLeftRadius);
+
+    expect(await radiusOf(/^Tuesday, November 10/)).toBe('0px');
+    expect(await radiusOf(/^Tuesday, November 24/)).not.toBe('0px');
+  });
+
   test('should fit seven 44 pt days across the calendar on a phone', async ({ page }, testInfo) => {
     test.skip(!isPhone(testInfo), 'Desktops have room');
 

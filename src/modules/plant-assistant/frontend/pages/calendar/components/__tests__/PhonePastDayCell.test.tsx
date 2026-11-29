@@ -44,6 +44,7 @@ describe('PhonePastDayCell', () => {
     // Then
     expect(screen.getByText('Thursday, November 19')).toBeInTheDocument();
     expect(screen.getByText('Thursday, November 19').parentElement).toHaveClass('bg-dex-shade/10');
+    expect(screen.getByText('Thursday, November 19').parentElement).not.toHaveClass('rounded-xl');
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 
@@ -54,6 +55,7 @@ describe('PhonePastDayCell', () => {
     // Then
     const day = screen.getByRole('button', { name: 'Thursday, November 19, 2 plants watered' });
     expect(day).toHaveClass('bg-dex-shade/10');
+    expect(day).not.toHaveClass('rounded-xl');
     expect(within(day).getByText('2')).toHaveClass('bg-dex-surface', 'text-dex-ink');
   });
 

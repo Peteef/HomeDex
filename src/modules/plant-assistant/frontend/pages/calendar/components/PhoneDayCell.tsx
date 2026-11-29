@@ -14,6 +14,7 @@ export interface PhoneDayCellProps {
 const dayClasses = (day: CalendarDay, selected: boolean): string =>
   [
     PHONE_DAY_CLASSES,
+    'rounded-xl',
     dayNumberColour(day),
     selected ? 'bg-dex-surface' : 'hover:bg-dex-surface/60',
     day.isToday ? 'ring-dex-red ring-2 ring-inset' : '',
