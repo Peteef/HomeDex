@@ -66,6 +66,8 @@ export default {
     noMatch: 'No plants match.',
     showAll: 'Show all plants',
     plantActions: {
+      watered: 'Watered',
+      wateredLabel: 'Watered: {{name}}',
       edit: 'Edit',
       delete: 'Delete',
     },
