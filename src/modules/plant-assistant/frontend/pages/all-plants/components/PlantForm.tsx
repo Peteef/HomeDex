@@ -10,6 +10,7 @@ import {
   NAME_MAX_LENGTH,
 } from '../internal/plantForm.ts';
 import type { FormErrors, PlantFormField, PlantFormValues, TagNote } from '../types.ts';
+import { DraftRestoredNote } from './DraftRestoredNote.tsx';
 import { PhotoField } from './PhotoField.tsx';
 import { TagsInput } from './TagsInput.tsx';
 
@@ -22,12 +23,14 @@ export interface PlantFormProps {
   photoUnreadable: boolean;
   saving: boolean;
   failed: boolean;
+  draftRestored: boolean;
   onChange: (field: PlantFormField, value: string) => void;
   onAddTag: () => void;
   onRemoveTag: (tag: string) => void;
   onChoosePhoto: (file: File) => void;
   onRemovePhoto: () => void;
   onSubmit: () => void;
+  onStartOver: () => void;
   dateField: ReactNode;
 }
 
@@ -42,12 +45,14 @@ export const PlantForm = ({
   photoUnreadable,
   saving,
   failed,
+  draftRestored,
   onChange,
   onAddTag,
   onRemoveTag,
   onChoosePhoto,
   onRemovePhoto,
   onSubmit,
+  onStartOver,
   dateField,
 }: PlantFormProps) => {
   const text = useText('allPlants.plantForm');
@@ -92,6 +97,7 @@ export const PlantForm = ({
 
   return (
     <form noValidate className="flex flex-col gap-4" onSubmit={submit}>
+      {draftRestored && <DraftRestoredNote onStartOver={onStartOver} />}
       <TextInput
         label={text.name}
         maxLength={NAME_MAX_LENGTH}

@@ -478,6 +478,84 @@ test.describe('plant assistant', () => {
     await deletePlant(page, id);
   });
 
+  test('should bring back an unsaved new plant after closing the form and after a reload', async ({
+    page,
+  }, testInfo) => {
+    // Given
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await openSamplePlants(page);
+    const addPlant = page.getByRole('button', { name: 'Add plant' });
+    const form = page.getByRole('dialog', { name: 'Add a plant' });
+    const note = form.getByText('Unsaved changes restored.');
+    await addPlant.click();
+    await form.getByLabel('Name').fill('Oddish');
+    await form.getByLabel('Summer').fill('5');
+    await form.getByRole('button', { name: 'Close' }).click();
+    await expect(form).toBeHidden();
+
+    // When
+    await addPlant.click();
+
+    // Then
+    await expect(note).toBeVisible();
+    await expect(form.getByLabel('Name')).toHaveValue('Oddish');
+
+    await testInfo.attach('restored new plant.png', {
+      body: await page.screenshot(),
+      contentType: 'image/png',
+    });
+
+    // When
+    await page.reload();
+    await addPlant.click();
+
+    // Then
+    await expect(note).toBeVisible();
+    await expect(form.getByLabel('Name')).toHaveValue('Oddish');
+    await expect(form.getByLabel('Summer')).toHaveValue('5');
+
+    // When
+    await form.getByRole('button', { name: 'Start over' }).click();
+
+    // Then
+    await expect(note).toBeHidden();
+    await expect(form.getByLabel('Name')).toHaveValue('');
+    await expect(form.getByLabel('Summer')).toHaveValue('');
+  });
+
+  test('should ask for no next watering when editing, and bring back an unsaved edit', async ({
+    page,
+  }, testInfo) => {
+    // Given
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await openSamplePlants(page);
+    const plant = details(page, "Bulbasaur's fern");
+    const form = page.getByRole('dialog', { name: "Edit Bulbasaur's fern" });
+    await page.getByRole('button', { name: /Bulbasaur's fern/ }).click();
+
+    // When
+    await plant.getByRole('button', { name: 'Edit' }).click();
+
+    // Then
+    await expect(form.getByLabel('Winter')).toHaveValue('14');
+    await expect(form.getByLabel('Next watering')).toHaveCount(0);
+    await expect(form.getByLabel('Last watered')).toHaveCount(0);
+
+    // When
+    await form.getByLabel('Winter').fill('21');
+    await form.getByRole('button', { name: 'Close' }).click();
+    await plant.getByRole('button', { name: 'Edit' }).click();
+
+    // Then
+    await expect(form.getByText('Unsaved changes restored.')).toBeVisible();
+    await expect(form.getByLabel('Winter')).toHaveValue('21');
+
+    await testInfo.attach('restored edit.png', {
+      body: await page.screenshot(),
+      contentType: 'image/png',
+    });
+  });
+
   for (const [time, at] of [
     ['day', MORNING],
     ['night', LATE_EVENING],
@@ -493,10 +571,14 @@ test.describe('plant assistant', () => {
         route.fulfill({ json: { tags: ['Living room', 'Shade'] } }),
       );
 
-      await page.getByRole('button', { name: 'Add plant' }).click();
+      const addPlant = page.getByRole('button', { name: 'Add plant' });
+      await addPlant.click();
       const form = page.getByRole('dialog', { name: 'Add a plant' });
       await form.getByLabel('New tag').fill('Windowsill');
       await form.getByLabel('New tag').press('Enter');
+      await form.getByRole('button', { name: 'Close' }).click();
+      await addPlant.click();
+      await expect(form.getByText('Unsaved changes restored.')).toBeVisible();
       await form.getByRole('button', { name: 'Save' }).click();
       await expect(form.getByText('Enter a name.')).toBeVisible();
       await form.evaluate(finishAnimations);

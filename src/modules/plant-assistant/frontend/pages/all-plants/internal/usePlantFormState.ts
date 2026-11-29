@@ -9,6 +9,8 @@ export interface PlantFormState<Values extends PlantFormValues, Context> {
   submitted: boolean;
   tagNote: TagNote | null;
   photoUnreadable: boolean;
+  edited: boolean;
+  draftRestored: boolean;
 }
 
 const NO_ERRORS = {};
@@ -27,8 +29,24 @@ export const usePlantFormState = <
   const errors: FormErrors<Field> =
     form?.submitted === true ? validate(form.values, form.context) : NO_ERRORS;
 
+  const start = (context: Context, values: Values, draftRestored: boolean): void => {
+    setForm({
+      context,
+      values,
+      submitted: false,
+      tagNote: null,
+      photoUnreadable: false,
+      edited: false,
+      draftRestored,
+    });
+  };
+
   const open = (context: Context, values: Values): void => {
-    setForm({ context, values, submitted: false, tagNote: null, photoUnreadable: false });
+    start(context, values, false);
+  };
+
+  const restore = (context: Context, draft: Values): void => {
+    start(context, draft, true);
   };
 
   const close = (): void => {
@@ -42,17 +60,36 @@ export const usePlantFormState = <
           ...current,
           values: { ...current.values, [field]: value },
           tagNote: field === 'tagDraft' ? null : current.tagNote,
+          edited: true,
         },
     );
   };
 
+  const withDraftTagAdded = (
+    current: PlantFormState<Values, Context>,
+  ): PlantFormState<Values, Context> => {
+    const added = addTag(current.values);
+
+    return {
+      ...current,
+      ...added,
+      edited: current.edited || added.values !== current.values,
+    };
+  };
+
   const addDraftTag = (): void => {
-    setForm((current) => current && { ...current, ...addTag(current.values) });
+    setForm((current) => current && withDraftTagAdded(current));
   };
 
   const removeTagNamed = (tag: string): void => {
     setForm(
-      (current) => current && { ...current, values: removeTag(current.values, tag), tagNote: null },
+      (current) =>
+        current && {
+          ...current,
+          values: removeTag(current.values, tag),
+          tagNote: null,
+          edited: true,
+        },
     );
   };
 
@@ -63,6 +100,7 @@ export const usePlantFormState = <
           ...current,
           values: { ...current.values, photo: { kind: 'replace', jpeg } },
           photoUnreadable: false,
+          edited: true,
         },
     );
   };
@@ -83,6 +121,7 @@ export const usePlantFormState = <
           ...current,
           values: { ...current.values, photo: { kind: 'remove' } },
           photoUnreadable: false,
+          edited: true,
         },
     );
   };
@@ -103,6 +142,7 @@ export const usePlantFormState = <
     form,
     errors,
     open,
+    restore,
     close,
     change,
     addTag: addDraftTag,

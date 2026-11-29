@@ -30,12 +30,14 @@ const renderForm = (props: Partial<AddPlantFormProps> = {}) => {
       dateLimits={{ max: '2026-11-20' }}
       saving={false}
       failed={false}
+      draftRestored={false}
       onChange={onChange}
       onAddTag={vi.fn()}
       onRemoveTag={vi.fn()}
       onChoosePhoto={vi.fn()}
       onRemovePhoto={vi.fn()}
       onSubmit={vi.fn()}
+      onStartOver={vi.fn()}
       {...props}
     />,
   );

@@ -106,6 +106,10 @@ export default {
       save: 'Zapisz',
       saving: 'Zapisywanie…',
       failed: 'Nie udało się zapisać rośliny. Spróbuj ponownie.',
+      draft: {
+        restored: 'Przywrócono niezapisane zmiany.',
+        startOver: 'Zacznij od nowa',
+      },
       errors: {
         nameRequired: 'Wpisz nazwę.',
         nameTooLong: 'Maksymalnie 60 znaków.',

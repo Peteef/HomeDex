@@ -248,12 +248,14 @@ export const AllPlantsPage = () => {
           dateLimits={adder.dateLimits}
           saving={adder.saving}
           failed={adder.failed}
+          draftRestored={adder.form.draftRestored}
           onChange={adder.change}
           onAddTag={adder.addTag}
           onRemoveTag={adder.removeTag}
           onChoosePhoto={adder.choosePhoto}
           onRemovePhoto={adder.removePhoto}
           onSubmit={adder.save}
+          onStartOver={adder.startOver}
         />
       </Dialog>
     );
@@ -274,12 +276,14 @@ export const AllPlantsPage = () => {
           photoUnreadable={editor.form.photoUnreadable}
           saving={editor.saving}
           failed={editor.failed}
+          draftRestored={editor.form.draftRestored}
           onChange={editor.change}
           onAddTag={editor.addTag}
           onRemoveTag={editor.removeTag}
           onChoosePhoto={editor.choosePhoto}
           onRemovePhoto={editor.removePhoto}
           onSubmit={editor.save}
+          onStartOver={editor.startOver}
         />
       </Dialog>
     );
