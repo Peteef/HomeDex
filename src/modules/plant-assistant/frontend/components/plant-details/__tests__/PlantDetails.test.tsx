@@ -52,13 +52,13 @@ describe('PlantDetails', () => {
     expect(valueOf('Summer')).toBe('Every 7 days');
   });
 
-  it('should show the current season in full ink', () => {
+  it('should show the current season in green', () => {
     // When
     renderDetails(FERN);
 
     // Then
-    expect(screen.getByText('Winter')).toHaveClass('text-dex-ink');
-    expect(screen.getByText('Winter').nextElementSibling).toHaveClass('text-dex-ink');
+    expect(screen.getByText('Winter')).toHaveClass('text-dex-green-text');
+    expect(screen.getByText('Winter').nextElementSibling).toHaveClass('text-dex-green-text');
   });
 
   it('should shade the current season and show its icon', () => {
@@ -66,9 +66,9 @@ describe('PlantDetails', () => {
     renderDetails(FERN);
 
     // Then
-    expect(screen.getByText('Winter').parentElement).toHaveClass('bg-dex-surface');
+    expect(screen.getByText('Winter').parentElement).toHaveClass('bg-dex-green-soft');
     expect(screen.getByText('Winter').querySelector('svg')).toBeInTheDocument();
-    expect(screen.getByText('Summer').parentElement).not.toHaveClass('bg-dex-surface');
+    expect(screen.getByText('Summer').parentElement).not.toHaveClass('bg-dex-green-soft');
     expect(screen.getByText('Summer').querySelector('svg')).not.toBeInTheDocument();
   });
 
