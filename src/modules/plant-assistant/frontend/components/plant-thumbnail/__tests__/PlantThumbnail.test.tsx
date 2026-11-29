@@ -45,4 +45,22 @@ describe('PlantThumbnail', () => {
     // Then
     expect(container.querySelector('img')).toHaveAttribute('loading', 'lazy');
   });
+
+  it('should show a card photo in 4:3, loaded near the screen', () => {
+    // When
+    const { container } = render(<PlantThumbnail photoUrl="/fern.jpg" size="card" />);
+
+    // Then
+    expect(container.firstChild).toHaveClass('aspect-[4/3]', 'w-full', 'rounded-xl');
+    expect(container.querySelector('img')).toHaveAttribute('loading', 'lazy');
+  });
+
+  it('should keep a card placeholder in 4:3', () => {
+    // When
+    const { container } = render(<PlantThumbnail photoUrl={null} size="card" />);
+
+    // Then
+    expect(container.querySelector('img')).not.toBeInTheDocument();
+    expect(container.firstChild).toHaveClass('aspect-[4/3]', 'w-full', 'rounded-xl');
+  });
 });

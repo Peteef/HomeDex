@@ -68,8 +68,17 @@ const openPage = (plants: PlantSummary[] | Routes[string], routes: Routes = {}) 
   return api;
 };
 
+// Phones get the list and desktops the grid; the page shows one by screen width, so both are in
+// the document here. The list comes first.
+const plantList = () => within(screen.getAllByRole('list')[0] ?? document.body);
+
+const listRow = async (name: RegExp): Promise<HTMLElement> => {
+  const [row] = await screen.findAllByRole('button', { name });
+  return row ?? document.body;
+};
+
 const openDetails = async () => {
-  fireEvent.click(await screen.findByRole('button', { name: /Bulbasaur's fern/ }));
+  fireEvent.click(await listRow(/Bulbasaur's fern/));
   const dialog = screen.getByRole('dialog', { name: "Bulbasaur's fern" });
   await within(dialog).findByText('Likes shade.');
   return dialog;
@@ -83,10 +92,10 @@ describe('AllPlantsPage', () => {
     openPage([ALOE, FERN, CACTUS]);
 
     // Then
-    await screen.findByText("Bulbasaur's fern");
+    await screen.findAllByText("Bulbasaur's fern");
 
     expect(
-      within(screen.getByRole('list'))
+      plantList()
         .getAllByRole('button', { name: /fern|cactus|aloe/ })
         .map((row) => row.textContent),
     ).toEqual([
@@ -96,13 +105,31 @@ describe('AllPlantsPage', () => {
     ]);
   });
 
+  it('should render a list for phones and a grid for desktops', async () => {
+    // When
+    openPage([FERN, CACTUS]);
+
+    // Then
+    await screen.findAllByText("Bulbasaur's fern");
+    const [list, grid] = screen.getAllByRole('list');
+    expect(list?.parentElement).toHaveClass('lg:hidden');
+    expect(grid?.parentElement).toHaveClass('hidden', 'lg:block');
+    expect(grid).toHaveClass('lg:grid-cols-3', 'xl:grid-cols-4');
+
+    expect(
+      within(grid ?? document.body)
+        .getAllByRole('button')
+        .map((card) => card.textContent),
+    ).toEqual(["Bulbasaur's fern3 days overdue", "Cacnea's cactusIn 5 days"]);
+  });
+
   it('should be the All plants section', async () => {
     // When
     openPage([FERN]);
 
     // Then
     expect(screen.getByRole('region', { name: 'All plants' })).toBeInTheDocument();
-    await screen.findByText("Bulbasaur's fern");
+    await screen.findAllByText("Bulbasaur's fern");
   });
 
   it('should say the plants are loading when they have not arrived yet', async () => {
@@ -111,7 +138,7 @@ describe('AllPlantsPage', () => {
 
     // Then
     expect(screen.getByRole('status')).toHaveTextContent('Loading…');
-    await screen.findByText("Bulbasaur's fern");
+    await screen.findAllByText("Bulbasaur's fern");
   });
 
   it('should say so when there are no plants yet', async () => {
@@ -145,7 +172,7 @@ describe('AllPlantsPage', () => {
     openPage([FERN, CACTUS], { [FERN_PATH]: ok({ today: TODAY, plant: FERN_DETAILS }) });
 
     // When
-    fireEvent.click(await screen.findByRole('button', { name: /Bulbasaur's fern/ }));
+    fireEvent.click(await listRow(/Bulbasaur's fern/));
 
     // Then
     const dialog = screen.getByRole('dialog', { name: "Bulbasaur's fern" });
@@ -165,7 +192,7 @@ describe('AllPlantsPage', () => {
     });
 
     // When
-    fireEvent.click(await screen.findByRole('button', { name: /Bulbasaur's fern/ }));
+    fireEvent.click(await listRow(/Bulbasaur's fern/));
 
     // Then
     const dialog = screen.getByRole('dialog', { name: "Bulbasaur's fern" });
@@ -178,7 +205,7 @@ describe('AllPlantsPage', () => {
   it('should offer to try again when the details cannot be loaded', async () => {
     // Given
     const api = openPage([FERN], { [FERN_PATH]: status(400) });
-    fireEvent.click(await screen.findByRole('button', { name: /Bulbasaur's fern/ }));
+    fireEvent.click(await listRow(/Bulbasaur's fern/));
     const dialog = screen.getByRole('dialog', { name: "Bulbasaur's fern" });
     expect(await within(dialog).findByRole('alert')).toHaveTextContent("Can't load this plant.");
 
@@ -194,7 +221,7 @@ describe('AllPlantsPage', () => {
   it('should close the details', async () => {
     // Given
     openPage([FERN], { [FERN_PATH]: ok({ today: TODAY, plant: FERN_DETAILS }) });
-    fireEvent.click(await screen.findByRole('button', { name: /Bulbasaur's fern/ }));
+    fireEvent.click(await listRow(/Bulbasaur's fern/));
     await screen.findByText('Likes shade.');
 
     // When
@@ -211,7 +238,7 @@ describe('AllPlantsPage', () => {
 
     const api = openPage(listPlants, { [FERN_PATH]: status(404) });
 
-    fireEvent.click(await screen.findByRole('button', { name: /Bulbasaur's fern/ }));
+    fireEvent.click(await listRow(/Bulbasaur's fern/));
     const dialog = screen.getByRole('dialog', { name: "Bulbasaur's fern" });
     await within(dialog).findByRole('alert');
 
@@ -231,7 +258,7 @@ describe('AllPlantsPage', () => {
   it('should refresh the plants when the window gets focus', async () => {
     // Given
     const api = openPage([FERN]);
-    await screen.findByText("Bulbasaur's fern");
+    await screen.findAllByText("Bulbasaur's fern");
 
     // When
     fireEvent.focus(window);
@@ -246,7 +273,7 @@ describe('AllPlantsPage', () => {
     // Given
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const api = openPage([FERN]);
-    await screen.findByText("Bulbasaur's fern");
+    await screen.findAllByText("Bulbasaur's fern");
 
     // When
     await act(() => vi.advanceTimersByTimeAsync(15_000));
@@ -494,14 +521,14 @@ describe('AllPlantsPage', () => {
     const SHADY_FERN = { ...FERN, tags: ['Shade', 'Living room'] };
 
     const rowNames = () =>
-      screen
+      plantList()
         .queryAllByRole('button', { name: /(overdue|In \d+ days)$/ })
         .map((row) => row.textContent);
 
     it('should filter the list by what is typed', async () => {
       // Given
       openPage([SHADY_FERN, CACTUS, ZOLW]);
-      await screen.findByText("Bulbasaur's fern");
+      await screen.findAllByText("Bulbasaur's fern");
 
       // When
       fireEvent.change(screen.getByRole('searchbox', { name: 'Search plants' }), {
@@ -515,10 +542,10 @@ describe('AllPlantsPage', () => {
     it('should filter the list by a tag selected in a row, and clear it', async () => {
       // Given
       openPage([SHADY_FERN, CACTUS, ZOLW]);
-      await screen.findByText("Bulbasaur's fern");
+      await screen.findAllByText("Bulbasaur's fern");
 
       // When
-      fireEvent.click(screen.getByRole('button', { name: 'Show plants tagged Living room' }));
+      fireEvent.click(plantList().getByRole('button', { name: 'Show plants tagged Living room' }));
 
       // Then
       expect(screen.getByText('Tag:')).toBeInTheDocument();
@@ -552,8 +579,8 @@ describe('AllPlantsPage', () => {
     it('should say when no plant matches and clear the search and the filter', async () => {
       // Given
       openPage([SHADY_FERN, CACTUS, ZOLW]);
-      await screen.findByText("Bulbasaur's fern");
-      fireEvent.click(screen.getByRole('button', { name: 'Show plants tagged Living room' }));
+      await screen.findAllByText("Bulbasaur's fern");
+      fireEvent.click(plantList().getByRole('button', { name: 'Show plants tagged Living room' }));
 
       fireEvent.change(screen.getByRole('searchbox', { name: 'Search plants' }), {
         target: { value: 'cactus' },
@@ -670,7 +697,7 @@ describe('AllPlantsPage', () => {
       openPage([{ ...FERN, photoId: 4 }, CACTUS]);
 
       // Then
-      const row = await screen.findByRole('button', { name: /^Bulbasaur's fern/ });
+      const row = await listRow(/^Bulbasaur's fern/);
 
       expect(row.querySelector('img')).toHaveAttribute(
         'src',
@@ -678,7 +705,9 @@ describe('AllPlantsPage', () => {
       );
 
       expect(
-        screen.getByRole('button', { name: /^Cacnea's cactus/ }).querySelector('img'),
+        plantList()
+          .getByRole('button', { name: /^Cacnea's cactus/ })
+          .querySelector('img'),
       ).toBeNull();
     });
   });

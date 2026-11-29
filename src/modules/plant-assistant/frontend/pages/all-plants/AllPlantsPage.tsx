@@ -19,6 +19,7 @@ import { DeleteConfirmation } from './components/DeleteConfirmation.tsx';
 import { EditPlantForm } from './components/EditPlantForm.tsx';
 import { PlantActions } from './components/PlantActions.tsx';
 import { PlantFilters } from './components/PlantFilters.tsx';
+import { PlantGrid } from './components/PlantGrid.tsx';
 import { PlantList } from './components/PlantList.tsx';
 import { filterPlants } from './internal/filterPlants.ts';
 import { sortByName } from './internal/sortByName.ts';
@@ -115,7 +116,14 @@ export const AllPlantsPage = () => {
         </Button>
       </div>
     ) : (
-      <PlantList plants={shown} onOpen={open} onSelectTag={setTag} />
+      <>
+        <div className="lg:hidden">
+          <PlantList plants={shown} onOpen={open} onSelectTag={setTag} />
+        </div>
+        <div className="hidden lg:block">
+          <PlantGrid plants={shown} onOpen={open} onSelectTag={setTag} />
+        </div>
+      </>
     );
   };
 

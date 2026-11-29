@@ -214,6 +214,54 @@ test.describe('plant assistant', () => {
     await expect(rowButtons(page).nth(1)).toHaveAccessibleName("Bulbasaur's fern 3 days overdue");
   });
 
+  test('should show the plants as cards in rows of three or more on desktop', async ({
+    page,
+  }, testInfo) => {
+    test.skip(isPhone(testInfo), 'Phones keep the list');
+
+    // When
+    await openSamplePlants(page);
+
+    // Then
+    const tops = await rowButtons(page).evaluateAll((cards) =>
+      cards.map((card) => Math.round(card.getBoundingClientRect().top)),
+    );
+
+    expect(tops.filter((top) => top === tops[0]).length).toBeGreaterThanOrEqual(3);
+
+    // When
+    await rowButtons(page).nth(1).click();
+
+    // Then
+    await expect(details(page, "Bulbasaur's fern").getByText('Every 14 days')).toBeVisible();
+  });
+
+  test('should keep the plants in a list on a phone', async ({ page }, testInfo) => {
+    test.skip(!isPhone(testInfo), 'Desktops show cards');
+
+    // When
+    await openSamplePlants(page);
+
+    // Then
+    const tops = await rowButtons(page).evaluateAll((rows) =>
+      rows.map((row) => row.getBoundingClientRect().top),
+    );
+
+    const widths = await rowButtons(page).evaluateAll((rows) =>
+      rows.map((row) => row.getBoundingClientRect().width),
+    );
+
+    const listWidth = await page
+      .getByRole('region', { name: 'All plants' })
+      .getByRole('list')
+      .first()
+      .evaluate((list) => list.getBoundingClientRect().width);
+
+    expect(widths.every((width) => width === listWidth)).toBe(true);
+    expect(tops.toSorted((a, b) => a - b)).toEqual(tops);
+    expect(new Set(tops).size).toBe(tops.length);
+  });
+
   test('should open the details as a bottom sheet on a phone', async ({ page }, testInfo) => {
     test.skip(!isPhone(testInfo), 'Desktops show a centred dialog');
 
@@ -851,6 +899,7 @@ test.describe('plant assistant', () => {
     await expect(form).toBeHidden();
     const thumbnail = row.locator('img');
     await expect(thumbnail).toHaveAttribute('src', /\/photo\?v=\d+$/);
+    await thumbnail.scrollIntoViewIfNeeded();
 
     await expect
       .poll(() => thumbnail.evaluate((image: HTMLImageElement) => image.naturalWidth))
