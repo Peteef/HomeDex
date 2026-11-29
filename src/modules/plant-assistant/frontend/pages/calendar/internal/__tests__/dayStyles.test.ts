@@ -25,11 +25,16 @@ describe('dayStyles', () => {
       expect(dayNumberColour({ ...DAY, isWeekend: true })).toBe('text-dex-red-text');
     });
 
-    it('should be muted when the day belongs to another month', () => {
+    it('should be red when the day is a weekend day of another month', () => {
       // When / Then
       expect(dayNumberColour({ ...DAY, inMonth: false, isWeekend: true })).toBe(
-        'text-dex-ink-muted',
+        'text-dex-red-text',
       );
+    });
+
+    it('should be muted when the day is a weekday of another month', () => {
+      // When / Then
+      expect(dayNumberColour({ ...DAY, inMonth: false })).toBe('text-dex-ink-muted');
     });
   });
 

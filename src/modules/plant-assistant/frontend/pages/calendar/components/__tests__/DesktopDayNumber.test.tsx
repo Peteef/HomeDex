@@ -45,11 +45,19 @@ describe('DesktopDayNumber', () => {
     expect(screen.getByText('28').parentElement).toHaveClass('text-dex-red-text');
   });
 
-  it('should keep a day of another month muted', () => {
+  it('should keep a weekday of another month muted', () => {
+    // When
+    renderNumber({ ...DAY, date: '2026-12-03', inMonth: false });
+
+    // Then
+    expect(screen.getByText('3').parentElement).toHaveClass('text-dex-ink-muted');
+  });
+
+  it('should show a weekend day of another month in red', () => {
     // When
     renderNumber({ ...DAY, date: '2026-12-06', inMonth: false, isWeekend: true });
 
     // Then
-    expect(screen.getByText('6').parentElement).toHaveClass('text-dex-ink-muted');
+    expect(screen.getByText('6').parentElement).toHaveClass('text-dex-red-text');
   });
 });

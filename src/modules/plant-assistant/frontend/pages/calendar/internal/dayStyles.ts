@@ -19,11 +19,11 @@ const NEUTRAL_MARKER_CLASSES = 'bg-dex-surface text-dex-ink';
 const isOverdue = ({ urgency }: CalendarPlant): boolean => urgency === 'overdue';
 
 export const dayNumberColour = ({ inMonth, isWeekend }: CalendarDay): string => {
-  if (!inMonth) {
-    return 'text-dex-ink-muted';
+  if (isWeekend) {
+    return 'text-dex-red-text';
   }
 
-  return isWeekend ? 'text-dex-red-text' : 'text-dex-ink';
+  return inMonth ? 'text-dex-ink' : 'text-dex-ink-muted';
 };
 
 export const weekdayColour = ({ isWeekend }: CalendarDay): string =>
