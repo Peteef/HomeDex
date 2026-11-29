@@ -435,6 +435,30 @@ describe('AllPlantsPage', () => {
         "Can't save the plant. Try again.",
       );
     });
+
+    it('should bring back what was typed when the form opens again, until starting over', async () => {
+      // Given
+      openPage([FERN]);
+      fireEvent.click(await screen.findByRole('button', { name: 'Add plant' }));
+      const first = screen.getByRole('dialog', { name: 'Add a plant' });
+      fireEvent.change(fieldIn(first, 'Name'), { target: { value: 'Oddish' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+
+      // When
+      fireEvent.click(screen.getByRole('button', { name: 'Add plant' }));
+
+      // Then
+      const form = screen.getByRole('dialog', { name: 'Add a plant' });
+      expect(fieldIn(form, 'Name')).toHaveValue('Oddish');
+      expect(within(form).getByText('Unsaved changes restored.')).toBeInTheDocument();
+
+      // When
+      fireEvent.click(within(form).getByRole('button', { name: 'Start over' }));
+
+      // Then
+      expect(fieldIn(form, 'Name')).toHaveValue('');
+      expect(within(form).queryByText('Unsaved changes restored.')).not.toBeInTheDocument();
+    });
   });
 
   describe('editing a plant', () => {
@@ -508,6 +532,46 @@ describe('AllPlantsPage', () => {
       // Then
       expect(screen.getByRole('dialog', { name: "Bulbasaur's fern" })).toBeInTheDocument();
       expect(screen.getAllByRole('dialog')).toHaveLength(1);
+    });
+
+    it('should ask for no next watering', async () => {
+      // Given
+      openPage([FERN], { [FERN_PATH]: ok({ today: TODAY, plant: FERN_DETAILS }) });
+      const details = await openDetails();
+
+      // When
+      fireEvent.click(within(details).getByRole('button', { name: 'Edit' }));
+
+      // Then
+      const form = screen.getByRole('dialog', { name: "Edit Bulbasaur's fern" });
+      expect(within(form).queryByLabelText('Next watering')).not.toBeInTheDocument();
+    });
+
+    it('should bring back what was typed when the form opens again, until starting over', async () => {
+      // Given
+      openPage([FERN], { [FERN_PATH]: ok({ today: TODAY, plant: FERN_DETAILS }) });
+      fireEvent.click(within(await openDetails()).getByRole('button', { name: 'Edit' }));
+      const first = screen.getByRole('dialog', { name: "Edit Bulbasaur's fern" });
+      fireEvent.change(fieldIn(first, 'Winter'), { target: { value: '28' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+
+      // When
+      fireEvent.click(
+        within(screen.getByRole('dialog', { name: "Bulbasaur's fern" })).getByRole('button', {
+          name: 'Edit',
+        }),
+      );
+
+      // Then
+      const form = screen.getByRole('dialog', { name: "Edit Bulbasaur's fern" });
+      expect(fieldIn(form, 'Winter')).toHaveValue(28);
+      expect(within(form).getByText('Unsaved changes restored.')).toBeInTheDocument();
+
+      // When
+      fireEvent.click(within(form).getByRole('button', { name: 'Start over' }));
+
+      // Then
+      expect(fieldIn(form, 'Winter')).toHaveValue(21);
     });
   });
 

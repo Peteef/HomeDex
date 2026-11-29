@@ -54,7 +54,103 @@ describe('usePlantFormState', () => {
       submitted: false,
       tagNote: null,
       photoUnreadable: false,
+      edited: false,
+      draftRestored: false,
     });
+  });
+
+  it('should restore a draft, unedited', () => {
+    // Given
+    const state = renderState();
+    const draft = { ...newPlantValues('2026-11-20'), name: 'Oddish' };
+
+    // When
+    act(() => {
+      state.result.current.restore(CONTEXT, draft);
+    });
+
+    // Then
+    expect(state.result.current.form).toMatchObject({
+      values: draft,
+      edited: false,
+      draftRestored: true,
+    });
+  });
+
+  it('should start unrestored again when it opens after a restore', () => {
+    // Given
+    const state = renderState();
+
+    act(() => {
+      state.result.current.restore(CONTEXT, newPlantValues('2026-11-20'));
+    });
+
+    // When
+    openEmpty(state);
+
+    // Then
+    expect(state.result.current.form?.draftRestored).toBe(false);
+  });
+
+  it.each([
+    [
+      'a field changes',
+      (state: State) => {
+        state.result.current.change('name', 'O');
+      },
+    ],
+    [
+      'the photo is removed',
+      (state: State) => {
+        state.result.current.removePhoto();
+      },
+    ],
+  ])('should count as edited when %s', (_case, edit) => {
+    // Given
+    const state = renderState();
+    openEmpty(state);
+
+    // When
+    act(() => {
+      edit(state);
+    });
+
+    // Then
+    expect(state.result.current.form?.edited).toBe(true);
+  });
+
+  it('should count as edited when a tag is added or removed, not when there is none to add', () => {
+    // Given
+    const state = renderState();
+
+    act(() => {
+      state.result.current.restore(CONTEXT, { ...newPlantValues('2026-11-20'), tags: ['Shade'] });
+    });
+
+    // When
+    act(() => {
+      state.result.current.addTag();
+    });
+
+    // Then
+    expect(state.result.current.form?.edited).toBe(false);
+
+    // When
+    act(() => {
+      state.result.current.removeTag('Shade');
+    });
+
+    // Then
+    expect(state.result.current.form?.edited).toBe(true);
+
+    // When
+    act(() => {
+      state.result.current.restore(CONTEXT, { ...newPlantValues('2026-11-20'), tagDraft: 'Sun' });
+      state.result.current.addTag();
+    });
+
+    // Then
+    expect(state.result.current.form?.edited).toBe(true);
   });
 
   it('should show errors only after a save attempt, and follow the changes from then on', () => {
@@ -168,6 +264,7 @@ describe('usePlantFormState', () => {
     });
 
     expect(resizePhoto).toHaveBeenCalledWith(PHOTO_FILE);
+    expect(state.result.current.form?.edited).toBe(true);
   });
 
   it('should keep the photo and say so when the chosen one cannot be read, until another is chosen', async () => {

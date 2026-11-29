@@ -139,4 +139,123 @@ describe('useAddPlantForm', () => {
       expect(form.result.current.failed).toBe(false);
     });
   });
+
+  describe('drafts', () => {
+    const closeForm = (form: Form) => {
+      act(() => {
+        form.result.current.close();
+      });
+    };
+
+    const openForm = (form: Form) => {
+      act(() => {
+        form.result.current.open(TODAY);
+      });
+    };
+
+    it('should restore the draft when the form opens again', () => {
+      // Given
+      const form = renderForm();
+      openAndFillIn(form);
+      closeForm(form);
+
+      // When
+      openForm(form);
+
+      // Then
+      expect(form.result.current.form).toMatchObject({
+        values: { name: '  Oddish ', summerIntervalDays: '5', winterIntervalDays: '10' },
+        draftRestored: true,
+      });
+    });
+
+    it('should restore the draft after a reload', () => {
+      // Given
+      const before = renderForm();
+      openAndFillIn(before);
+      before.unmount();
+      const form = renderForm();
+
+      // When
+      openForm(form);
+
+      // Then
+      expect(form.result.current.form?.values.name).toBe('  Oddish ');
+      expect(form.result.current.form?.draftRestored).toBe(true);
+    });
+
+    it('should keep no draft when nothing was changed', () => {
+      // Given
+      const form = renderForm();
+      openForm(form);
+      closeForm(form);
+
+      // When
+      openForm(form);
+
+      // Then
+      expect(form.result.current.form?.draftRestored).toBe(false);
+    });
+
+    it('should start over with fresh values', () => {
+      // Given
+      const form = renderForm();
+      openAndFillIn(form);
+      closeForm(form);
+      openForm(form);
+
+      // When
+      act(() => {
+        form.result.current.startOver();
+      });
+
+      // Then
+      expect(form.result.current.form).toMatchObject({
+        values: { name: '', lastWateredOn: '2026-11-20' },
+        draftRestored: false,
+      });
+
+      closeForm(form);
+      openForm(form);
+      expect(form.result.current.form?.draftRestored).toBe(false);
+    });
+
+    it('should remove the draft after a save', async () => {
+      // Given
+      fakeApi({ [CREATE]: { status: 201, body: { plant: CREATED } } });
+      const form = renderForm();
+      openAndFillIn(form);
+
+      act(() => {
+        form.result.current.save();
+      });
+
+      await waitFor(() => {
+        expect(form.result.current.form).toBeNull();
+      });
+
+      // When
+      openForm(form);
+
+      // Then
+      expect(form.result.current.form?.values.name).toBe('');
+      expect(form.result.current.form?.draftRestored).toBe(false);
+    });
+
+    it('should keep the draft when the form closes', () => {
+      // Given
+      const form = renderForm();
+      openAndFillIn(form);
+
+      // When
+      closeForm(form);
+
+      // Then
+      expect(
+        JSON.parse(sessionStorage.getItem('plant-assistant.add-plant-draft') ?? 'null'),
+      ).toMatchObject({
+        values: { name: '  Oddish ' },
+      });
+    });
+  });
 });

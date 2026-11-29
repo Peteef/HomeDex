@@ -103,7 +103,7 @@ assets/                art, loaded at runtime from ASSETS_DIR
 - Never commit user data or secrets: `data/`, `.env`, SQLite files, password hashes, personal links, tokens. Only `.env.example` with fake values is committed. Check `git status` before every commit and the diff before every push.
 - The repo is public: no absolute local paths, machine names or personal details in files, comments or commit messages. Tests, fixtures and examples use fake data.
 - Accounts come only from the CLI. The development test user is the only automatic account; `scripts/` stays out of the Docker image, and the server refuses to start in production when any `DEV_*` variable is set.
-- The login page lists active usernames without a session. A device remembers only the last username (`localStorage`); the session lives in the `HttpOnly` cookie.
+- The login page lists active usernames without a session. A device remembers only the last username (`localStorage`), and an unsaved plant form stays in that browser tab for 5 minutes (`sessionStorage`); the session lives in the `HttpOnly` cookie.
 - No home-made crypto: passwords are salted hashes from a vetted algorithm. Session cookies are `HttpOnly`, `SameSite`, and `Secure` with HTTPS.
 - Dev and prod differ only through configuration. HTTPS-only headers (HSTS, `upgrade-insecure-requests`) follow `COOKIE_SECURE`, because they break plain HTTP in Safari.
 - Nothing is fetched from external sites at runtime; icons come from the built-in set.

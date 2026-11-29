@@ -26,6 +26,7 @@ const renderForm = (
     onChoosePhoto: vi.fn(),
     onRemovePhoto: vi.fn(),
     onSubmit: vi.fn(),
+    onStartOver: vi.fn(),
   };
 
   render(
@@ -39,6 +40,7 @@ const renderForm = (
       dateField={<input aria-label="Watering date" />}
       saving={false}
       failed={false}
+      draftRestored={false}
       {...handlers}
       {...props}
     />,
@@ -183,6 +185,28 @@ describe('PlantForm', () => {
 
     // Then
     expect(screen.getByRole('alert')).toHaveTextContent("Can't save the plant. Try again.");
+  });
+
+  it('should say nothing about a draft when none was restored', () => {
+    // When
+    renderForm();
+
+    // Then
+    expect(screen.queryByText('Unsaved changes restored.')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Start over' })).not.toBeInTheDocument();
+  });
+
+  it('should say a draft was restored and offer to start over when one was', () => {
+    // Given
+    const { onStartOver, onSubmit } = renderForm({ draftRestored: true });
+
+    // When
+    fireEvent.click(screen.getByRole('button', { name: 'Start over' }));
+
+    // Then
+    expect(screen.getByText('Unsaved changes restored.')).toBeInTheDocument();
+    expect(onStartOver).toHaveBeenCalledOnce();
+    expect(onSubmit).not.toHaveBeenCalled();
   });
 
   it('should show its text in Polish', async () => {

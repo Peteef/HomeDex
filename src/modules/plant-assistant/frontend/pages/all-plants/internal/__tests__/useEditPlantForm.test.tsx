@@ -165,4 +165,111 @@ describe('useEditPlantForm', () => {
       expect(form.result.current.failed).toBe(false);
     });
   });
+
+  describe('drafts', () => {
+    const EDIT_DRAFT = 'plant-assistant.edit-plant-draft.1';
+
+    const renameFern = (form: Form) => {
+      openFern(form);
+
+      act(() => {
+        form.result.current.change('name', 'Ivysaur fern');
+      });
+    };
+
+    const closeForm = (form: Form) => {
+      act(() => {
+        form.result.current.close();
+      });
+    };
+
+    it('should restore the draft when the form opens again', () => {
+      // Given
+      const form = renderForm();
+      renameFern(form);
+      closeForm(form);
+
+      // When
+      openFern(form);
+
+      // Then
+      expect(form.result.current.form).toMatchObject({
+        values: { name: 'Ivysaur fern' },
+        draftRestored: true,
+      });
+    });
+
+    it('should keep a draft for each plant', () => {
+      // Given
+      const form = renderForm();
+      renameFern(form);
+      closeForm(form);
+
+      // When
+      act(() => {
+        form.result.current.open({ ...FERN, id: 2, name: "Oddish's aloe" });
+      });
+
+      // Then
+      expect(form.result.current.form).toMatchObject({
+        values: { name: "Oddish's aloe" },
+        draftRestored: false,
+      });
+    });
+
+    it('should start over with fresh values', () => {
+      // Given
+      const form = renderForm();
+      renameFern(form);
+      closeForm(form);
+      openFern(form);
+
+      // When
+      act(() => {
+        form.result.current.startOver();
+      });
+
+      // Then
+      expect(form.result.current.form).toMatchObject({
+        values: { name: "Bulbasaur's fern" },
+        draftRestored: false,
+      });
+
+      expect(sessionStorage.getItem(EDIT_DRAFT)).toBeNull();
+    });
+
+    it('should remove the draft after a save', async () => {
+      // Given
+      fakeApi({ [EDIT]: { status: 204 } });
+      const form = renderForm();
+      renameFern(form);
+      expect(sessionStorage.getItem(EDIT_DRAFT)).not.toBeNull();
+
+      // When
+      act(() => {
+        form.result.current.save();
+      });
+
+      // Then
+      await waitFor(() => {
+        expect(form.result.current.form).toBeNull();
+      });
+
+      expect(sessionStorage.getItem(EDIT_DRAFT)).toBeNull();
+    });
+
+    it('should keep the draft when the form closes', () => {
+      // Given
+      const form = renderForm();
+      renameFern(form);
+
+      // When
+      closeForm(form);
+
+      // Then
+      expect(JSON.parse(sessionStorage.getItem(EDIT_DRAFT) ?? 'null')).toMatchObject({
+        values: { name: 'Ivysaur fern' },
+      });
+    });
+  });
 });

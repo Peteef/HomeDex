@@ -95,6 +95,10 @@ export default {
       save: 'Save',
       saving: 'Saving…',
       failed: "Can't save the plant. Try again.",
+      draft: {
+        restored: 'Unsaved changes restored.',
+        startOver: 'Start over',
+      },
       errors: {
         nameRequired: 'Enter a name.',
         nameTooLong: 'Use at most 60 characters.',
