@@ -1,21 +1,22 @@
 import { Outlet, Route, Routes } from 'react-router';
+import { PageFrame } from './components/page-frame/PageFrame.tsx';
+import { TopPageFrame } from './components/page-frame/TopPageFrame.tsx';
 import { MODULE_PAGES } from './features/modules/index.ts';
+import { APP_VERSION } from './lib/version/index.ts';
 import { HomePage } from './pages/home/HomePage.tsx';
 import { LoginPage } from './pages/login/LoginPage.tsx';
 import { NotFoundPage } from './pages/not-found/NotFoundPage.tsx';
 import { AppLayout } from './AppLayout.tsx';
 import { ModuleBoundary } from './ErrorBoundaries.tsx';
-import { PageFrame } from './PageFrame.tsx';
 import { RequireAuth } from './RequireAuth.tsx';
 import { HOME_PATH, LOGIN_PATH } from './routes.ts';
-import { TopPageFrame } from './TopPageFrame.tsx';
 
 export const App = () => (
   <Routes>
     <Route element={<AppLayout />}>
       <Route
         element={
-          <PageFrame>
+          <PageFrame version={APP_VERSION}>
             <Outlet />
           </PageFrame>
         }
@@ -28,7 +29,7 @@ export const App = () => (
       </Route>
       <Route
         element={
-          <TopPageFrame>
+          <TopPageFrame version={APP_VERSION}>
             <Outlet />
           </TopPageFrame>
         }

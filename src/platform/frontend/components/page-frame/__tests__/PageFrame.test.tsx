@@ -6,7 +6,7 @@ describe('PageFrame', () => {
   it('should show the page inside main', () => {
     // When
     render(
-      <PageFrame>
+      <PageFrame version="1.2.3">
         <h1>Hi</h1>
       </PageFrame>,
     );
@@ -18,14 +18,14 @@ describe('PageFrame', () => {
   it('should show the footer with the app version below the page', () => {
     // When
     render(
-      <PageFrame>
+      <PageFrame version="1.2.3">
         <h1>Hi</h1>
       </PageFrame>,
     );
 
     // Then
     expect(screen.getByRole('contentinfo')).toHaveTextContent(
-      'HomeDex v0.0.0-test · Developed by Peteef · 2026',
+      'HomeDex v1.2.3 · Developed by Peteef · 2026',
     );
 
     expect(screen.getByRole('main')).not.toContainElement(screen.getByRole('contentinfo'));
