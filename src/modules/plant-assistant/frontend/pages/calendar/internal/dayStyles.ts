@@ -5,7 +5,7 @@ export const PAST_DAY_BACKGROUND = 'bg-dex-shade/10';
 export const DESKTOP_FOCUS_CLASSES =
   'focus-visible:outline-dex-ink focus-visible:outline-3 focus-visible:outline-offset-2';
 
-export const DESKTOP_NAME_CLASSES = `${DESKTOP_FOCUS_CLASSES} hover:bg-dex-surface flex min-h-7 w-full items-center gap-1 rounded-md px-1 text-left text-xs font-bold`;
+export const DESKTOP_NAME_CLASSES = `${DESKTOP_FOCUS_CLASSES} hover:bg-dex-surface flex h-6 w-full items-center gap-1 rounded-md px-1 text-left text-xs font-bold`;
 
 export const PHONE_DAY_CLASSES =
   'focus-visible:outline-dex-ink flex min-h-11 w-full flex-col items-center justify-center gap-0.5 rounded-xl text-sm font-bold transition-colors focus-visible:outline-3 focus-visible:outline-offset-2';

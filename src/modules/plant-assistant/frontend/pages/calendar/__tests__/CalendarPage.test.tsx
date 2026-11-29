@@ -209,7 +209,7 @@ describe('CalendarPage', () => {
     await screen.findByRole('heading', { name: 'November 2026' });
 
     // When
-    fireEvent.click(desktopGrid().getByRole('button', { name: /^\+2 more/ }));
+    fireEvent.click(desktopGrid().getByRole('button', { name: /^\+3 more/ }));
 
     // Then
     const day = screen.getByRole('dialog', { name: 'Tuesday, November 24' });
@@ -239,7 +239,7 @@ describe('CalendarPage', () => {
     });
 
     await screen.findByRole('heading', { name: 'November 2026' });
-    fireEvent.click(desktopGrid().getByRole('button', { name: /^\+2 more/ }));
+    fireEvent.click(desktopGrid().getByRole('button', { name: /^\+3 more/ }));
     const day = screen.getByRole('dialog', { name: 'Tuesday, November 24' });
 
     // When
