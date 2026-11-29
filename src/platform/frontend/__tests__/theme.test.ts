@@ -85,13 +85,14 @@ const over = (palette: Palette, name: string, background: Rgb): Rgb => {
 
 const BLACK: Rgb = [0, 0, 0];
 const WHITE: Rgb = [255, 255, 255];
-const STATUS_TEXT = ['dex-red-text', 'dex-amber-text', 'dex-green-text'];
+const STATUS_TEXT = ['dex-red-text', 'dex-amber-text', 'dex-green-text', 'dex-blue-text'];
 const PANEL_TEXT = ['dex-ink', 'dex-ink-muted', ...STATUS_TEXT];
 
 const STATUS_PILLS = [
   ['dex-red-text', 'dex-red-soft'],
   ['dex-amber-text', 'dex-amber-soft'],
   ['dex-green-text', 'dex-green-soft'],
+  ['dex-blue-text', 'dex-blue-soft'],
 ];
 
 describe.each(THEMES)('%s theme tokens', (_theme, palette) => {
