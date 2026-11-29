@@ -34,16 +34,16 @@ describe('DesktopMonthGrid', () => {
     expect(today.getByRole('button', { name: "Oddish's aloe, Today" })).toBeInTheDocument();
   });
 
-  it('should show at most three names, then how many more', () => {
+  it('should show at most two names, then how many more', () => {
     // When
     renderGrid();
 
     // Then
     const day = within(cellOf(/^Tuesday, November 24/));
-    expect(day.getAllByRole('listitem')).toHaveLength(3);
+    expect(day.getAllByRole('listitem')).toHaveLength(2);
 
     expect(
-      day.getByRole('button', { name: '+2 more, on Tuesday, November 24' }),
+      day.getByRole('button', { name: '+3 more, on Tuesday, November 24' }),
     ).toBeInTheDocument();
   });
 
@@ -52,7 +52,7 @@ describe('DesktopMonthGrid', () => {
     const { onShowDay } = renderGrid();
 
     // When
-    fireEvent.click(screen.getByRole('button', { name: /^\+2 more/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^\+3 more/ }));
 
     // Then
     expect(onShowDay).toHaveBeenCalledWith('2026-11-24');

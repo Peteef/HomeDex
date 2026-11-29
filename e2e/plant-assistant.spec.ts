@@ -14,6 +14,7 @@ const LONG_AGO = '2025-01-01';
 const DAY_MS = 86_400_000;
 const MIN_TOUCH_TARGET = 44;
 const PLANTS_API = '/api/m/plant-assistant/plants';
+const DESKTOP_SCREEN = { width: 1440, height: 800 };
 
 const title = (page: Page) => page.getByRole('heading', { level: 1, name: 'Plant Assistant' });
 const viewHeadings = (page: Page) => page.getByRole('heading', { level: 2 });
@@ -1001,8 +1002,8 @@ test.describe('plant assistant', () => {
     );
   });
 
-  // The grid's names and "+N more" stay small, so a day holds three names and each opens its
-  // plant in one click. Every other control keeps the 44 pt rule.
+  // The grid's names and "+N more" stay small, so a six-week month fits one screen and each name
+  // opens its plant in one click. Every other control keeps the 44 pt rule.
   test('should make every other control of the calendar at least 44 pt on desktop', async ({
     page,
   }, testInfo) => {
@@ -1031,6 +1032,51 @@ test.describe('plant assistant', () => {
     }, MIN_TOUCH_TARGET);
 
     expect(small).toEqual([]);
+  });
+
+  test('should fit a six-week month on one 1440 by 800 screen on desktop', async ({
+    page,
+  }, testInfo) => {
+    test.skip(isPhone(testInfo), 'Phones scroll the month and the day list');
+
+    // Given
+    await page.setViewportSize(DESKTOP_SCREEN);
+    await stubPlants(page, SAMPLE_PLANTS);
+    await stubCalendar(page, SAMPLE_PLANTS);
+
+    // When
+    await page.goto(`${PLANT_ASSISTANT_PATH}/calendar`);
+    await expect(page.getByRole('heading', { name: 'November 2026' })).toBeVisible();
+
+    // Then
+    await expect(page.getByRole('table').locator('tbody tr')).toHaveCount(6);
+
+    expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(
+      DESKTOP_SCREEN.height,
+    );
+  });
+
+  test('should keep the month header in place between a six-week and a five-week month', async ({
+    page,
+  }, testInfo) => {
+    test.skip(isPhone(testInfo), 'Checked on desktop, where the grid changes the page height most');
+
+    // Given
+    await page.setViewportSize(DESKTOP_SCREEN);
+    await stubPlants(page, SAMPLE_PLANTS);
+    await stubCalendar(page, SAMPLE_PLANTS);
+    await page.goto(`${PLANT_ASSISTANT_PATH}/calendar`);
+    await expect(page.getByRole('heading', { name: 'November 2026' })).toBeVisible();
+    const next = page.getByRole('button', { name: 'Next month' });
+    const before = await next.boundingBox();
+
+    // When
+    await next.click();
+    await expect(page.getByRole('heading', { name: 'December 2026' })).toBeVisible();
+    await expect(page.getByRole('table').locator('tbody tr')).toHaveCount(5);
+
+    // Then
+    expect(await next.boundingBox()).toEqual(before);
   });
 
   test('should fit seven 44 pt days across the calendar on a phone', async ({ page }, testInfo) => {

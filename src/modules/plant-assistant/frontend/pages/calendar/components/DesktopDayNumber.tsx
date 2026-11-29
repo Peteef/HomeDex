@@ -10,7 +10,7 @@ export interface DesktopDayNumberProps {
 
 const numberClasses = (day: CalendarDay): string =>
   [
-    'flex size-11 items-center justify-center rounded-full text-base font-bold',
+    'flex size-6 items-center justify-center rounded-full text-sm font-bold',
     dayNumberColour(day),
     day.isToday ? 'ring-dex-red ring-2 ring-inset' : '',
   ].join(' ');
