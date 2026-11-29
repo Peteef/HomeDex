@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { PlantDetailsDialog } from '../../components/plant-details/PlantDetailsDialog.tsx';
 import { Section } from '../../components/section/Section.tsx';
 import { SelectableTagChip } from '../../components/tag-chip/SelectableTagChip.tsx';
+import { UndoNotice } from '../../components/undo-notice/UndoNotice.tsx';
 import {
   photoUrl,
   useDeletePlant,
@@ -13,6 +14,7 @@ import {
   useTags,
 } from '../../features/plants/index.ts';
 import type { PlantSummary } from '../../features/plants/index.ts';
+import { useWateringWithUndo } from '../../features/watering/index.ts';
 import { useText } from '../../locales/index.ts';
 import { AddPlantForm } from './components/AddPlantForm.tsx';
 import { DeleteConfirmation } from './components/DeleteConfirmation.tsx';
@@ -49,6 +51,7 @@ export const AllPlantsPage = () => {
   const adder = useAddPlantForm();
   const editor = useEditPlantForm();
   const remove = useDeletePlant();
+  const watering = useWateringWithUndo();
   const formOpen = adder.form !== null || editor.form !== null;
 
   // The list names the open plant, so a plant deleted elsewhere closes its dialog.
@@ -61,6 +64,11 @@ export const AllPlantsPage = () => {
 
   const close = (): void => {
     setOpened(null);
+  };
+
+  const waterOpened = (plant: PlantSummary): void => {
+    close();
+    void watering.water(plant);
   };
 
   const askToDelete = (plant: PlantSummary): void => {
@@ -188,6 +196,10 @@ export const AllPlantsPage = () => {
         renderTag={renderSelectableTag}
         actions={
           <PlantActions
+            name={plant.name}
+            onWater={() => {
+              waterOpened(plant);
+            }}
             onEdit={editOpened}
             onDelete={() => {
               askToDelete(plant);
@@ -279,6 +291,14 @@ export const AllPlantsPage = () => {
       {renderOpened()}
       {renderAddForm()}
       {renderEditForm()}
+      <UndoNotice
+        message={watering.message}
+        canUndo={watering.canUndo}
+        undoing={watering.undoing}
+        onUndo={watering.undo}
+        onPause={watering.pause}
+        onResume={watering.resume}
+      />
     </Section>
   );
 };

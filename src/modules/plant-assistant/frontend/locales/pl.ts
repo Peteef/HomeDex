@@ -77,6 +77,8 @@ export default {
     noMatch: 'Żadna roślina nie pasuje.',
     showAll: 'Pokaż wszystkie rośliny',
     plantActions: {
+      watered: 'Podlane',
+      wateredLabel: 'Podlane: {{name}}',
       edit: 'Edytuj',
       delete: 'Usuń',
     },

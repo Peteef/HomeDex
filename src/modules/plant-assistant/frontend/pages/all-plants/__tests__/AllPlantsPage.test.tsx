@@ -28,6 +28,8 @@ const TAGS = 'GET /api/m/plant-assistant/tags';
 const CREATE = 'POST /api/m/plant-assistant/plants';
 const EDIT = 'PUT /api/m/plant-assistant/plants/1';
 const DELETE = 'DELETE /api/m/plant-assistant/plants/1';
+const WATER_FERN = 'POST /api/m/plant-assistant/plants/1/waterings';
+const UNDO_FERN = 'POST /api/m/plant-assistant/plants/1/waterings/7/undo';
 const TODAY = '2026-11-20';
 
 const plant = (id: number, name: string, overrides: Partial<PlantSummary> = {}): PlantSummary => ({
@@ -86,6 +88,10 @@ const openDetails = async () => {
 
 const fieldIn = (dialog: HTMLElement, label: string) => within(dialog).getByLabelText(label);
 
+// The undo notice is a status too, outside the section.
+const pageStatus = () =>
+  within(screen.getByRole('region', { name: 'All plants' })).getByRole('status');
+
 describe('AllPlantsPage', () => {
   it('should list the plants by name in the current language', async () => {
     // When
@@ -137,7 +143,7 @@ describe('AllPlantsPage', () => {
     openPage([FERN]);
 
     // Then
-    expect(screen.getByRole('status')).toHaveTextContent('Loading…');
+    expect(pageStatus()).toHaveTextContent('Loading…');
     await screen.findAllByText("Bulbasaur's fern");
   });
 
@@ -148,9 +154,7 @@ describe('AllPlantsPage', () => {
     // Then
     await screen.findByText('No plants yet.');
 
-    expect(screen.getByRole('status')).toHaveTextContent(
-      'No plants yet.Add the first one with “Add plant”.',
-    );
+    expect(pageStatus()).toHaveTextContent('No plants yet.Add the first one with “Add plant”.');
   });
 
   it('should offer to try again when the plants cannot be loaded', async () => {
@@ -253,6 +257,59 @@ describe('AllPlantsPage', () => {
 
     expect(await screen.findByText('No plants yet.')).toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  describe('watering a plant', () => {
+    const PREVIOUS = { lastWateredOn: '2026-11-18', nextWateringOn: '2026-11-25' };
+
+    it('should water the open plant and offer undo', async () => {
+      // Given
+      const api = openPage([FERN], {
+        [FERN_PATH]: ok({ today: TODAY, plant: FERN_DETAILS }),
+        [WATER_FERN]: { status: 201, body: { wateringId: 7, previous: PREVIOUS } },
+        [UNDO_FERN]: { status: 204 },
+      });
+
+      const details = await openDetails();
+
+      // When
+      fireEvent.click(within(details).getByRole('button', { name: "Watered: Bulbasaur's fern" }));
+
+      // Then
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(await screen.findByText("Bulbasaur's fern watered.")).toBeInTheDocument();
+      expect(api.callsTo(WATER_FERN)).toHaveLength(1);
+
+      // When
+      fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+
+      // Then
+      await waitFor(() => {
+        expect(screen.queryByText("Bulbasaur's fern watered.")).not.toBeInTheDocument();
+      });
+
+      expect(api.callsTo(UNDO_FERN)[0]?.body).toEqual({ previous: PREVIOUS });
+    });
+
+    it('should say so when the plant was already watered today', async () => {
+      // Given
+      openPage([FERN], {
+        [FERN_PATH]: ok({ today: TODAY, plant: FERN_DETAILS }),
+        [WATER_FERN]: status(409),
+      });
+
+      const details = await openDetails();
+
+      // When
+      fireEvent.click(within(details).getByRole('button', { name: "Watered: Bulbasaur's fern" }));
+
+      // Then
+      expect(
+        await screen.findByText("Someone already took care of Bulbasaur's fern."),
+      ).toBeInTheDocument();
+
+      expect(screen.queryByRole('button', { name: 'Undo' })).not.toBeInTheDocument();
+    });
   });
 
   it('should refresh the plants when the window gets focus', async () => {
@@ -586,7 +643,7 @@ describe('AllPlantsPage', () => {
         target: { value: 'cactus' },
       });
 
-      expect(screen.getByRole('status')).toHaveTextContent('No plants match.');
+      expect(pageStatus()).toHaveTextContent('No plants match.');
 
       // When
       fireEvent.click(screen.getByRole('button', { name: 'Show all plants' }));

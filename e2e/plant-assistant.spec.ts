@@ -11,6 +11,7 @@ const isPhone = (testInfo: TestInfo): boolean => testInfo.project.use.isMobile =
 const REAL_API_PROJECTS: string[] = [PROJECTS.iphone13Mini, PROJECTS.desktopChrome];
 const FILTER_PROJECTS: string[] = [PROJECTS.iphone13Mini, PROJECTS.desktopSafari];
 const LONG_AGO = '2025-01-01';
+const DAY_MS = 86_400_000;
 const MIN_TOUCH_TARGET = 44;
 const PLANTS_API = '/api/m/plant-assistant/plants';
 
@@ -61,21 +62,32 @@ const generatedImage = async (page: Page, width: number, height: number): Promis
 
 const todayBoard = (page: Page) => page.getByRole('region', { name: 'To water today' });
 
-const createOverduePlant = async (page: Page, name: string): Promise<number> => {
+const createPlant = async (
+  page: Page,
+  name: string,
+  lastWateredOn: string,
+  intervalDays: number,
+): Promise<number> => {
   const response = await page.request.post(PLANTS_API, {
     data: {
       name,
       description: null,
       tags: [],
-      summerIntervalDays: 7,
-      winterIntervalDays: 7,
-      lastWateredOn: LONG_AGO,
+      summerIntervalDays: intervalDays,
+      winterIntervalDays: intervalDays,
+      lastWateredOn,
     },
   });
 
   const { plant } = (await response.json()) as { plant: { id: number } };
   return plant.id;
 };
+
+const createOverduePlant = (page: Page, name: string): Promise<number> =>
+  createPlant(page, name, LONG_AGO, 7);
+
+// The server's today is in the household time zone, so two days back in UTC is before it.
+const twoDaysAgo = (): string => new Date(Date.now() - 2 * DAY_MS).toISOString().slice(0, 10);
 
 const deletePlant = async (page: Page, id: number): Promise<void> => {
   await page.request.delete(`${PLANTS_API}/${String(id)}`, { data: {} });
@@ -423,6 +435,47 @@ test.describe('plant assistant', () => {
     // Then
     await expect(question).toBeHidden();
     await expect(row).toHaveCount(0);
+  });
+
+  test('should water a plant before its date from its details and undo it', async ({
+    page,
+  }, testInfo) => {
+    test.skip(
+      !REAL_API_PROJECTS.includes(testInfo.project.name),
+      'Runs against the real API once per device kind',
+    );
+
+    // Given
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const name = `Tangela ${testInfo.project.name} ${String(Date.now())}`;
+    const id = await createPlant(page, name, twoDaysAgo(), 30);
+    await page.goto(PLANT_ASSISTANT_PATH);
+    const row = plantRows(page).filter({ hasText: name }).getByRole('button', { name });
+    const plantDetails = details(page, name);
+    const dates = plantDetails.locator('dl');
+    const rowBefore = await row.textContent();
+    await row.click();
+    await expect(dates).toContainText('Next watering');
+    const datesBefore = await dates.textContent();
+
+    // When
+    await plantDetails.getByRole('button', { name: `Watered: ${name}` }).click();
+
+    // Then
+    await expect(plantDetails).toBeHidden();
+    await expect(page.getByText(`${name} watered.`)).toBeVisible();
+    await expect(row).toContainText('In 30 days');
+
+    // When
+    await page.getByRole('button', { name: 'Undo' }).click();
+
+    // Then
+    await expect(page.getByText(`${name} watered.`)).toBeHidden();
+    await expect(row).toHaveText(rowBefore ?? '');
+    await row.click();
+    await expect(dates).toHaveText(datesBefore ?? '');
+
+    await deletePlant(page, id);
   });
 
   for (const [time, at] of [
