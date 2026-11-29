@@ -27,6 +27,10 @@ export default {
   },
   common: {
     plantsLoadFailed: 'Nie udało się wczytać roślin.',
+    actions: {
+      watered: 'Podlane',
+      wateredLabel: 'Podlane: {{name}}',
+    },
     notices: {
       watered: '{{name}}: podlane.',
       alreadyDone: 'Ktoś już się zajął: {{name}}.',
@@ -77,8 +81,6 @@ export default {
     noMatch: 'Żadna roślina nie pasuje.',
     showAll: 'Pokaż wszystkie rośliny',
     plantActions: {
-      watered: 'Podlane',
-      wateredLabel: 'Podlane: {{name}}',
       edit: 'Edytuj',
       delete: 'Usuń',
     },
@@ -142,8 +144,6 @@ export default {
   today: {
     heading: 'Do podlania dziś',
     todayBoard: {
-      watered: 'Podlane',
-      wateredLabel: 'Podlane: {{name}}',
       postpone: 'Przełóż',
       postponeLabel: 'Przełóż: {{name}}',
       nothingToWater: 'Dziś nie trzeba nic podlewać.',

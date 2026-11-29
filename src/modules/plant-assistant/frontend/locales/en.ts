@@ -22,6 +22,10 @@ export default {
   },
   common: {
     plantsLoadFailed: "Can't load the plants.",
+    actions: {
+      watered: 'Watered',
+      wateredLabel: 'Watered: {{name}}',
+    },
     notices: {
       watered: '{{name}} watered.',
       alreadyDone: 'Someone already took care of {{name}}.',
@@ -66,8 +70,6 @@ export default {
     noMatch: 'No plants match.',
     showAll: 'Show all plants',
     plantActions: {
-      watered: 'Watered',
-      wateredLabel: 'Watered: {{name}}',
       edit: 'Edit',
       delete: 'Delete',
     },
@@ -131,8 +133,6 @@ export default {
   today: {
     heading: 'To water today',
     todayBoard: {
-      watered: 'Watered',
-      wateredLabel: 'Watered: {{name}}',
       postpone: 'Postpone',
       postponeLabel: 'Postpone: {{name}}',
       nothingToWater: 'Nothing to water today.',
