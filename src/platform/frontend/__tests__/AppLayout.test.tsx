@@ -21,12 +21,13 @@ const sceneSources = () =>
   [...document.querySelectorAll('img')].map((image) => image.getAttribute('src'));
 
 describe('AppLayout', () => {
-  it('should show the routed page inside main when the route matches', () => {
+  it('should show the routed page over the scene when the route matches', () => {
     // When
     renderLayout();
 
     // Then
-    expect(screen.getByRole('main')).toContainElement(screen.getByRole('heading', { name: 'Hi' }));
+    expect(screen.getByRole('heading', { name: 'Hi' })).toBeInTheDocument();
+    expect(sceneSources()).toHaveLength(1);
   });
 
   it('should switch to the night scene and colours when night falls while the app is open', () => {
