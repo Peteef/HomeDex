@@ -150,7 +150,7 @@ export default {
       undoFailed: 'Nie udało się cofnąć. Spróbuj ponownie.',
     },
     postponeChoice: {
-      title: 'Przełóż: {{name}}',
+      title: 'Przełożyć podlewanie: {{name}}?',
       quick: 'Przełóż o',
       days_one: '{{count}} dzień',
       days_few: '{{count}} dni',
