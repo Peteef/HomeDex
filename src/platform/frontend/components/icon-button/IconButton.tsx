@@ -1,6 +1,5 @@
 import type { ComponentProps, ReactNode } from 'react';
 import { classNames } from '../classNames.ts';
-import { ICON_BUTTON_CLASSES, ICON_BUTTON_IDLE_CLASSES } from './iconButtonClasses.ts';
 
 export interface IconButtonProps extends Omit<ComponentProps<'button'>, 'children'> {
   icon: ReactNode;
@@ -21,8 +20,10 @@ export const IconButton = ({
     aria-label={label}
     aria-pressed={pressed}
     className={classNames(
-      ICON_BUTTON_CLASSES,
-      pressed ? 'bg-dex-red border-dex-red text-white' : ICON_BUTTON_IDLE_CLASSES,
+      'focus-visible:outline-dex-ink border-dex-line inline-flex size-11 items-center justify-center rounded-full border transition-colors focus-visible:outline-3 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-60',
+      pressed
+        ? 'bg-dex-red border-dex-red text-white'
+        : 'text-dex-ink bg-dex-surface/90 hover:bg-dex-surface',
       className,
     )}
     {...rest}
