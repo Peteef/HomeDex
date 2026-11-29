@@ -167,7 +167,7 @@ export default {
     },
   },
   calendar: {
-    heading: 'Najbliższe podlewanie',
+    heading: 'Kalendarz podlewania',
     loadFailed: 'Nie udało się wczytać kalendarza.',
     monthHeader: {
       previous: 'Poprzedni miesiąc',
@@ -180,11 +180,17 @@ export default {
       plants_few: '{{count}} rośliny do podlania',
       plants_many: '{{count}} roślin do podlania',
       plants_other: '{{count}} rośliny do podlania',
+      watered_one: 'podlano {{count}} roślinę',
+      watered_few: 'podlano {{count}} rośliny',
+      watered_many: 'podlano {{count}} roślin',
+      watered_other: 'podlano {{count}} rośliny',
+      wateredPlant: ', podlano',
       more: '+{{count}} więcej',
       moreOn: ', {{date}}',
     },
     dayPlants: {
       nothing: 'Tego dnia nie trzeba nic podlewać.',
+      watered: 'Podlane',
     },
   },
 } as const satisfies Translation<typeof en>;

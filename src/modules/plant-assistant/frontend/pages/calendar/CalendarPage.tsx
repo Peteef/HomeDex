@@ -12,7 +12,7 @@ import {
   previousMonth,
   useCalendarMonth,
 } from '../../features/calendar/index.ts';
-import type { CalendarMonth, CalendarPlant } from '../../features/calendar/index.ts';
+import type { CalendarMonth, CalendarWatering } from '../../features/calendar/index.ts';
 import { photoUrl, usePlant } from '../../features/plants/index.ts';
 import { useText } from '../../locales/index.ts';
 import { DayDialog } from './components/DayDialog.tsx';
@@ -22,6 +22,7 @@ import { MonthHeader } from './components/MonthHeader.tsx';
 import { PhoneMonthGrid } from './components/PhoneMonthGrid.tsx';
 import { calendarFormat } from './internal/calendarFormat.ts';
 
+const MAX_MONTHS_BACK = 12;
 const MAX_MONTHS_AHEAD = 12;
 
 export const CalendarPage = () => {
@@ -46,11 +47,11 @@ export const CalendarPage = () => {
     setPickedDay(null);
   };
 
-  const openDetails = (plant: CalendarPlant): void => {
+  const openDetails = (plant: CalendarWatering): void => {
     setOpenedId(plant.id);
   };
 
-  const openFromDay = (plant: CalendarPlant): void => {
+  const openFromDay = (plant: CalendarWatering): void => {
     setShownDay(null);
     setOpenedId(plant.id);
   };
@@ -88,7 +89,7 @@ export const CalendarPage = () => {
       <>
         <MonthHeader
           title={calendarFormat(i18n.language).monthTitle(shown)}
-          canGoBack={shown !== currentMonth}
+          canGoBack={shown !== addMonths(currentMonth, -MAX_MONTHS_BACK)}
           canGoForward={shown !== addMonths(currentMonth, MAX_MONTHS_AHEAD)}
           onPrevious={() => {
             showMonth(previousMonth(shown));

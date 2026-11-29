@@ -1,4 +1,8 @@
-import type { CalendarDay, CalendarPlant } from '../../../features/calendar/index.ts';
+import type {
+  CalendarDay,
+  CalendarPlant,
+  CalendarWatering,
+} from '../../../features/calendar/index.ts';
 
 const NOVEMBER_DATES = [
   [
@@ -32,6 +36,8 @@ const NOVEMBER_DATES = [
 
 export const TODAY = '2026-11-20';
 
+const SATURDAY_INDEX = 5;
+
 export const plantOn = (
   id: number,
   name: string,
@@ -48,16 +54,24 @@ export const FERN = plantOn(1, "Bulbasaur's fern", 'overdue', -3);
 export const ALOE = plantOn(2, "Oddish's aloe", 'today', 0);
 export const IVY = plantOn(3, "Tangela's ivy", 'later', 4);
 
+export const CLOVER: CalendarWatering = { id: 8, name: "Hoppip's clover" };
+export const SUNFLOWER: CalendarWatering = { id: 9, name: "Sunkern's sunflower" };
+
 // Three weeks around 20 November 2026, a Friday: the fern overdue and the aloe due today, the
 // ivy and four others on the 24th.
-export const novemberWeeks = (plantsOn: Record<string, CalendarPlant[]> = {}): CalendarDay[][] =>
+export const novemberWeeks = (
+  plantsOn: Record<string, CalendarPlant[]> = {},
+  wateredOn: Record<string, CalendarWatering[]> = {},
+): CalendarDay[][] =>
   NOVEMBER_DATES.map((week) =>
-    week.map((date) => ({
+    week.map((date, index) => ({
       date,
       inMonth: date.startsWith('2026-11'),
       isToday: date === TODAY,
       isPast: date < TODAY,
+      isWeekend: index >= SATURDAY_INDEX,
       plants: plantsOn[date] ?? [],
+      watered: wateredOn[date] ?? [],
     })),
   );
 
@@ -70,4 +84,9 @@ export const BUSY_NOVEMBER = {
     plantOn(6, "Gloom's orchid", 'later', 4),
     plantOn(7, "Paras's moss", 'later', 4),
   ],
+};
+
+export const WATERED_NOVEMBER = {
+  '2026-11-18': [CLOVER, SUNFLOWER],
+  [TODAY]: [CLOVER],
 };

@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { CalendarDay } from '../../../../features/calendar/index.ts';
-import { ALOE, FERN } from '../../__tests__/calendarFixtures.ts';
+import { ALOE, CLOVER, FERN } from '../../__tests__/calendarFixtures.ts';
 import { DayDialog } from '../DayDialog.tsx';
 
 const DAY: CalendarDay = {
@@ -9,7 +9,9 @@ const DAY: CalendarDay = {
   inMonth: true,
   isToday: false,
   isPast: false,
+  isWeekend: false,
   plants: [FERN, ALOE],
+  watered: [CLOVER],
 };
 
 const renderDialog = () => {
@@ -19,13 +21,17 @@ const renderDialog = () => {
 };
 
 describe('DayDialog', () => {
-  it("should be titled with the day's date and list its plants", () => {
+  it("should be titled with the day's date and list its plants, then the watered ones", () => {
     // When
     renderDialog();
 
     // Then
     const dialog = screen.getByRole('dialog', { name: 'Tuesday, November 24' });
-    expect(within(dialog).getAllByRole('listitem')).toHaveLength(2);
+    expect(within(dialog).getAllByRole('listitem')).toHaveLength(3);
+
+    expect(within(dialog).getByRole('list', { name: 'Watered' })).toHaveTextContent(
+      "Hoppip's clover",
+    );
   });
 
   it('should open a plant', () => {

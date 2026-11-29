@@ -48,7 +48,7 @@ describe('plant assistant module page', () => {
     openAt('/m/plant-assistant/calendar');
 
     // Then
-    expect(viewHeading()).toBe('Upcoming waterings');
+    expect(viewHeading()).toBe('Watering calendar');
   });
 
   it('should show all plants when the path is unknown', () => {

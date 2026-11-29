@@ -1,14 +1,23 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import i18next from 'i18next';
 import { describe, expect, it, vi } from 'vitest';
-import { BUSY_NOVEMBER, novemberWeeks, TODAY } from '../../__tests__/calendarFixtures.ts';
+import {
+  BUSY_NOVEMBER,
+  novemberWeeks,
+  TODAY,
+  WATERED_NOVEMBER,
+} from '../../__tests__/calendarFixtures.ts';
 import { PhoneMonthGrid } from '../PhoneMonthGrid.tsx';
 
 const renderGrid = (selected: string | null = TODAY) => {
   const onSelect = vi.fn();
 
   render(
-    <PhoneMonthGrid weeks={novemberWeeks(BUSY_NOVEMBER)} selected={selected} onSelect={onSelect} />,
+    <PhoneMonthGrid
+      weeks={novemberWeeks(BUSY_NOVEMBER, WATERED_NOVEMBER)}
+      selected={selected}
+      onSelect={onSelect}
+    />,
   );
 
   return onSelect;
@@ -37,21 +46,21 @@ describe('PhoneMonthGrid', () => {
 
     // Then
     const today = screen.getByRole('button', {
-      name: 'Friday, November 20, today, 2 plants to water',
+      name: 'Friday, November 20, today, 2 plants to water, 1 plant watered',
     });
 
     expect(today).toHaveAttribute('aria-pressed', 'true');
     expect(today).toHaveClass('ring-dex-red');
-    expect(within(today).getByText('2')).toHaveClass('bg-dex-red-soft');
+    expect(within(today).getByText('3')).toHaveClass('bg-dex-red-soft');
   });
 
-  it('should colour the count by the most urgent plant of the day', () => {
+  it('should show the count in the neutral style when no plant of the day is overdue', () => {
     // When
     renderGrid();
 
     // Then
     const day = screen.getByRole('button', { name: /^Tuesday, November 24/ });
-    expect(within(day).getByText('5')).toHaveClass('bg-dex-green-soft');
+    expect(within(day).getByText('5')).toHaveClass('bg-dex-surface');
   });
 
   it('should show no count on a day without plants', () => {
@@ -72,13 +81,34 @@ describe('PhoneMonthGrid', () => {
     );
   });
 
-  it('should not offer past days', () => {
+  it('should not offer past days without waterings', () => {
     // When
     renderGrid();
 
     // Then
     expect(screen.queryByRole('button', { name: /November 19/ })).not.toBeInTheDocument();
     expect(screen.getByText('Thursday, November 19')).toBeInTheDocument();
+  });
+
+  it('should offer a past day with waterings and count them', () => {
+    // When
+    renderGrid();
+
+    // Then
+    const day = screen.getByRole('button', { name: 'Wednesday, November 18, 2 plants watered' });
+    expect(within(day).getByText('2')).toHaveClass('bg-dex-surface');
+  });
+
+  it('should show the weekend in red', () => {
+    // When
+    renderGrid();
+
+    // Then
+    expect(screen.getAllByRole('columnheader')[5]).toHaveClass('text-dex-red-text');
+
+    expect(screen.getByRole('button', { name: 'Saturday, November 21' })).toHaveClass(
+      'text-dex-red-text',
+    );
   });
 
   it('should select a day', () => {
@@ -101,7 +131,9 @@ describe('PhoneMonthGrid', () => {
 
     // Then
     expect(
-      screen.getByRole('button', { name: 'piątek, 20 listopada, dziś, 2 rośliny do podlania' }),
+      screen.getByRole('button', {
+        name: 'piątek, 20 listopada, dziś, 2 rośliny do podlania, podlano 1 roślinę',
+      }),
     ).toBeInTheDocument();
 
     expect(screen.getAllByRole('columnheader')[0]).toHaveTextContent('pon.poniedziałek');
