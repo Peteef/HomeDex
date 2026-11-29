@@ -1003,7 +1003,7 @@ test.describe('plant assistant', () => {
     );
   });
 
-  test('should edge the names on desktop by meaning: due in blue, overdue in red, watered in green', async ({
+  test('should edge the names to water on desktop: due in blue, overdue in red, watered without an edge', async ({
     page,
   }, testInfo) => {
     test.skip(isPhone(testInfo), 'Phones list a day under the grid');
@@ -1033,8 +1033,8 @@ test.describe('plant assistant', () => {
     const overdue = await edgeOf(/^Bulbasaur's fern ?, 3 days overdue/);
     const due = await edgeOf(/^Oddish's aloe ?, Today/);
     const watered = await edgeOf(/^Bulbasaur's fern ?, watered/);
-    expect(new Set([overdue.colour, due.colour, watered.colour]).size).toBe(3);
-    expect([overdue.width, due.width, watered.width]).toEqual(['2px', '2px', '2px']);
+    expect(overdue.colour).not.toBe(due.colour);
+    expect([overdue.width, due.width, watered.width]).toEqual(['2px', '2px', '0px']);
   });
 
   // The grid's names and "+N more" stay small, so a six-week month fits one screen and each name

@@ -11,7 +11,7 @@ export const DESKTOP_FOCUS_CLASSES =
 export const DESKTOP_CELL_CLASSES =
   'border-dex-line h-[max(4.75rem,calc((100vh-20.5rem)/6))] border p-0.5 align-top';
 
-export const DESKTOP_NAME_CLASSES = `${DESKTOP_FOCUS_CLASSES} hover:bg-dex-surface flex h-6 w-full items-center gap-1 rounded-md border-l-2 px-1 text-left text-xs font-bold`;
+export const DESKTOP_NAME_CLASSES = `${DESKTOP_FOCUS_CLASSES} hover:bg-dex-surface flex h-6 w-full items-center gap-1 rounded-md px-1 text-left text-xs font-bold`;
 
 export const PHONE_DAY_CLASSES =
   'focus-visible:outline-dex-ink flex min-h-11 w-full flex-col items-center justify-center gap-0.5 text-sm font-bold transition-colors focus-visible:outline-3 focus-visible:outline-offset-2';
@@ -39,4 +39,6 @@ export const markerClasses = ({ plants }: CalendarDay): string =>
   plants.some(isOverdue) ? OVERDUE_CLASSES : NEUTRAL_MARKER_CLASSES;
 
 export const plantNameClasses = (plant: CalendarPlant): string =>
-  isOverdue(plant) ? `border-dex-red ${OVERDUE_CLASSES}` : 'border-dex-blue text-dex-ink';
+  isOverdue(plant)
+    ? `border-l-2 border-dex-red ${OVERDUE_CLASSES}`
+    : 'border-l-2 border-dex-blue text-dex-ink';
