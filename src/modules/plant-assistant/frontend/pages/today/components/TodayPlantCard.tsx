@@ -15,6 +15,7 @@ export interface TodayPlantCardProps {
 
 export const TodayPlantCard = ({ plant, onOpen, onWater, onPostpone }: TodayPlantCardProps) => {
   const text = useText('today.todayBoard');
+  const actions = useText('common.actions');
 
   const open = (): void => {
     onOpen(plant);
@@ -46,11 +47,11 @@ export const TodayPlantCard = ({ plant, onOpen, onWater, onPostpone }: TodayPlan
       <div className="flex gap-2">
         <Button
           className="flex-1 sm:flex-none"
-          aria-label={text.wateredLabel({ name: plant.name })}
+          aria-label={actions.wateredLabel({ name: plant.name })}
           onClick={water}
         >
           <Droplets size={18} aria-hidden />
-          {text.watered}
+          {actions.watered}
         </Button>
         <Button
           variant="secondary"
