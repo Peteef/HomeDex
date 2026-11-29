@@ -152,7 +152,7 @@ test.describe('plant assistant', () => {
 
     // Then
     await expect(page).toHaveURL(`${PLANT_ASSISTANT_PATH}/calendar`);
-    await expect(viewHeadings(page)).toHaveText(['Upcoming waterings']);
+    await expect(viewHeadings(page)).toHaveText(['Watering calendar']);
 
     await expect(tabBar(page).getByRole('link', { name: 'Calendar' })).toHaveAttribute(
       'aria-current',
@@ -205,7 +205,7 @@ test.describe('plant assistant', () => {
 
     // Then
     await expect(page).toHaveURL(`${PLANT_ASSISTANT_PATH}/calendar`);
-    await expect(viewHeadings(page)).toHaveText(['Upcoming waterings']);
+    await expect(viewHeadings(page)).toHaveText(['Watering calendar']);
   });
 
   test('should list the plants by name with their urgency', async ({ page }) => {
@@ -815,6 +815,25 @@ test.describe('plant assistant', () => {
       await expect.poll(() => homeTileCount(page)).toBe(dueBefore - 1);
       await deletePlant(page, id);
     });
+
+    test('should show a plant watered today in the calendar', async ({ page }, testInfo) => {
+      test.skip(testInfo.project.name !== PROJECTS.iphone13Mini, 'Runs against the real API once');
+
+      // Given
+      const name = `Skiploom ${String(Date.now())}`;
+      const id = await createOverduePlant(page, name);
+      await page.request.post(`${PLANTS_API}/${String(id)}/waterings`, { data: {} });
+
+      // When
+      await page.goto(`${PLANT_ASSISTANT_PATH}/calendar`);
+
+      // Then
+      await expect(
+        page.getByRole('list', { name: 'Watered' }).getByRole('button', { name }),
+      ).toBeVisible();
+
+      await deletePlant(page, id);
+    });
   });
 
   for (const [time, at] of [
@@ -921,6 +940,65 @@ test.describe('plant assistant', () => {
     // Then
     const day = page.getByRole('dialog', { name: 'Tuesday, November 24' });
     await expect(day.getByRole('listitem')).toHaveCount(SAMPLE_PLANTS.length);
+  });
+
+  test('should list the plants watered on a past day and open one on a phone', async ({
+    page,
+  }, testInfo) => {
+    test.skip(!isPhone(testInfo), 'Desktops show the waterings in the grid');
+
+    // Given
+    await stubPlants(page, SAMPLE_PLANTS);
+    await stubCalendar(page, SAMPLE_PLANTS);
+    await page.goto(`${PLANT_ASSISTANT_PATH}/calendar`);
+    await expect(page.getByRole('heading', { name: 'November 2026' })).toBeVisible();
+
+    // When
+    await page
+      .getByRole('button', {
+        name: `Tuesday, November 10, ${String(SAMPLE_PLANTS.length)} plants watered`,
+      })
+      .click();
+
+    // Then
+    await expect(page.getByRole('heading', { level: 4 })).toHaveText('Tuesday, November 10');
+    const watered = page.getByRole('list', { name: 'Watered' });
+    await expect(watered.getByRole('listitem')).toHaveCount(SAMPLE_PLANTS.length);
+
+    // When
+    await watered.getByRole('button', { name: "Bulbasaur's fern" }).click();
+
+    // Then
+    await expect(page.getByRole('dialog').getByText('Every 14 days')).toBeVisible();
+  });
+
+  test('should list the plants watered on a past day and open one on desktop', async ({
+    page,
+  }, testInfo) => {
+    test.skip(isPhone(testInfo), 'Phones list a day under the grid');
+
+    // Given
+    await stubPlants(page, SAMPLE_PLANTS);
+    await stubCalendar(page, SAMPLE_PLANTS);
+    await page.goto(`${PLANT_ASSISTANT_PATH}/calendar`);
+    await expect(page.getByRole('heading', { name: 'November 2026' })).toBeVisible();
+
+    // When
+    await page.getByRole('button', { name: /^Bulbasaur's fern ?, watered$/ }).click();
+
+    // Then
+    await expect(page.getByRole('dialog').getByText('Every 14 days')).toBeVisible();
+
+    // When
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: /^\+\d+ more ?, on Tuesday, November 10/ }).click();
+
+    // Then
+    const day = page.getByRole('dialog', { name: 'Tuesday, November 10' });
+
+    await expect(day.getByRole('list', { name: 'Watered' }).getByRole('listitem')).toHaveCount(
+      SAMPLE_PLANTS.length,
+    );
   });
 
   // The grid's names and "+N more" stay small, so a day holds three names and each opens its

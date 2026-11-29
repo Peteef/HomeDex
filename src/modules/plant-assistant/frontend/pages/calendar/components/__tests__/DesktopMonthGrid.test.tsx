@@ -1,12 +1,18 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { BUSY_NOVEMBER, FERN, novemberWeeks } from '../../__tests__/calendarFixtures.ts';
+import {
+  BUSY_NOVEMBER,
+  CLOVER,
+  FERN,
+  novemberWeeks,
+  WATERED_NOVEMBER,
+} from '../../__tests__/calendarFixtures.ts';
 import { DesktopMonthGrid } from '../DesktopMonthGrid.tsx';
 
 const renderGrid = () => {
   const handlers = { onOpen: vi.fn(), onShowDay: vi.fn() };
 
-  render(<DesktopMonthGrid weeks={novemberWeeks(BUSY_NOVEMBER)} {...handlers} />);
+  render(<DesktopMonthGrid weeks={novemberWeeks(BUSY_NOVEMBER, WATERED_NOVEMBER)} {...handlers} />);
 
   return handlers;
 };
@@ -73,11 +79,26 @@ describe('DesktopMonthGrid', () => {
     );
   });
 
-  it('should offer nothing to click on past days', () => {
+  it('should dim the past days and offer nothing to click on those without waterings', () => {
     // When
     renderGrid();
 
     // Then
+    expect(cellOf(/^Monday, November 16/)).toHaveClass('bg-dex-shade/10');
     expect(within(cellOf(/^Monday, November 16/)).queryAllByRole('button')).toHaveLength(0);
+    expect(cellOf(/^Friday, November 20/)).not.toHaveClass('bg-dex-shade/10');
+  });
+
+  it('should list the plants watered on a past day and open one', () => {
+    // Given
+    const { onOpen } = renderGrid();
+    const day = within(cellOf(/^Wednesday, November 18/));
+
+    // When
+    fireEvent.click(day.getByRole('button', { name: "Hoppip's clover, watered" }));
+
+    // Then
+    expect(day.getByRole('button', { name: "Sunkern's sunflower, watered" })).toBeInTheDocument();
+    expect(onOpen).toHaveBeenCalledWith(CLOVER);
   });
 });

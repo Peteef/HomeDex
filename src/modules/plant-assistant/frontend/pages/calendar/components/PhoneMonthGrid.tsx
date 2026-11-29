@@ -24,7 +24,13 @@ export const PhoneMonthGrid = ({ weeks, selected, onSelect }: PhoneMonthGridProp
           <tr key={week[0]?.date}>
             {week.map((day) =>
               day.isPast ? (
-                <PhonePastDayCell key={day.date} day={day} format={format} />
+                <PhonePastDayCell
+                  key={day.date}
+                  day={day}
+                  selected={day.date === selected}
+                  format={format}
+                  onSelect={onSelect}
+                />
               ) : (
                 <PhoneDayCell
                   key={day.date}

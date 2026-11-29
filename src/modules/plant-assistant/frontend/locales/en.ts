@@ -154,7 +154,7 @@ export default {
     },
   },
   calendar: {
-    heading: 'Upcoming waterings',
+    heading: 'Watering calendar',
     loadFailed: "Can't load the calendar.",
     monthHeader: {
       previous: 'Previous month',
@@ -165,11 +165,15 @@ export default {
       today: 'today',
       plants_one: '{{count}} plant to water',
       plants_other: '{{count}} plants to water',
+      watered_one: '{{count}} plant watered',
+      watered_other: '{{count}} plants watered',
+      wateredPlant: ', watered',
       more: '+{{count}} more',
       moreOn: ', on {{date}}',
     },
     dayPlants: {
       nothing: 'Nothing to water on this day.',
+      watered: 'Watered',
     },
   },
 } as const;

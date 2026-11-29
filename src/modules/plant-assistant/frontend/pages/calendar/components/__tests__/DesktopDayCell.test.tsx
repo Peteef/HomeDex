@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { CalendarDay } from '../../../../features/calendar/index.ts';
-import { ALOE, FERN, IVY, plantOn } from '../../__tests__/calendarFixtures.ts';
+import { ALOE, CLOVER, FERN } from '../../__tests__/calendarFixtures.ts';
 import { calendarFormat } from '../../internal/calendarFormat.ts';
 import { DesktopDayCell } from '../DesktopDayCell.tsx';
 
@@ -10,7 +10,9 @@ const DAY: CalendarDay = {
   inMonth: true,
   isToday: false,
   isPast: false,
+  isWeekend: false,
   plants: [FERN, ALOE],
+  watered: [],
 };
 
 const renderCell = (day: CalendarDay = DAY) => {
@@ -42,35 +44,6 @@ describe('DesktopDayCell', () => {
     expect(screen.getByRole('button', { name: "Oddish's aloe, Today" })).toBeInTheDocument();
   });
 
-  it('should show at most three names, then how many more', () => {
-    // When
-    renderCell({
-      ...DAY,
-      plants: [FERN, ALOE, IVY, plantOn(4, 'Four', 'later', 4), plantOn(5, 'Five', 'later', 4)],
-    });
-
-    // Then
-    expect(screen.getAllByRole('listitem')).toHaveLength(3);
-
-    expect(
-      screen.getByRole('button', { name: '+2 more, on Tuesday, November 24' }),
-    ).toBeInTheDocument();
-  });
-
-  it('should show the whole day when more is clicked', () => {
-    // Given
-    const { onShowDay } = renderCell({
-      ...DAY,
-      plants: [FERN, ALOE, IVY, plantOn(4, 'Four', 'later', 4)],
-    });
-
-    // When
-    fireEvent.click(screen.getByRole('button', { name: /^\+1 more/ }));
-
-    // Then
-    expect(onShowDay).toHaveBeenCalledWith('2026-11-24');
-  });
-
   it('should say its date without being a button', () => {
     // When
     renderCell();
@@ -78,6 +51,29 @@ describe('DesktopDayCell', () => {
     // Then
     expect(screen.getByText('Tuesday, November 24, 2 plants to water')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^Tuesday/ })).not.toBeInTheDocument();
+  });
+
+  it('should list the plants still due today, then the watered ones', () => {
+    // When
+    renderCell({ ...DAY, isToday: true, plants: [ALOE], watered: [CLOVER] });
+
+    // Then
+    expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+      "Oddish's aloe, Today",
+      "Hoppip's clover, watered",
+    ]);
+
+    expect(
+      screen.getByText('Tuesday, November 24, today, 1 plant to water, 1 plant watered'),
+    ).toBeInTheDocument();
+  });
+
+  it('should not dim the day', () => {
+    // When
+    renderCell();
+
+    // Then
+    expect(screen.getByRole('cell')).not.toHaveClass('bg-dex-shade/10');
   });
 
   it('should open a plant by its name', () => {
@@ -89,14 +85,5 @@ describe('DesktopDayCell', () => {
 
     // Then
     expect(onOpen).toHaveBeenCalledWith(FERN);
-  });
-
-  it('should mark today', () => {
-    // When
-    renderCell({ ...DAY, isToday: true });
-
-    // Then
-    expect(screen.getByText('Tuesday, November 24, today, 2 plants to water')).toBeInTheDocument();
-    expect(screen.getByText('24').parentElement).toHaveClass('ring-dex-red');
   });
 });

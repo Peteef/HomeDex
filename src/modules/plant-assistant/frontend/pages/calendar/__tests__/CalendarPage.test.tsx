@@ -3,10 +3,15 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import i18next from 'i18next';
 import { describe, expect, it } from 'vitest';
 import { CalendarPage } from '../CalendarPage.tsx';
-import { BUSY_NOVEMBER, novemberWeeks, TODAY } from './calendarFixtures.ts';
+import { BUSY_NOVEMBER, novemberWeeks, TODAY, WATERED_NOVEMBER } from './calendarFixtures.ts';
 
 const CALENDAR = 'GET /api/m/plant-assistant/calendar';
-const NOVEMBER = { today: TODAY, month: '2026-11', weeks: novemberWeeks(BUSY_NOVEMBER) };
+
+const NOVEMBER = {
+  today: TODAY,
+  month: '2026-11',
+  weeks: novemberWeeks(BUSY_NOVEMBER, WATERED_NOVEMBER),
+};
 
 type Routes = Parameters<typeof fakeApi>[0];
 
@@ -25,7 +30,7 @@ const dayList = () =>
   within(screen.getByRole('heading', { level: 4 }).parentElement ?? document.body);
 
 describe('CalendarPage', () => {
-  it("should show today's month, with today selected and its plants listed", async () => {
+  it("should show today's month, with today selected and its plants and waterings listed", async () => {
     // When
     openPage();
 
@@ -37,15 +42,15 @@ describe('CalendarPage', () => {
       dayList()
         .getAllByRole('button')
         .map((row) => row.textContent),
-    ).toEqual(["Bulbasaur's fern3 days overdue", "Oddish's aloeToday"]);
+    ).toEqual(["Bulbasaur's fern3 days overdue", "Oddish's aloeToday", "Hoppip's clover"]);
   });
 
-  it('should be the Upcoming waterings section, a phone grid and a desktop grid', async () => {
+  it('should be the Watering calendar section, a phone grid and a desktop grid', async () => {
     // When
     openPage();
 
     // Then
-    expect(screen.getByRole('region', { name: 'Upcoming waterings' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Watering calendar' })).toBeInTheDocument();
     await screen.findByRole('heading', { name: 'November 2026' });
     expect(screen.getAllByRole('table')[0]?.parentElement).toHaveClass('lg:hidden');
     expect(screen.getAllByRole('table')[1]?.parentElement).toHaveClass('hidden lg:block');
@@ -68,13 +73,39 @@ describe('CalendarPage', () => {
     expect(dayList().getAllByRole('button')).toHaveLength(5);
   });
 
-  it('should not go back before the current month', async () => {
+  it("should list a past day's waterings when it is selected", async () => {
+    // Given
+    openPage();
+    await screen.findByRole('heading', { name: 'November 2026' });
+
+    // When
+    fireEvent.click(phoneGrid().getByRole('button', { name: /^Wednesday, November 18/ }));
+
+    // Then
+    expect(screen.getByRole('heading', { level: 4 })).toHaveTextContent('Wednesday, November 18');
+
+    expect(
+      within(dayList().getByRole('list', { name: 'Watered' }))
+        .getAllByRole('button')
+        .map((row) => row.textContent),
+    ).toEqual(["Hoppip's clover", "Sunkern's sunflower"]);
+  });
+
+  it('should go back from the current month', async () => {
     // When
     openPage();
 
     // Then
-    expect(await screen.findByRole('button', { name: 'Previous month' })).toBeDisabled();
+    expect(await screen.findByRole('button', { name: 'Previous month' })).toBeEnabled();
     expect(screen.getByRole('button', { name: 'Next month' })).toBeEnabled();
+  });
+
+  it('should not go further than 12 months back', async () => {
+    // When
+    openPage({ [CALENDAR]: ok({ ...NOVEMBER, today: '2027-11-20' }) });
+
+    // Then
+    expect(await screen.findByRole('button', { name: 'Previous month' })).toBeDisabled();
   });
 
   it('should show the next month, then come back to today', async () => {
@@ -132,6 +163,44 @@ describe('CalendarPage', () => {
     const details = screen.getByRole('dialog', { name: "Bulbasaur's fern" });
     expect(await within(details).findByText('Likes shade.')).toBeInTheDocument();
     expect(within(details).queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument();
+  });
+
+  it('should open the details of a plant watered on a past day', async () => {
+    // Given
+    openPage({
+      'GET /api/m/plant-assistant/plants/8': ok({
+        today: TODAY,
+        plant: {
+          id: 8,
+          name: "Hoppip's clover",
+          description: 'Likes sun.',
+          tags: [],
+          photoId: null,
+          lastWateredOn: '2026-11-20',
+          nextWateringOn: '2026-11-27',
+          daysUntil: 7,
+          urgency: 'later',
+          summerIntervalDays: 7,
+          winterIntervalDays: 7,
+          currentSeason: 'winter',
+        },
+      }),
+    });
+
+    await screen.findByRole('heading', { name: 'November 2026' });
+
+    const pastDay = desktopGrid()
+      .getByText(/^Wednesday, November 18/)
+      .closest('td');
+
+    // When
+    fireEvent.click(
+      within(pastDay ?? document.body).getByRole('button', { name: "Hoppip's clover, watered" }),
+    );
+
+    // Then
+    const details = screen.getByRole('dialog', { name: "Hoppip's clover" });
+    expect(await within(details).findByText('Likes sun.')).toBeInTheDocument();
   });
 
   it('should show a whole day in a dialog from more on desktop', async () => {
@@ -225,6 +294,6 @@ describe('CalendarPage', () => {
 
     // Then
     expect(screen.getByRole('heading', { name: 'listopad 2026' })).toBeInTheDocument();
-    expect(screen.getByRole('region', { name: 'Najbliższe podlewanie' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Kalendarz podlewania' })).toBeInTheDocument();
   });
 });

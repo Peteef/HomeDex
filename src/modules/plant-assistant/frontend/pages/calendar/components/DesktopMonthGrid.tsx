@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import type { CalendarDay, CalendarPlant } from '../../../features/calendar/index.ts';
+import type { CalendarDay, CalendarWatering } from '../../../features/calendar/index.ts';
 import { calendarFormat } from '../internal/calendarFormat.ts';
 import { DesktopDayCell } from './DesktopDayCell.tsx';
 import { DesktopPastDayCell } from './DesktopPastDayCell.tsx';
@@ -7,7 +7,7 @@ import { WeekdayRow } from './WeekdayRow.tsx';
 
 export interface DesktopMonthGridProps {
   weeks: CalendarDay[][];
-  onOpen: (plant: CalendarPlant) => void;
+  onOpen: (plant: CalendarWatering) => void;
   onShowDay: (date: string) => void;
 }
 
@@ -24,7 +24,13 @@ export const DesktopMonthGrid = ({ weeks, onOpen, onShowDay }: DesktopMonthGridP
           <tr key={week[0]?.date}>
             {week.map((day) =>
               day.isPast ? (
-                <DesktopPastDayCell key={day.date} day={day} format={format} />
+                <DesktopPastDayCell
+                  key={day.date}
+                  day={day}
+                  format={format}
+                  onOpen={onOpen}
+                  onShowDay={onShowDay}
+                />
               ) : (
                 <DesktopDayCell
                   key={day.date}

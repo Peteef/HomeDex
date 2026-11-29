@@ -1,6 +1,6 @@
 import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { FERN, novemberWeeks } from '../../__tests__/calendarFixtures.ts';
+import { CLOVER, FERN, novemberWeeks } from '../../__tests__/calendarFixtures.ts';
 import { calendarFormat } from '../../internal/calendarFormat.ts';
 import { DayLabel } from '../DayLabel.tsx';
 
@@ -19,6 +19,20 @@ describe('DayLabel', () => {
 
     // Then
     expect(container).toHaveTextContent('Friday, November 20, today, 1 plant to water');
+  });
+
+  it('should say how many plants were watered', () => {
+    // When
+    const { container } = render(
+      friday === undefined ? null : (
+        <DayLabel day={{ ...friday, plants: [FERN], watered: [CLOVER] }} format={FORMAT} />
+      ),
+    );
+
+    // Then
+    expect(container).toHaveTextContent(
+      'Friday, November 20, today, 1 plant to water, 1 plant watered',
+    );
   });
 
   it('should say only the date of another day without plants', () => {

@@ -81,9 +81,16 @@ export const stubPlants = async (page: Page, plants: E2EPlant[]): Promise<void> 
 };
 
 const DAY_MS = 86_400_000;
-const GRID_START = Date.UTC(2026, 9, 26);
-const GRID_DAYS = 42;
 const DAYS_IN_WEEK = 7;
+const SATURDAY_INDEX = 5;
+const SHOWN_MONTH = '2026-11';
+
+// The months the stub answers, in whole weeks from Monday: November 2026 takes six weeks and
+// December five.
+const MONTH_GRIDS: Record<string, { start: number; days: number }> = {
+  '2026-11': { start: Date.UTC(2026, 9, 26), days: 42 },
+  '2026-12': { start: Date.UTC(2026, 10, 30), days: 35 },
+};
 
 const calendarPlant = (plant: E2EPlant, daysUntil: number) => ({
   id: plant.id,
@@ -92,13 +99,9 @@ const calendarPlant = (plant: E2EPlant, daysUntil: number) => ({
   daysUntil,
 });
 
-// November 2026 in whole weeks, Monday 26 October to Sunday 6 December, with the sample plants
-// on their next watering and a busy 24 November.
+// November 2026, Monday 26 October to Sunday 6 December, and December 2026, with the sample
+// plants on their next watering, a busy 24 November, and each plant watered on its last watering.
 export const stubCalendar = async (page: Page, plants: E2EPlant[]): Promise<void> => {
-  const dates = Array.from({ length: GRID_DAYS }, (_, index) =>
-    new Date(GRID_START + index * DAY_MS).toISOString().slice(0, 10),
-  );
-
   const plantsOn = (date: string) => [
     ...plants
       .filter((plant) => (plant.daysUntil < 0 ? TODAY : plant.nextWateringOn) === date)
@@ -112,17 +115,44 @@ export const stubCalendar = async (page: Page, plants: E2EPlant[]): Promise<void
       : []),
   ];
 
-  const weeks = Array.from({ length: GRID_DAYS / DAYS_IN_WEEK }, (_, week) =>
-    dates.slice(week * DAYS_IN_WEEK, (week + 1) * DAYS_IN_WEEK).map((date) => ({
-      date,
-      inMonth: date.startsWith('2026-11'),
-      isToday: date === TODAY,
-      isPast: date < TODAY,
-      plants: plantsOn(date),
-    })),
-  );
+  const wateredOn = (date: string) =>
+    plants
+      .filter((plant) => plant.lastWateredOn === date)
+      .map(({ id, name }) => ({
+        id,
+        name,
+      }));
 
-  await page.route('**/api/m/plant-assistant/calendar*', (route) =>
-    route.fulfill({ json: { today: TODAY, month: '2026-11', weeks } }),
-  );
+  const monthOf = (month: string) => {
+    const { start, days } = MONTH_GRIDS[month] ?? { start: 0, days: 0 };
+
+    const dates = Array.from({ length: days }, (_, index) =>
+      new Date(start + index * DAY_MS).toISOString().slice(0, 10),
+    );
+
+    const weeks = Array.from({ length: days / DAYS_IN_WEEK }, (_, week) =>
+      dates.slice(week * DAYS_IN_WEEK, (week + 1) * DAYS_IN_WEEK).map((date, index) => ({
+        date,
+        inMonth: date.startsWith(month),
+        isToday: date === TODAY,
+        isPast: date < TODAY,
+        isWeekend: index >= SATURDAY_INDEX,
+        plants: plantsOn(date),
+        watered: wateredOn(date),
+      })),
+    );
+
+    return {
+      today: TODAY,
+      month,
+      weeks,
+    };
+  };
+
+  const answer = (route: Route) => {
+    const month = new URL(route.request().url()).searchParams.get('month') ?? SHOWN_MONTH;
+    return route.fulfill({ json: monthOf(month) });
+  };
+
+  await page.route('**/api/m/plant-assistant/calendar*', answer);
 };

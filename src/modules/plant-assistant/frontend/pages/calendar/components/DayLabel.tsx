@@ -11,6 +11,7 @@ export interface DayLabelProps {
 export const DayLabel = ({ day, format }: DayLabelProps) => {
   const text = useText('calendar.monthGrid');
   const count = day.plants.length;
+  const wateredCount = day.watered.length;
 
   return (
     <span className="sr-only">
@@ -18,6 +19,7 @@ export const DayLabel = ({ day, format }: DayLabelProps) => {
         format.fullDate(day.date),
         ...(day.isToday ? [text.today] : []),
         ...(count > 0 ? [text.plants({ count })] : []),
+        ...(wateredCount > 0 ? [text.watered({ count: wateredCount })] : []),
       ].join(', ')}
     </span>
   );

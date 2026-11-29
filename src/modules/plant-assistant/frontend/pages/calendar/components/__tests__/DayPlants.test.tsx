@@ -4,7 +4,14 @@ import { ALOE, FERN, novemberWeeks, TODAY } from '../../__tests__/calendarFixtur
 import { DayPlants } from '../DayPlants.tsx';
 
 const todayWith = (plants: (typeof FERN)[]) => ({
-  ...(novemberWeeks()[0]?.[4] ?? { date: TODAY, inMonth: true, isToday: true, isPast: false }),
+  ...(novemberWeeks()[0]?.[4] ?? {
+    date: TODAY,
+    inMonth: true,
+    isToday: true,
+    isPast: false,
+    isWeekend: false,
+    watered: [],
+  }),
   plants,
 });
 
