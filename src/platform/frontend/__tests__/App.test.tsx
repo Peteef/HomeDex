@@ -34,6 +34,15 @@ describe('App', () => {
       expect(screen.getByRole('searchbox', { name: 'Find a tile' })).toBeInTheDocument();
     });
 
+    it('should keep the home page centred', async () => {
+      // When
+      await renderAt('/');
+
+      // Then
+      expect(screen.getByRole('main')).toHaveClass('row-start-2');
+      expect(screen.getByRole('main').parentElement).toHaveClass('grid-rows-[1fr_auto_1fr]');
+    });
+
     it('should show the login page at /login when nobody is signed in', async () => {
       // Given
       fakeApi({ 'GET /api/auth/me': signedOut(), 'GET /api/auth/accounts': accountsList('Misty') });
@@ -181,14 +190,20 @@ describe('App', () => {
 
       // Then
       expect(Object.keys(api).sort()).toEqual([
+        'ApiError',
         'Button',
+        'Dialog',
         'ICON_NAMES',
         'Icon',
         'IconButton',
+        'LoadFailed',
+        'LoadingStatus',
+        'ModulePage',
         'Panel',
         'TextInput',
         'del',
         'getJson',
+        'post',
         'postForJson',
         'put',
         'textHook',

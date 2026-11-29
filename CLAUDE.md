@@ -16,12 +16,13 @@ A private, Pokémon-themed mission control for a household: a greeting, quick-fi
 - `npm test` (Vitest); `npm run test:e2e` (Playwright: desktop Chrome and Safari, two phone viewports; Safari and the iPhones run Playwright's WebKit build, close to Safari but not the real browser). `npm run test:coverage` adds a coverage report (a report only, no threshold).
 - `npm run fix`: Prettier and ESLint auto-fix. `npm run verify`: typecheck, lint (boundary rules included), format check, unit tests and build; CI runs the same.
 - `npm run users -- list | create | edit | archive | restore`: the account CLI.
+- `npm run dev-data -- seed | wipe [--all] [--module <id>]`: adds or removes each module's mock data (`backend/dev-data/`) in the local database; accounts are never touched.
 
 ## Tech
 
 The current stack, not a limit: when a task needs something it lacks, look for a library before building it yourself (see Principles).
 
-- TypeScript strict with `erasableSyntaxOnly`. Node.js LTS, pinned in `.nvmrc` and the Docker image. The backend runs `.ts` directly through Node's type stripping, with no build step: use `import type`, `.ts` extensions on relative imports, and no enums or namespaces.
+- TypeScript strict with `erasableSyntaxOnly`. Node.js LTS, pinned in `.nvmrc` and the Docker image. The backend runs `.ts` directly through Node's type stripping, with no build step: use `import type`, `.ts` extensions on relative imports, and no enums or namespaces. Server code uses the built-in `Temporal` for calendar dates; browser and shared code may not, since not every browser has it.
 - Frontend: React, Vite (build only), React Router, TanStack Query, Tailwind CSS 4, `lucide-react`, `i18next` with `react-i18next`. Backend: Express. `zod` validates config, requests and manifests. Storage: SQLite (`better-sqlite3`) behind a thin storage layer.
 - One npm package; modules are folders. Tooling: npm, Prettier, ESLint, Vitest, Playwright, GitHub Actions.
 - `dependencies` holds only what the server imports at run time; libraries that only the browser bundle uses are `devDependencies`, so the image stays small.
@@ -34,7 +35,7 @@ The current stack, not a limit: when a task needs something it lacks, look for a
 src/platform/          the core
   frontend/            components/, pages/, features/, lib/, locales/, app skeleton, public-api/
   backend/             domain/, routes/, infrastructure/, public-api/
-  shared/              code both sides use (status codes, icon names, languages, tile types and rules, manifest schema, `includeIf`, `valueIf`, `definedProps`, `lookup`); imports neither side
+  shared/              code both sides use (status codes, icon names, languages, tile types and rules, manifest schema, text folding, `includeIf`, `valueIf`, `definedProps`, `lookup`); imports neither side
 src/modules/<id>/      one module, laid out like the platform (guide: src/modules/README.md)
 e2e/                   Playwright tests
 tests/                 tests of the repository itself (lint boundaries, module contract)
@@ -102,7 +103,7 @@ assets/                art, loaded at runtime from ASSETS_DIR
 - Never commit user data or secrets: `data/`, `.env`, SQLite files, password hashes, personal links, tokens. Only `.env.example` with fake values is committed. Check `git status` before every commit and the diff before every push.
 - The repo is public: no absolute local paths, machine names or personal details in files, comments or commit messages. Tests, fixtures and examples use fake data.
 - Accounts come only from the CLI. The development test user is the only automatic account; `scripts/` stays out of the Docker image, and the server refuses to start in production when any `DEV_*` variable is set.
-- The login page lists active usernames without a session. A device remembers only the last username (`localStorage`); the session lives in the `HttpOnly` cookie.
+- The login page lists active usernames without a session. A device remembers only the last username (`localStorage`), and an unsaved plant form stays in that browser tab for 5 minutes (`sessionStorage`); the session lives in the `HttpOnly` cookie.
 - No home-made crypto: passwords are salted hashes from a vetted algorithm. Session cookies are `HttpOnly`, `SameSite`, and `Secure` with HTTPS.
 - Dev and prod differ only through configuration. HTTPS-only headers (HSTS, `upgrade-insecure-requests`) follow `COOKIE_SECURE`, because they break plain HTTP in Safari.
 - Nothing is fetched from external sites at runtime; icons come from the built-in set.

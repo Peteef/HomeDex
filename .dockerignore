@@ -29,6 +29,7 @@ scripts/
 # Read by vite.config.ts in the UI build stage only.
 !scripts/app-version.ts
 **/__tests__/
+**/dev-data/
 e2e/
 tests/
 .git/

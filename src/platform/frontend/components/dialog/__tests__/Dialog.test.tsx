@@ -82,7 +82,7 @@ describe('Dialog', () => {
     expect(onClose).toHaveBeenCalledOnce();
   });
 
-  it('should ask to close on Escape instead of closing by itself', () => {
+  it('should ask to close when the dialog itself is cancelled instead of closing by itself', () => {
     // Given
     const { onClose } = renderDialog(true);
     const escape = new Event('cancel', { cancelable: true });
@@ -93,6 +93,26 @@ describe('Dialog', () => {
     // Then
     expect(onClose).toHaveBeenCalledOnce();
     expect(escape.defaultPrevented).toBe(true);
+  });
+
+  it('should stay open when a control inside it is cancelled', () => {
+    // Given
+    const onClose = vi.fn();
+
+    render(
+      <Dialog open title="Add plant" onClose={onClose}>
+        <input type="file" aria-label="Photo" />
+      </Dialog>,
+    );
+
+    const pickerCancel = new Event('cancel', { bubbles: true, cancelable: true });
+
+    // When
+    screen.getByLabelText('Photo').dispatchEvent(pickerCancel);
+
+    // Then
+    expect(onClose).not.toHaveBeenCalled();
+    expect(pickerCancel.defaultPrevented).toBe(false);
   });
 
   it('should ask to close when the backdrop is clicked', () => {

@@ -108,16 +108,17 @@ Settings go in `.env` in the clone (git-ignored). The container uses the clone's
 
 Settings come from environment variables, read from `.env`. Copy `.env.example` to start. Every setting has a default.
 
-| Variable           | Default    | Meaning                                                                                                                                                                                                                                          |
-| ------------------ | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `PORT`             | `3000`     | Port the server listens on                                                                                                                                                                                                                       |
-| `HOST`             | `0.0.0.0`  | Address to listen on (all interfaces, so phones can connect)                                                                                                                                                                                     |
-| `DATA_DIR`         | `./data`   | Where HomeDex keeps its data, the SQLite database included                                                                                                                                                                                       |
-| `ASSETS_DIR`       | `./assets` | Folder with the background art, served at `/media`                                                                                                                                                                                               |
-| `COOKIE_SECURE`    | `false`    | `true` only when HomeDex is served over HTTPS. It marks the session cookie `Secure` and turns on HTTPS-only headers. Over plain HTTP that breaks signing in, and Safari shows a blank page                                                       |
-| `SESSION_TTL_DAYS` | `365`      | How long a device stays signed in without being used                                                                                                                                                                                             |
-| `TRUST_PROXY`      | `0`        | How many reverse proxies sit in front of HomeDex: `0` for none, `1` for one (for example Caddy or Tailscale Serve). HomeDex then sees each client's real address, which the login rate limit relies on. Never set it higher than the real number |
-| `HOMEDEX_VERSION`  | `latest`   | Docker Compose only: the image tag to run, such as a version or `pr-<number>` for a pull request preview                                                                                                                                         |
+| Variable           | Default                           | Meaning                                                                                                                                                                                                                                          |
+| ------------------ | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `PORT`             | `3000`                            | Port the server listens on                                                                                                                                                                                                                       |
+| `HOST`             | `0.0.0.0`                         | Address to listen on (all interfaces, so phones can connect)                                                                                                                                                                                     |
+| `DATA_DIR`         | `./data`                          | Where HomeDex keeps its data, the SQLite database included                                                                                                                                                                                       |
+| `ASSETS_DIR`       | `./assets`                        | Folder with the background art, served at `/media`                                                                                                                                                                                               |
+| `COOKIE_SECURE`    | `false`                           | `true` only when HomeDex is served over HTTPS. It marks the session cookie `Secure` and turns on HTTPS-only headers. Over plain HTTP that breaks signing in, and Safari shows a blank page                                                       |
+| `SESSION_TTL_DAYS` | `365`                             | How long a device stays signed in without being used                                                                                                                                                                                             |
+| `TRUST_PROXY`      | `0`                               | How many reverse proxies sit in front of HomeDex: `0` for none, `1` for one (for example Caddy or Tailscale Serve). HomeDex then sees each client's real address, which the login rate limit relies on. Never set it higher than the real number |
+| `TZ`               | the server's zone (UTC in Docker) | Time zone of the household (IANA name, for example `Europe/Warsaw`). Modules count today from its midnight                                                                                                                                       |
+| `HOMEDEX_VERSION`  | `latest`                          | Docker Compose only: the image tag to run, such as a version or `pr-<number>` for a pull request preview                                                                                                                                         |
 
 With Docker Compose, `compose.yaml` fixes `DATA_DIR`, `HOST` and `PORT`: the data is always in `data/` next to `compose.yaml`, and the port is changed in its `ports` mapping (`'8080:3000'` serves HomeDex on port 8080).
 
@@ -151,6 +152,7 @@ npm start
 | `npm run test:coverage` | Unit tests with a coverage report in `coverage/` (entry points run as child processes show as uncovered) |
 | `npm run test:e2e`      | End-to-end tests against the production build (first run: `npx playwright install webkit chromium`)      |
 | `npm run users --`      | Accounts CLI (see below)                                                                                 |
+| `npm run dev-data --`   | Adds or wipes mock data for testing by hand (see below)                                                  |
 | `npm run fix`           | Formats and auto-fixes everything                                                                        |
 | `npm run verify`        | Typecheck, lint, format check, unit tests and build. CI runs the same                                    |
 
@@ -164,6 +166,18 @@ DEV_PASSWORD=<password>
 ```
 
 `npm run dev` then creates this user when the database has no accounts at all, and does nothing otherwise. Only `npm run dev` reads this file. The server refuses to start in production when any variable starting with `DEV_` is set.
+
+### Mock data
+
+To try the app with realistic data, without entering it by hand (for example to test it with its users):
+
+```bash
+npm run dev-data -- seed
+npm run dev-data -- wipe
+npm run dev-data -- wipe --all
+```
+
+`seed` adds every module's mock data, with dates relative to today, and replaces the mock data of an earlier `seed`. It needs an account, such as the development test user. `wipe` removes the mock data, even if someone changed it, and keeps everything else. `wipe --all` deletes all data of the modules after a confirmation (`--yes` skips it). `--module <id>` limits any of them to one module. Accounts, sessions and tiles are never touched, and production databases are refused. The server may keep running; reload the page to see the change.
 
 ### Dev parameters
 

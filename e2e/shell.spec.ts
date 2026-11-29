@@ -11,7 +11,7 @@ import {
   REMEMBERED_ACCOUNT_KEY,
   signIn,
 } from './session.ts';
-import { LINK_HOST, SAMPLE_TILES, SHOPPING, settled, stubTiles } from './tiles.ts';
+import { BADGED_TILES, LINK_HOST, SAMPLE_TILES, SHOPPING, settled, stubTiles } from './tiles.ts';
 import type { E2ETile } from './tiles.ts';
 import { SAMPLE_ITEMS, SHOPPING_LIST_PATH, stubItems } from './shoppingList.ts';
 import type { E2EItem } from './shoppingList.ts';
@@ -94,6 +94,7 @@ const screensAt = ({ greeting, polishGreeting }: TimeOfDay): Screen[] => [
   },
   { name: 'home', path: '/', heading: greeting, signedIn: true, tiles: SAMPLE_TILES },
   { name: 'empty home', path: '/', heading: greeting, signedIn: true, tiles: [] },
+  { name: 'badged home', path: '/', heading: greeting, signedIn: true, tiles: BADGED_TILES },
   {
     name: 'add tile dialog',
     path: '/',
@@ -293,6 +294,57 @@ test.describe('shell', () => {
       // Then
       expect(Math.abs(panelCentre - viewportCentre)).toBeLessThan(2);
     });
+
+    test("should keep a module page's header in place when its content grows", async ({ page }) => {
+      // Given
+      const added: E2EItem = { id: 1, text: 'Milk', amount: null, addedBy: 'Ash', checked: false };
+      let items: E2EItem[] = [];
+
+      const answerItems = async (route: Route): Promise<void> => {
+        if (route.request().method() === 'POST') {
+          items = [added];
+          await route.fulfill({ status: 201, json: { item: added } });
+          return;
+        }
+
+        await route.fulfill({ json: { items } });
+      };
+
+      await signIn(page);
+      await page.route('**/api/m/shopping-list/items', answerItems);
+      await page.goto(SHOPPING_LIST_PATH);
+      await expect(page.getByText('Nothing to buy. Add the first item above.')).toBeVisible();
+      const back = page.getByRole('link', { name: 'Back to the Dex' });
+      const before = await back.boundingBox();
+
+      // When
+      await page.getByRole('textbox', { name: 'Item' }).fill(added.text);
+      await page.getByRole('button', { name: 'Add' }).click();
+      await expect(page.getByRole('region', { name: 'To buy' })).toContainText(added.text);
+
+      // Then
+      expect(await back.boundingBox()).toEqual(before);
+    });
+
+    test('should go back to the Dex from the arrow of a module page, at least 44 pt large', async ({
+      page,
+    }) => {
+      // Given
+      await signIn(page);
+      await stubTiles(page, SAMPLE_TILES);
+      await stubItems(page, SAMPLE_ITEMS);
+      await page.goto(SHOPPING_LIST_PATH);
+      const back = page.getByRole('link', { name: 'Back to the Dex' });
+
+      // When
+      const box = await back.boundingBox();
+      await back.click();
+
+      // Then
+      expect(box?.width).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET);
+      expect(box?.height).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET);
+      await expect(page.getByRole('heading', { level: 1, name: E2E_GREETING })).toBeVisible();
+    });
   });
 
   test.describe('home screen', () => {
@@ -405,6 +457,31 @@ test.describe('shell', () => {
       // Then
       await expect(tab).toHaveURL(`${LINK_HOST}/1`);
       await expect(page).toHaveURL('/');
+    });
+
+    test('should show a module tile badge inside the tile, clear of the pin', async ({ page }) => {
+      // Given
+      await stubTiles(page, BADGED_TILES);
+
+      // When
+      await page.goto('/');
+
+      // Then
+      const clock = tiles(page).filter({
+        has: page.getByRole('link', { name: /^No\. 004 clock ?, 3 waiting$/ }),
+      });
+
+      const badge = clock.getByText('3', { exact: true });
+      await expect(badge).toBeVisible();
+      const badgeBox = await badge.boundingBox();
+      const tileBox = await clock.boundingBox();
+      const pinBox = await clock.getByRole('button', { name: /^Pin/ }).boundingBox();
+      expect(badgeBox?.x).toBeGreaterThanOrEqual(tileBox?.x ?? Infinity);
+      expect(badgeBox?.y).toBeGreaterThanOrEqual(tileBox?.y ?? Infinity);
+
+      expect((badgeBox?.x ?? Infinity) + (badgeBox?.width ?? 0)).toBeLessThanOrEqual(
+        pinBox?.x ?? 0,
+      );
     });
 
     test('should open a module tile at its route inside the app', async ({ page }) => {

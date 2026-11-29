@@ -1,0 +1,3 @@
+CREATE TABLE IF NOT EXISTS notes_archive (
+  id INTEGER PRIMARY KEY
+);
