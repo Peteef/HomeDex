@@ -65,14 +65,14 @@ describe('dayStyles', () => {
   });
 
   describe('plantNameClasses', () => {
-    it('should be red when the plant is overdue', () => {
+    it('should be red with a red edge when the plant is overdue', () => {
       // When / Then
-      expect(plantNameClasses(FERN)).toBe('bg-dex-red-soft text-dex-red-text');
+      expect(plantNameClasses(FERN)).toBe('border-dex-red bg-dex-red-soft text-dex-red-text');
     });
 
-    it('should be plain ink when the plant is not overdue', () => {
+    it('should be plain ink with a water-blue edge when the plant is not overdue', () => {
       // When / Then
-      expect(plantNameClasses(ALOE)).toBe('text-dex-ink');
+      expect(plantNameClasses(ALOE)).toBe('border-dex-blue text-dex-ink');
     });
   });
 });
