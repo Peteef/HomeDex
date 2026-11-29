@@ -2,9 +2,10 @@ import { Suspense } from 'react';
 import type { ReactNode } from 'react';
 import { ErrorBoundary } from 'react-error-boundary';
 import { LoadingStatus } from './components/loading-status/LoadingStatus.tsx';
+import { PageFrame } from './components/page-frame/PageFrame.tsx';
 import { Panel } from './components/panel/Panel.tsx';
+import { APP_VERSION } from './lib/version/index.ts';
 import { CrashedPage } from './pages/crashed/CrashedPage.tsx';
-import { PageFrame } from './PageFrame.tsx';
 
 interface BoundaryProps {
   children: ReactNode;
@@ -34,7 +35,7 @@ export const ModuleBoundary = ({ children }: BoundaryProps) => (
 export const AppBoundary = ({ children }: BoundaryProps) => (
   <ErrorBoundary
     fallback={
-      <PageFrame>
+      <PageFrame version={APP_VERSION}>
         <CrashedPage scope="app" onReload={reload} />
       </PageFrame>
     }

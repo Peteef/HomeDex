@@ -6,7 +6,7 @@ describe('TopPageFrame', () => {
   it('should show the page inside main', () => {
     // When
     render(
-      <TopPageFrame>
+      <TopPageFrame version="1.2.3">
         <h1>Hi</h1>
       </TopPageFrame>,
     );
@@ -18,14 +18,14 @@ describe('TopPageFrame', () => {
   it('should show the footer with the app version below the page', () => {
     // When
     render(
-      <TopPageFrame>
+      <TopPageFrame version="1.2.3">
         <h1>Hi</h1>
       </TopPageFrame>,
     );
 
     // Then
     expect(screen.getByRole('contentinfo')).toHaveTextContent(
-      'HomeDex v0.0.0-test · Developed by Peteef · 2026',
+      'HomeDex v1.2.3 · Developed by Peteef · 2026',
     );
 
     expect(screen.getByRole('main')).not.toContainElement(screen.getByRole('contentinfo'));
@@ -34,7 +34,7 @@ describe('TopPageFrame', () => {
   it('should start the page at the top and give the rest of the screen to the footer', () => {
     // When
     render(
-      <TopPageFrame>
+      <TopPageFrame version="1.2.3">
         <h1>Hi</h1>
       </TopPageFrame>,
     );
