@@ -37,7 +37,11 @@ describe('DesktopPastDayCell', () => {
     renderCell();
 
     // Then
-    expect(screen.getByRole('cell')).toHaveClass('bg-dex-shade/10');
+    expect(screen.getByRole('cell')).toHaveClass(
+      'bg-dex-shade/10',
+      'h-[max(4.75rem,calc((100vh-20.5rem)/6))]',
+    );
+
     expect(screen.getByText('19').parentElement).toHaveClass('text-dex-ink');
   });
 

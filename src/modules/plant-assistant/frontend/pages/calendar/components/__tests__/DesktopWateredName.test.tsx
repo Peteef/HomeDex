@@ -6,11 +6,7 @@ import { DesktopWateredName } from '../DesktopWateredName.tsx';
 const renderName = () => {
   const onOpen = vi.fn();
 
-  render(
-    <ul>
-      <DesktopWateredName plant={CLOVER} onOpen={onOpen} />
-    </ul>,
-  );
+  render(<DesktopWateredName plant={CLOVER} onOpen={onOpen} />);
 
   return onOpen;
 };

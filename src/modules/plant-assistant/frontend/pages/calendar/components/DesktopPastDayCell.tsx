@@ -1,6 +1,6 @@
 import type { CalendarDay, CalendarWatering } from '../../../features/calendar/index.ts';
 import type { CalendarFormat } from '../internal/calendarFormat.ts';
-import { PAST_DAY_BACKGROUND } from '../internal/dayStyles.ts';
+import { DESKTOP_CELL_CLASSES, PAST_DAY_BACKGROUND } from '../internal/dayStyles.ts';
 import { DesktopDayContent } from './DesktopDayContent.tsx';
 
 export interface DesktopPastDayCellProps {
@@ -11,7 +11,7 @@ export interface DesktopPastDayCellProps {
 }
 
 export const DesktopPastDayCell = ({ day, format, onOpen, onShowDay }: DesktopPastDayCellProps) => (
-  <td className={`border-dex-line h-19 border p-0.5 align-top ${PAST_DAY_BACKGROUND}`}>
+  <td className={`${DESKTOP_CELL_CLASSES} ${PAST_DAY_BACKGROUND}`}>
     <DesktopDayContent day={day} format={format} onOpen={onOpen} onShowDay={onShowDay} />
   </td>
 );

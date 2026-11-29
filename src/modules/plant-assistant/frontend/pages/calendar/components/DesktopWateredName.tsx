@@ -18,16 +18,14 @@ export const DesktopWateredName = ({ plant, onOpen }: DesktopWateredNameProps) =
   };
 
   return (
-    <li>
-      <button
-        type="button"
-        onClick={open}
-        className={`${DESKTOP_NAME_CLASSES} border-dex-green-text text-dex-ink-muted`}
-      >
-        <Check size={CHECK_SIZE} aria-hidden className="shrink-0" />
-        <span className="truncate">{plant.name}</span>
-        <span className="sr-only">{text.wateredPlant}</span>
-      </button>
-    </li>
+    <button
+      type="button"
+      onClick={open}
+      className={`${DESKTOP_NAME_CLASSES} border-dex-green-text text-dex-ink-muted`}
+    >
+      <Check size={CHECK_SIZE} aria-hidden className="shrink-0" />
+      <span className="truncate">{plant.name}</span>
+      <span className="sr-only">{text.wateredPlant}</span>
+    </button>
   );
 };

@@ -5,6 +5,12 @@ export const PAST_DAY_BACKGROUND = 'bg-dex-shade/10';
 export const DESKTOP_FOCUS_CLASSES =
   'focus-visible:outline-dex-ink focus-visible:outline-3 focus-visible:outline-offset-2';
 
+// A row takes a sixth of the screen height left by the page around the grid (20.5rem: the
+// header, the month bar, the weekday names and the footer), at least 4.75rem. So a six-week month
+// fills one screen, and a five-week month keeps the same rows, so the header never moves.
+export const DESKTOP_CELL_CLASSES =
+  'border-dex-line h-[max(4.75rem,calc((100vh-20.5rem)/6))] border p-0.5 align-top';
+
 export const DESKTOP_NAME_CLASSES = `${DESKTOP_FOCUS_CLASSES} hover:bg-dex-surface flex h-6 w-full items-center gap-1 rounded-md border-l-2 px-1 text-left text-xs font-bold`;
 
 export const PHONE_DAY_CLASSES =

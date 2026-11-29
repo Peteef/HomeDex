@@ -41,19 +41,56 @@ describe('DesktopDayContent', () => {
     expect(more.parentElement).toHaveTextContent(/^24/);
   });
 
-  it('should show at most two names, then how many more', () => {
+  it('should show two names on any screen and up to five on taller screens', () => {
     // When
     renderContent({
       ...DAY,
       plants: [FERN, ALOE, IVY, plantOn(4, 'Four', 'later', 4), plantOn(5, 'Five', 'later', 4)],
+      watered: [CLOVER],
     });
 
     // Then
-    expect(screen.getAllByRole('listitem')).toHaveLength(2);
+    expect(screen.getAllByRole('listitem').map((item) => item.className)).toEqual([
+      '',
+      '',
+      'hidden [@media(height>=58rem)]:block',
+      'hidden [@media(height>=67rem)]:block',
+      'hidden [@media(height>=76rem)]:block',
+    ]);
+  });
 
+  it('should count what each band of screen heights leaves out in its own more', () => {
+    // When
+    renderContent({
+      ...DAY,
+      plants: [FERN, ALOE, IVY, plantOn(4, 'Four', 'later', 4), plantOn(5, 'Five', 'later', 4)],
+      watered: [CLOVER],
+    });
+
+    // Then
+    const more = screen.getAllByRole('button', { name: /more/ });
+
+    expect(more.map((button) => button.textContent)).toEqual([
+      '+4 more, on Tuesday, November 24',
+      '+3 more, on Tuesday, November 24',
+      '+2 more, on Tuesday, November 24',
+      '+1 more, on Tuesday, November 24',
+    ]);
+
+    expect(more[0]).toHaveClass('inline-flex', '[@media(height>=58rem)]:hidden');
+    expect(more[1]).toHaveClass('hidden', '[@media(58rem<=height<67rem)]:inline-flex');
+    expect(more[2]).toHaveClass('hidden', '[@media(67rem<=height<76rem)]:inline-flex');
+    expect(more[3]).toHaveClass('hidden', '[@media(height>=76rem)]:inline-flex');
+  });
+
+  it('should leave out the more of a band that shows every name', () => {
+    // When
+    renderContent({ ...DAY, plants: [FERN, ALOE, IVY] });
+
+    // Then
     expect(
-      screen.getByRole('button', { name: '+3 more, on Tuesday, November 24' }),
-    ).toBeInTheDocument();
+      screen.getAllByRole('button', { name: /more/ }).map((button) => button.textContent),
+    ).toEqual(['+1 more, on Tuesday, November 24']);
   });
 
   it('should count the watered plants it leaves out in more', () => {
@@ -61,7 +98,11 @@ describe('DesktopDayContent', () => {
     renderContent({ ...DAY, plants: [FERN], watered: [CLOVER, SUNFLOWER] });
 
     // Then
-    expect(names()).toEqual(["Bulbasaur's fern, 3 days overdue", "Hoppip's clover, watered"]);
+    expect(names()).toEqual([
+      "Bulbasaur's fern, 3 days overdue",
+      "Hoppip's clover, watered",
+      "Sunkern's sunflower, watered",
+    ]);
 
     expect(
       screen.getByRole('button', { name: '+1 more, on Tuesday, November 24' }),

@@ -7,11 +7,7 @@ import { DesktopPlantName } from '../DesktopPlantName.tsx';
 const renderName = (plant: CalendarPlant) => {
   const onOpen = vi.fn();
 
-  render(
-    <ul>
-      <DesktopPlantName plant={plant} onOpen={onOpen} />
-    </ul>,
-  );
+  render(<DesktopPlantName plant={plant} onOpen={onOpen} />);
 
   return onOpen;
 };

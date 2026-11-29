@@ -13,18 +13,16 @@ export const DesktopPlantName = ({ plant, onOpen }: DesktopPlantNameProps) => {
   };
 
   return (
-    <li>
-      <button
-        type="button"
-        onClick={open}
-        className={`${DESKTOP_NAME_CLASSES} ${plantNameClasses(plant)}`}
-      >
-        <span className="truncate">{plant.name}</span>
-        <span className="sr-only">
-          {', '}
-          <UrgencyLabel urgency={plant.urgency} daysUntil={plant.daysUntil} />
-        </span>
-      </button>
-    </li>
+    <button
+      type="button"
+      onClick={open}
+      className={`${DESKTOP_NAME_CLASSES} ${plantNameClasses(plant)}`}
+    >
+      <span className="truncate">{plant.name}</span>
+      <span className="sr-only">
+        {', '}
+        <UrgencyLabel urgency={plant.urgency} daysUntil={plant.daysUntil} />
+      </span>
+    </button>
   );
 };

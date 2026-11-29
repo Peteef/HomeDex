@@ -68,6 +68,14 @@ describe('DesktopDayCell', () => {
     ).toBeInTheDocument();
   });
 
+  it('should take a sixth of the screen height left around the grid, at least 4.75rem', () => {
+    // When
+    renderCell();
+
+    // Then
+    expect(screen.getByRole('cell')).toHaveClass('h-[max(4.75rem,calc((100vh-20.5rem)/6))]');
+  });
+
   it('should not dim the day', () => {
     // When
     renderCell();
