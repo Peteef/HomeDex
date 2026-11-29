@@ -5,7 +5,7 @@ import { VIEW_PATHS, VIEWS } from './views.ts';
 import type { View } from './views.ts';
 
 const TAB_CLASSES =
-  'focus-visible:outline-dex-ink -mb-px inline-flex min-h-11 items-center border-b-3 text-xl font-extrabold transition-colors focus-visible:outline-3 focus-visible:outline-offset-2';
+  'focus-visible:outline-dex-ink -mb-px inline-flex min-h-11 items-center border-b-3 text-lg font-extrabold transition-colors focus-visible:outline-3 focus-visible:outline-offset-2';
 
 const CURRENT_TAB_CLASSES = 'border-dex-red text-dex-ink';
 const OTHER_TAB_CLASSES = 'text-dex-ink-muted hover:text-dex-ink border-transparent';
