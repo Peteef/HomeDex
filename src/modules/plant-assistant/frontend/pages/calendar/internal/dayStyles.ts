@@ -8,7 +8,7 @@ export const DESKTOP_FOCUS_CLASSES =
 export const DESKTOP_NAME_CLASSES = `${DESKTOP_FOCUS_CLASSES} hover:bg-dex-surface flex h-6 w-full items-center gap-1 rounded-md px-1 text-left text-xs font-bold`;
 
 export const PHONE_DAY_CLASSES =
-  'focus-visible:outline-dex-ink flex min-h-11 w-full flex-col items-center justify-center gap-0.5 rounded-xl text-sm font-bold transition-colors focus-visible:outline-3 focus-visible:outline-offset-2';
+  'focus-visible:outline-dex-ink flex min-h-11 w-full flex-col items-center justify-center gap-0.5 text-sm font-bold transition-colors focus-visible:outline-3 focus-visible:outline-offset-2';
 
 export const DAY_ROW_CLASSES =
   'bg-dex-surface/80 hover:bg-dex-surface focus-visible:outline-dex-ink flex min-h-11 w-full items-center gap-3 rounded-2xl p-2 pr-3 text-left transition-colors focus-visible:outline-3 focus-visible:outline-offset-2';
