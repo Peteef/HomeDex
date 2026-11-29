@@ -12,13 +12,14 @@ const renderName = () => {
 };
 
 describe('DesktopWateredName', () => {
-  it('should name the watered plant, muted, with a check', () => {
+  it('should name the watered plant, muted, with a check and no edge', () => {
     // When
     renderName();
 
     // Then
     const name = screen.getByRole('button', { name: "Hoppip's clover, watered" });
-    expect(name).toHaveClass('border-l-2', 'border-dex-green-text', 'text-dex-ink-muted', 'h-6');
+    expect(name).toHaveClass('text-dex-ink-muted', 'h-6');
+    expect(name).not.toHaveClass('border-l-2');
     expect(name.querySelector('svg.lucide-check')).not.toBeNull();
   });
 
