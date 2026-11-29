@@ -62,6 +62,20 @@ describe('module routes', () => {
     ).toBeInTheDocument();
   });
 
+  it('should start a module page at the top', async () => {
+    // Given
+    fakeApi({ 'GET /api/auth/me': signedIn() });
+
+    // When
+    renderApp('/m/notes');
+    await screen.findByRole('heading', { level: 1, name: 'Notes of Misty' });
+
+    // Then
+    expect(screen.getByRole('main')).not.toHaveClass('row-start-2');
+    expect(screen.getByRole('main').parentElement).toHaveClass('flex-col');
+    expect(screen.getByRole('main').nextElementSibling).toHaveClass('flex-1');
+  });
+
   it("should leave the paths below a module's route to the module", async () => {
     // Given
     fakeApi({ 'GET /api/auth/me': signedIn() });

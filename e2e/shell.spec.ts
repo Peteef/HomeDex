@@ -294,6 +294,57 @@ test.describe('shell', () => {
       // Then
       expect(Math.abs(panelCentre - viewportCentre)).toBeLessThan(2);
     });
+
+    test("should keep a module page's header in place when its content grows", async ({ page }) => {
+      // Given
+      const added: E2EItem = { id: 1, text: 'Milk', amount: null, addedBy: 'Ash', checked: false };
+      let items: E2EItem[] = [];
+
+      const answerItems = async (route: Route): Promise<void> => {
+        if (route.request().method() === 'POST') {
+          items = [added];
+          await route.fulfill({ status: 201, json: { item: added } });
+          return;
+        }
+
+        await route.fulfill({ json: { items } });
+      };
+
+      await signIn(page);
+      await page.route('**/api/m/shopping-list/items', answerItems);
+      await page.goto(SHOPPING_LIST_PATH);
+      await expect(page.getByText('Nothing to buy. Add the first item above.')).toBeVisible();
+      const back = page.getByRole('link', { name: 'Back to the Dex' });
+      const before = await back.boundingBox();
+
+      // When
+      await page.getByRole('textbox', { name: 'Item' }).fill(added.text);
+      await page.getByRole('button', { name: 'Add' }).click();
+      await expect(page.getByRole('region', { name: 'To buy' })).toContainText(added.text);
+
+      // Then
+      expect(await back.boundingBox()).toEqual(before);
+    });
+
+    test('should go back to the Dex from the arrow of a module page, at least 44 pt large', async ({
+      page,
+    }) => {
+      // Given
+      await signIn(page);
+      await stubTiles(page, SAMPLE_TILES);
+      await stubItems(page, SAMPLE_ITEMS);
+      await page.goto(SHOPPING_LIST_PATH);
+      const back = page.getByRole('link', { name: 'Back to the Dex' });
+
+      // When
+      const box = await back.boundingBox();
+      await back.click();
+
+      // Then
+      expect(box?.width).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET);
+      expect(box?.height).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET);
+      await expect(page.getByRole('heading', { level: 1, name: E2E_GREETING })).toBeVisible();
+    });
   });
 
   test.describe('home screen', () => {
