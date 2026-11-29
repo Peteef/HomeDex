@@ -1,5 +1,6 @@
 import type { CalendarDay, CalendarWatering } from '../../../features/calendar/index.ts';
 import type { CalendarFormat } from '../internal/calendarFormat.ts';
+import { DESKTOP_CELL_CLASSES } from '../internal/dayStyles.ts';
 import { DesktopDayContent } from './DesktopDayContent.tsx';
 
 export interface DesktopDayCellProps {
@@ -10,7 +11,7 @@ export interface DesktopDayCellProps {
 }
 
 export const DesktopDayCell = ({ day, format, onOpen, onShowDay }: DesktopDayCellProps) => (
-  <td className="border-dex-line h-19 border p-0.5 align-top">
+  <td className={DESKTOP_CELL_CLASSES}>
     <DesktopDayContent day={day} format={format} onOpen={onOpen} onShowDay={onShowDay} />
   </td>
 );

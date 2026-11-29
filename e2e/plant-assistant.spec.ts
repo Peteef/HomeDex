@@ -15,6 +15,7 @@ const DAY_MS = 86_400_000;
 const MIN_TOUCH_TARGET = 44;
 const PLANTS_API = '/api/m/plant-assistant/plants';
 const DESKTOP_SCREEN = { width: 1440, height: 800 };
+const LARGE_SCREEN = { width: 1920, height: 1080 };
 
 const title = (page: Page) => page.getByRole('heading', { level: 1, name: 'Plant Assistant' });
 const viewHeadings = (page: Page) => page.getByRole('heading', { level: 2 });
@@ -1102,7 +1103,9 @@ test.describe('plant assistant', () => {
     await page.goto(`${PLANT_ASSISTANT_PATH}/calendar`);
     await expect(page.getByRole('heading', { name: 'November 2026' })).toBeVisible();
     const next = page.getByRole('button', { name: 'Next month' });
+    const firstRow = page.getByRole('table').locator('tbody tr').first();
     const before = await next.boundingBox();
+    const rowBefore = await firstRow.boundingBox();
 
     // When
     await next.click();
@@ -1111,6 +1114,38 @@ test.describe('plant assistant', () => {
 
     // Then
     expect(await next.boundingBox()).toEqual(before);
+    expect((await firstRow.boundingBox())?.height).toBe(rowBefore?.height);
+  });
+
+  test('should grow the rows to fill a large screen and show more names a day on desktop', async ({
+    page,
+  }, testInfo) => {
+    test.skip(isPhone(testInfo), 'Phones keep their own grid');
+
+    // Given
+    await page.setViewportSize(LARGE_SCREEN);
+    await stubPlants(page, SAMPLE_PLANTS);
+    await stubCalendar(page, SAMPLE_PLANTS);
+
+    // When
+    await page.goto(`${PLANT_ASSISTANT_PATH}/calendar`);
+    await expect(page.getByRole('heading', { name: 'November 2026' })).toBeVisible();
+
+    // Then
+    const table = await page.getByRole('table').boundingBox();
+    expect((table?.y ?? 0) + (table?.height ?? 0)).toBeGreaterThan(LARGE_SCREEN.height - 120);
+
+    expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(
+      LARGE_SCREEN.height,
+    );
+
+    const day = page
+      .getByRole('table')
+      .getByRole('cell')
+      .filter({ hasText: 'Tuesday, November 24' });
+
+    await expect(day.getByRole('listitem').filter({ visible: true })).toHaveCount(4);
+    await expect(day.getByRole('button', { name: /^\+\d+ more/ })).toHaveText(/^\+1 more/);
   });
 
   test('should show every Saturday and Sunday in red, also those of the months around', async ({

@@ -34,17 +34,17 @@ describe('DesktopMonthGrid', () => {
     expect(today.getByRole('button', { name: "Oddish's aloe, Today" })).toBeInTheDocument();
   });
 
-  it('should show at most two names, then how many more', () => {
+  it('should show two names, then how many more, on the smallest screens', () => {
     // When
     renderGrid();
 
     // Then
     const day = within(cellOf(/^Tuesday, November 24/));
-    expect(day.getAllByRole('listitem')).toHaveLength(2);
+    expect(day.getAllByRole('listitem').filter((item) => item.className === '')).toHaveLength(2);
 
-    expect(
-      day.getByRole('button', { name: '+3 more, on Tuesday, November 24' }),
-    ).toBeInTheDocument();
+    expect(day.getByRole('button', { name: '+3 more, on Tuesday, November 24' })).toHaveClass(
+      '[@media(height>=58rem)]:hidden',
+    );
   });
 
   it('should show a whole day with more', () => {
