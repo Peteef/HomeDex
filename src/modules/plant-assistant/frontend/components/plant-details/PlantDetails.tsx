@@ -41,13 +41,20 @@ const DAILY_INTERVAL_DAYS = 1;
 const TERM_CLASSES = 'text-dex-ink-muted text-sm font-bold';
 const VALUE_CLASSES = 'flex flex-wrap items-center gap-2 text-base font-bold';
 
-const CURRENT_SEASON_TERM_CLASSES =
-  'text-dex-green-text inline-flex items-center gap-1.5 text-sm font-bold';
-
-const CURRENT_SEASON_VALUE_CLASSES = `text-dex-green-text ${VALUE_CLASSES}`;
+const CURRENT_SEASON_TERM_CLASSES = 'inline-flex items-center gap-1.5 text-sm font-bold';
 const OTHER_SEASON_VALUE_CLASSES = `text-dex-ink-muted ${VALUE_CLASSES}`;
 const ROW_CLASSES = 'col-span-2 grid grid-cols-subgrid items-center';
-const CURRENT_SEASON_ROW_CLASSES = `${ROW_CLASSES} bg-dex-green-soft -mx-2 rounded-xl px-2 py-1`;
+const CURRENT_SEASON_ROW_CLASSES = `${ROW_CLASSES} -mx-2 rounded-xl px-2 py-1`;
+
+const SEASON_TEXT_CLASSES: Record<Season, string> = {
+  summer: 'text-dex-amber-text',
+  winter: 'text-dex-blue-text',
+};
+
+const SEASON_BACKGROUND_CLASSES: Record<Season, string> = {
+  summer: 'bg-dex-amber-soft',
+  winter: 'bg-dex-blue-soft',
+};
 
 const SEASON_ICONS: Record<Season, LucideIcon> = {
   summer: Sun,
@@ -66,14 +73,15 @@ export const PlantDetails = ({ plant, photoUrl, renderTag }: PlantDetailsProps) 
 
   const currentInterval = (season: Season, days: number) => {
     const Icon = SEASON_ICONS[season];
+    const textClasses = SEASON_TEXT_CLASSES[season];
 
     return (
-      <div className={CURRENT_SEASON_ROW_CLASSES}>
-        <dt className={CURRENT_SEASON_TERM_CLASSES}>
+      <div className={`${CURRENT_SEASON_ROW_CLASSES} ${SEASON_BACKGROUND_CLASSES[season]}`}>
+        <dt className={`${CURRENT_SEASON_TERM_CLASSES} ${textClasses}`}>
           <Icon size={16} aria-hidden />
           {text[season]}
         </dt>
-        <dd className={CURRENT_SEASON_VALUE_CLASSES}>
+        <dd className={`${VALUE_CLASSES} ${textClasses}`}>
           {everyDays(days)}
           <span className="sr-only">{text.currentSeason}</span>
         </dd>

@@ -52,24 +52,32 @@ describe('PlantDetails', () => {
     expect(valueOf('Summer')).toBe('Every 7 days');
   });
 
-  it('should show the current season in green', () => {
+  it('should show winter in blue with a snowflake when it is the current season', () => {
     // When
     renderDetails(FERN);
 
     // Then
-    expect(screen.getByText('Winter')).toHaveClass('text-dex-green-text');
-    expect(screen.getByText('Winter').nextElementSibling).toHaveClass('text-dex-green-text');
+    const winter = screen.getByText('Winter');
+    expect(winter.parentElement).toHaveClass('bg-dex-blue-soft');
+    expect(winter).toHaveClass('text-dex-blue-text');
+    expect(winter.nextElementSibling).toHaveClass('text-dex-blue-text');
+    expect(winter.querySelector('svg.lucide-snowflake')).toBeInTheDocument();
+    expect(screen.getByText('Summer').parentElement).not.toHaveClass('bg-dex-amber-soft');
+    expect(screen.getByText('Summer').querySelector('svg')).not.toBeInTheDocument();
   });
 
-  it('should shade the current season and show its icon', () => {
+  it('should show summer in amber with a sun when it is the current season', () => {
     // When
-    renderDetails(FERN);
+    renderDetails({ ...FERN, currentSeason: 'summer' });
 
     // Then
-    expect(screen.getByText('Winter').parentElement).toHaveClass('bg-dex-green-soft');
-    expect(screen.getByText('Winter').querySelector('svg')).toBeInTheDocument();
-    expect(screen.getByText('Summer').parentElement).not.toHaveClass('bg-dex-green-soft');
-    expect(screen.getByText('Summer').querySelector('svg')).not.toBeInTheDocument();
+    const summer = screen.getByText('Summer');
+    expect(summer.parentElement).toHaveClass('bg-dex-amber-soft');
+    expect(summer).toHaveClass('text-dex-amber-text');
+    expect(summer.nextElementSibling).toHaveClass('text-dex-amber-text');
+    expect(summer.querySelector('svg.lucide-sun')).toBeInTheDocument();
+    expect(screen.getByText('Winter').parentElement).not.toHaveClass('bg-dex-blue-soft');
+    expect(screen.getByText('Winter').querySelector('svg')).not.toBeInTheDocument();
   });
 
   it('should mute the other season', () => {
