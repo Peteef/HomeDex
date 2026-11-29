@@ -32,7 +32,12 @@ describe('DesktopPlantName', () => {
     renderName(FERN);
 
     // Then
-    expect(screen.getByRole('button')).toHaveClass('bg-dex-red-soft', 'text-dex-red-text');
+    expect(screen.getByRole('button')).toHaveClass(
+      'border-l-2',
+      'border-dex-red',
+      'bg-dex-red-soft',
+      'text-dex-red-text',
+    );
   });
 
   it('should be plain ink when the plant is not overdue', () => {
@@ -41,7 +46,7 @@ describe('DesktopPlantName', () => {
 
     // Then
     const name = screen.getByRole('button', { name: "Oddish's aloe, Today" });
-    expect(name).toHaveClass('text-dex-ink');
+    expect(name).toHaveClass('border-l-2', 'border-dex-blue', 'text-dex-ink', 'h-6');
     expect(name).not.toHaveClass('bg-dex-red-soft');
   });
 

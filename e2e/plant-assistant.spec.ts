@@ -1002,6 +1002,40 @@ test.describe('plant assistant', () => {
     );
   });
 
+  test('should edge the names on desktop by meaning: due in blue, overdue in red, watered in green', async ({
+    page,
+  }, testInfo) => {
+    test.skip(isPhone(testInfo), 'Phones list a day under the grid');
+
+    // Given
+    await stubPlants(page, SAMPLE_PLANTS);
+    await stubCalendar(page, SAMPLE_PLANTS);
+
+    // When
+    await page.goto(`${PLANT_ASSISTANT_PATH}/calendar`);
+    await expect(page.getByRole('heading', { name: 'November 2026' })).toBeVisible();
+
+    // Then
+    const edgeOf = (name: RegExp) =>
+      page
+        .getByRole('table')
+        .getByRole('button', { name })
+        .first()
+        .evaluate((button) => {
+          const style = getComputedStyle(button);
+          return {
+            width: style.borderLeftWidth,
+            colour: style.borderLeftColor,
+          };
+        });
+
+    const overdue = await edgeOf(/^Bulbasaur's fern ?, 3 days overdue/);
+    const due = await edgeOf(/^Oddish's aloe ?, Today/);
+    const watered = await edgeOf(/^Bulbasaur's fern ?, watered/);
+    expect(new Set([overdue.colour, due.colour, watered.colour]).size).toBe(3);
+    expect([overdue.width, due.width, watered.width]).toEqual(['2px', '2px', '2px']);
+  });
+
   // The grid's names and "+N more" stay small, so a six-week month fits one screen and each name
   // opens its plant in one click. Every other control keeps the 44 pt rule.
   test('should make every other control of the calendar at least 44 pt on desktop', async ({

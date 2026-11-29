@@ -22,7 +22,7 @@ describe('DesktopWateredName', () => {
 
     // Then
     const name = screen.getByRole('button', { name: "Hoppip's clover, watered" });
-    expect(name).toHaveClass('text-dex-ink-muted');
+    expect(name).toHaveClass('border-l-2', 'border-dex-green-text', 'text-dex-ink-muted', 'h-6');
     expect(name.querySelector('svg.lucide-check')).not.toBeNull();
   });
 
