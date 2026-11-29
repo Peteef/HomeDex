@@ -139,7 +139,7 @@ export default {
       undoFailed: "Can't undo. Try again.",
     },
     postponeChoice: {
-      title: 'Postpone {{name}}',
+      title: 'Postpone {{name}}?',
       quick: 'Postpone by',
       days_one: '{{count}} day',
       days_other: '{{count}} days',

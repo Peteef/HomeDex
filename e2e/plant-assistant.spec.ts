@@ -554,10 +554,15 @@ test.describe('plant assistant', () => {
         .getByRole('button', { name: `Postpone: ${aloe}` })
         .click();
 
-      await page
-        .getByRole('dialog', { name: `Postpone ${aloe}` })
-        .getByRole('button', { name: '2 days' })
-        .click();
+      const choice = page.getByRole('dialog', { name: `Postpone ${aloe}?` });
+      await choice.getByRole('radio', { name: '2 days' }).check();
+
+      // Then
+      await expect(choice.getByRole('radio', { name: '2 days' })).toBeChecked();
+      await expect(card(aloe)).toHaveCount(1);
+
+      // When
+      await choice.getByRole('button', { name: 'Postpone' }).click();
 
       // Then
       await expect(card(aloe)).toHaveCount(0);
@@ -662,7 +667,8 @@ test.describe('plant assistant', () => {
       await stubPlants(page, SAMPLE_PLANTS);
       await page.goto(`${PLANT_ASSISTANT_PATH}/today`);
       await page.getByRole('button', { name: "Postpone: Bulbasaur's fern" }).click();
-      const dialog = page.getByRole('dialog', { name: "Postpone Bulbasaur's fern" });
+      const dialog = page.getByRole('dialog', { name: "Postpone Bulbasaur's fern?" });
+      await dialog.getByRole('radio', { name: '2 days' }).check();
       await dialog.evaluate(finishAnimations);
 
       // When

@@ -230,10 +230,11 @@ describe('TodayPage', () => {
     });
 
     fireEvent.click(await screen.findByRole('button', { name: "Postpone: Bulbasaur's fern" }));
-    const choice = screen.getByRole('dialog', { name: "Postpone Bulbasaur's fern" });
+    const choice = screen.getByRole('dialog', { name: "Postpone Bulbasaur's fern?" });
 
     // When
-    fireEvent.click(within(choice).getByRole('button', { name: '2 days' }));
+    fireEvent.click(within(choice).getByRole('radio', { name: '2 days' }));
+    fireEvent.click(within(choice).getByRole('button', { name: 'Postpone' }));
 
     // Then
     await waitFor(() => {
@@ -250,7 +251,8 @@ describe('TodayPage', () => {
     fireEvent.click(await screen.findByRole('button', { name: "Postpone: Bulbasaur's fern" }));
 
     // When
-    fireEvent.click(screen.getByRole('button', { name: '1 day' }));
+    fireEvent.click(screen.getByRole('radio', { name: '1 day' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Postpone' }));
 
     // Then
     expect(
@@ -264,10 +266,11 @@ describe('TodayPage', () => {
     // Given
     openPage({ [PLANTS]: ok({ today: TODAY, plants: [FERN] }), [POSTPONE_FERN]: status(500) });
     fireEvent.click(await screen.findByRole('button', { name: "Postpone: Bulbasaur's fern" }));
-    const choice = screen.getByRole('dialog', { name: "Postpone Bulbasaur's fern" });
+    const choice = screen.getByRole('dialog', { name: "Postpone Bulbasaur's fern?" });
 
     // When
-    fireEvent.click(within(choice).getByRole('button', { name: '1 day' }));
+    fireEvent.click(within(choice).getByRole('radio', { name: '1 day' }));
+    fireEvent.click(within(choice).getByRole('button', { name: 'Postpone' }));
 
     // Then
     expect(await within(choice).findByRole('alert')).toHaveTextContent(
