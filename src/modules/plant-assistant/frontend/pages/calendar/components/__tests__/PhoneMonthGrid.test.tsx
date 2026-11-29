@@ -111,6 +111,16 @@ describe('PhoneMonthGrid', () => {
     );
   });
 
+  it('should show the weekend days of the next month in red too', () => {
+    // When
+    renderGrid();
+
+    // Then
+    expect(screen.getByRole('button', { name: 'Sunday, December 6' })).toHaveClass(
+      'text-dex-red-text',
+    );
+  });
+
   it('should select a day', () => {
     // Given
     const onSelect = renderGrid();

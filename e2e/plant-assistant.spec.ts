@@ -1079,6 +1079,31 @@ test.describe('plant assistant', () => {
     expect(await next.boundingBox()).toEqual(before);
   });
 
+  test('should show every Saturday and Sunday in red, also those of the months around', async ({
+    page,
+  }) => {
+    // Given
+    await stubPlants(page, SAMPLE_PLANTS);
+    await stubCalendar(page, SAMPLE_PLANTS);
+
+    // When
+    await page.goto(`${PLANT_ASSISTANT_PATH}/calendar`);
+    await expect(page.getByRole('heading', { name: 'November 2026' })).toBeVisible();
+
+    // Then
+    const colourOf = (day: string) =>
+      page
+        .getByText(new RegExp(`^${day}(,|$)`))
+        .filter({ visible: true })
+        .first()
+        .evaluate((label) => getComputedStyle(label.parentElement ?? label).color);
+
+    const red = await colourOf('Saturday, November 21');
+    expect(await colourOf('Sunday, November 1')).toBe(red);
+    expect(await colourOf('Sunday, December 6')).toBe(red);
+    expect(await colourOf('Friday, December 4')).not.toBe(red);
+  });
+
   test('should fit seven 44 pt days across the calendar on a phone', async ({ page }, testInfo) => {
     test.skip(!isPhone(testInfo), 'Desktops have room');
 
