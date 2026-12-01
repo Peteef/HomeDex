@@ -1,7 +1,9 @@
+import type { Server } from 'node:http';
 import path from 'node:path';
+import type { Express } from 'express';
 import { createApp } from './app.ts';
 import { loadConfig, loadEnvFile } from './config.ts';
-import { ConfigError } from './errors.ts';
+import { ConfigError, ListenError } from './errors.ts';
 import { logger } from './logger.ts';
 import { ModuleError } from './modules/errors.ts';
 import { setUpModules } from './modules/setUpModules.ts';
@@ -12,6 +14,21 @@ const MODULES_DIR = 'src/modules';
 const REPO_ROOT = path.resolve(import.meta.dirname, '../../../..');
 const SHUTDOWN_SIGNALS = ['SIGINT', 'SIGTERM'] as const;
 const EXIT_FAILURE = 1;
+
+const listen = (app: Express, port: number, host: string): Promise<Server> =>
+  new Promise((resolve, reject) => {
+    const server = app.listen(port, host, (error?: Error) => {
+      if (error) {
+        reject(
+          new ListenError(`HomeDex cannot listen on ${host}:${String(port)}: ${error.message}`, {
+            cause: error,
+          }),
+        );
+      } else {
+        resolve(server);
+      }
+    });
+  });
 
 const start = async (): Promise<void> => {
   loadEnvFile();
@@ -27,11 +44,8 @@ const start = async (): Promise<void> => {
     assetsDir: path.resolve(config.ASSETS_DIR),
   });
 
-  const announce = (): void => {
-    logger.info(`HomeDex listening on http://${config.HOST}:${String(config.PORT)}`);
-  };
-
-  const server = app.listen(config.PORT, config.HOST, announce);
+  const server = await listen(app, config.PORT, config.HOST);
+  logger.info(`HomeDex listening on http://${config.HOST}:${String(config.PORT)}`);
 
   const closeAndExit = (): void => {
     storage.close();
@@ -50,7 +64,10 @@ const start = async (): Promise<void> => {
 // A mistake the person running HomeDex can fix gets one line; anything else is a bug and keeps
 // its stack trace.
 const isExpected = (error: unknown): error is Error =>
-  error instanceof ConfigError || error instanceof ModuleError || error instanceof MigrationError;
+  error instanceof ConfigError ||
+  error instanceof ModuleError ||
+  error instanceof MigrationError ||
+  error instanceof ListenError;
 
 const reportFailure = (error: unknown): void => {
   if (isExpected(error)) {

@@ -26,11 +26,13 @@ interface AppliedMigration {
   checksum: string;
 }
 
-const toMigration = (directory: string, name: string): Migration => {
+const toMigration = (scope: string, directory: string, name: string): Migration => {
   const match = MIGRATION_FILE.exec(name);
 
   if (!match?.[1]) {
-    throw new Error(`Invalid migration file name: ${name} (expected NNN_name.sql)`);
+    throw new MigrationError(
+      `Invalid migration file name in "${scope}": ${name} (expected NNN_name.sql)`,
+    );
   }
 
   return {
@@ -40,18 +42,20 @@ const toMigration = (directory: string, name: string): Migration => {
   };
 };
 
-const listMigrations = (directory: string): Migration[] => {
+const listMigrations = (scope: string, directory: string): Migration[] => {
   const migrations = fs
     .readdirSync(directory)
     .filter((name) => name.endsWith('.sql'))
     .sort()
-    .map((name) => toMigration(directory, name));
+    .map((name) => toMigration(scope, directory, name));
 
   const seen = new Set<number>();
 
   for (const { version, name } of migrations) {
     if (seen.has(version)) {
-      throw new Error(`Duplicate migration number ${String(version)}: ${name}`);
+      throw new MigrationError(
+        `Duplicate migration number ${String(version)} in "${scope}": ${name}`,
+      );
     }
 
     seen.add(version);
@@ -80,16 +84,24 @@ export const runMigrations = (db: Storage, scope: string, directory: string): st
 
   const appliedNow: string[] = [];
 
-  for (const migration of listMigrations(directory)) {
+  for (const migration of listMigrations(scope, directory)) {
     const sql = fs.readFileSync(migration.file, 'utf8');
     const checksum = checksumOf(sql);
     const appliedChecksum = applied.get(migration.version);
 
     if (appliedChecksum === undefined) {
-      db.transaction(() => {
-        db.exec(sql);
-        record.run(scope, migration.version, migration.name, checksum, Date.now());
-      })();
+      try {
+        db.transaction(() => {
+          db.exec(sql);
+          record.run(scope, migration.version, migration.name, checksum, Date.now());
+        })();
+      } catch (error) {
+        const reason = error instanceof Error ? error.message : String(error);
+
+        throw new MigrationError(`Migration ${migration.name} of "${scope}" failed: ${reason}`, {
+          cause: error,
+        });
+      }
 
       appliedNow.push(migration.name);
     } else if (appliedChecksum !== checksum) {

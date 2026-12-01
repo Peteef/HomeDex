@@ -122,12 +122,28 @@ describe('migrator', () => {
     expect(runMigrations(db, 'demo', dir)).toEqual(['002_broken.sql']);
   });
 
+  it('should name the file and the scope when a migration fails', () => {
+    // Given
+    write('001_broken.sql', 'CREAT TABLE broken (id INTEGER);');
+
+    // When / Then
+    expect(() => runMigrations(db, 'demo', dir)).toThrow(MigrationError);
+
+    expect(() => runMigrations(db, 'demo', dir)).toThrow(
+      'Migration 001_broken.sql of "demo" failed: near "CREAT": syntax error',
+    );
+  });
+
   it('should reject a file whose name is not NNN_name.sql', () => {
     // Given
     write('create-users.sql', 'SELECT 1;');
 
     // When / Then
-    expect(() => runMigrations(db, 'demo', dir)).toThrow(/Invalid migration file name/);
+    expect(() => runMigrations(db, 'demo', dir)).toThrow(MigrationError);
+
+    expect(() => runMigrations(db, 'demo', dir)).toThrow(
+      'Invalid migration file name in "demo": create-users.sql (expected NNN_name.sql)',
+    );
   });
 
   it('should reject two files with the same number', () => {
@@ -136,7 +152,11 @@ describe('migrator', () => {
     write('001_other.sql', 'SELECT 1;');
 
     // When / Then
-    expect(() => runMigrations(db, 'demo', dir)).toThrow(/Duplicate migration number 1/);
+    expect(() => runMigrations(db, 'demo', dir)).toThrow(MigrationError);
+
+    expect(() => runMigrations(db, 'demo', dir)).toThrow(
+      'Duplicate migration number 1 in "demo": 001_other.sql',
+    );
   });
 
   it('should create the platform tables when the real migrations run', () => {

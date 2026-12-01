@@ -1,5 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
+import net from 'node:net';
+import type { AddressInfo } from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -66,5 +68,30 @@ describe('main', () => {
     expect(result.stderr).toContain('001_users.sql');
     expect(result.stderr).toContain('was changed after it was applied');
     expect(result.stderr).not.toContain('    at ');
+  });
+
+  it('should print one line and exit with 1 when the port is in use', async () => {
+    // Given
+    const blocker = net.createServer();
+
+    await new Promise<void>((resolve) => {
+      blocker.listen(0, '127.0.0.1', resolve);
+    });
+
+    const { port } = blocker.address() as AddressInfo;
+
+    try {
+      // When
+      const result = run({ PORT: String(port), HOST: '127.0.0.1' });
+
+      // Then
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain('cannot listen');
+      expect(result.stderr).not.toContain('    at ');
+      expect(result.stdout).not.toContain('listening on');
+      expect(result.stderr).not.toContain('listening on');
+    } finally {
+      blocker.close();
+    }
   });
 });
