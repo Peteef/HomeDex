@@ -22,7 +22,7 @@ export const manifestSchema = z
   })
   .refine((manifest) => manifest.route === `${MODULE_ROUTE_PREFIX}${manifest.id}`, {
     path: ['route'],
-    message: `must be ${MODULE_ROUTE_PREFIX}<id>`,
+    error: `must be ${MODULE_ROUTE_PREFIX}<id>`,
   });
 
 export type ModuleManifest = z.infer<typeof manifestSchema>;
