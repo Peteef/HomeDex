@@ -105,6 +105,7 @@ export const ListPage = () => {
 - Call the module's endpoints with the platform's HTTP client from `#platform/frontend`: `getJson`, `postForJson`, `post` (for a write that answers without a body), `put` and `del`. Paths start after `/api`, so the module's own are `/m/<id>/...` (`getJson('/m/shopping-list/items')`). Writes always send `Content-Type: application/json`, as the backend requires. A request the server refuses throws an `ApiError`; its `status` tells, for example, a 409 apart.
 - For data other users change, load it with `useLiveQuery({ queryKey, queryFn })` from `#platform/frontend`: it refetches every 15 s while the page is visible and when the window gets focus. Pass `refreshIntervalMs` when the data needs another interval, `skipToken` as `queryFn` while there is nothing to load (it then ignores focus), and `keepPrevious: true` to show the previous answer while another key loads.
 - Any request that answers 401 ends the session, and the user lands on the login page. A module needs no handling for it.
+- The platform clears the tab's whole `sessionStorage` at sign-in and sign-out, so data a module keeps there never reaches the next user of a shared device. `localStorage` belongs to the device and stays.
 - If a module's page crashes or its code cannot be loaded, the platform shows a message with a reload button instead; the rest of HomeDex keeps working.
 
 ## Text

@@ -181,7 +181,7 @@ npm run dev-data -- wipe --all
 
 ### Dev parameters
 
-During `npm run dev`, URL parameters starting with `dev-` override parts of the app, so you can check them without waiting for the real state. A value stays for the browser tab until you set the parameter empty (`?dev-hour=`), reset all of them with `?dev-reset`, or close the tab. The browser console says which ones are on. Production builds ignore them.
+During `npm run dev`, URL parameters starting with `dev-` override parts of the app, so you can check them without waiting for the real state. A value stays for the browser tab until you set the parameter empty (`?dev-hour=`), reset all of them with `?dev-reset`, sign in or out, or close the tab. The browser console says which ones are on. Production builds ignore them.
 
 | Parameter        | What it does                                                                             |
 | ---------------- | ---------------------------------------------------------------------------------------- |

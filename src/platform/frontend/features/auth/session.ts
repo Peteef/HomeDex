@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { QueryClient } from '@tanstack/react-query';
 import { fetchCurrentUser, login, logout } from './internal/authApi.ts';
 import { rememberAccount } from './rememberedAccount.ts';
+import { forgetTabData } from './tabData.ts';
 import type { CurrentUser } from './types.ts';
 
 const SESSION_QUERY_KEY = ['session'] as const;
@@ -15,10 +16,11 @@ export const endSession = (queryClient: QueryClient): void => {
   queryClient.setQueryData(SESSION_QUERY_KEY, null);
 };
 
-// Data cached for one user must never be shown to the next, so logging in or out drops every
-// other query.
+// Data of one user must never reach the next, so logging in or out drops every other query and
+// the tab's storage.
 const switchSession = (queryClient: QueryClient, user: CurrentUser | null): void => {
   queryClient.removeQueries({ predicate: (query) => !isSessionQuery(query.queryKey) });
+  forgetTabData();
   queryClient.setQueryData(SESSION_QUERY_KEY, user);
 };
 
