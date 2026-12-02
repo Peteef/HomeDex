@@ -51,6 +51,7 @@ updates:
     schedule:
       interval: weekly
       day: monday
+    labels: ['release:patch', 'dependencies']
     commit-message:
       prefix: '[Dependabot]'
     ignore:
