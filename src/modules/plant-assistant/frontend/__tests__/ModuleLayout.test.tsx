@@ -1,7 +1,7 @@
 import { fakeApi, ok, withProviders } from '#platform/frontend/testing';
 import { render, screen } from '@testing-library/react';
 import { Route, Routes } from 'react-router';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ModuleLayout } from '../ModuleLayout.tsx';
 import { stubScreenWidth } from './screenWidth.ts';
 
@@ -34,6 +34,10 @@ const openLayout = () => {
 };
 
 describe('ModuleLayout', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it('should show the page under the title and the tab bar on a phone', () => {
     // Given
     stubScreenWidth(PHONE_WIDTH_REM);
@@ -84,5 +88,32 @@ describe('ModuleLayout', () => {
     expect(
       await screen.findByRole('link', { name: 'Today, 2 plants to water' }),
     ).toBeInTheDocument();
+  });
+
+  it('should remove the expired drafts when the module opens', () => {
+    // Given
+    vi.useFakeTimers({ now: Date.UTC(2026, 10, 20, 12, 5, 0), toFake: ['Date'] });
+    stubScreenWidth(PHONE_WIDTH_REM);
+
+    sessionStorage.setItem(
+      'plant-assistant.add-plant-draft',
+      JSON.stringify({
+        savedAt: Date.UTC(2026, 10, 20, 12, 0, 0),
+        basis: '2026-11-20',
+        values: {},
+      }),
+    );
+
+    sessionStorage.setItem(
+      'plant-assistant.edit-plant-draft.1',
+      JSON.stringify({ savedAt: Date.UTC(2026, 10, 20, 12, 4, 0), basis: '{}', values: {} }),
+    );
+
+    // When
+    openLayout();
+
+    // Then
+    expect(sessionStorage.getItem('plant-assistant.add-plant-draft')).toBeNull();
+    expect(sessionStorage.getItem('plant-assistant.edit-plant-draft.1')).not.toBeNull();
   });
 });

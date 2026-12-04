@@ -600,6 +600,34 @@ describe('AllPlantsPage', () => {
       expect(document.documentElement.style.overflow).toBe('');
     });
 
+    it('should forget the edit draft of a plant when it is deleted', async () => {
+      // Given
+      openPage([FERN], {
+        [FERN_PATH]: ok({ today: TODAY, plant: FERN_DETAILS }),
+        [DELETE]: { status: 204 },
+      });
+
+      const details = await openDetails();
+      fireEvent.click(within(details).getByRole('button', { name: 'Edit' }));
+      const form = screen.getByRole('dialog', { name: "Edit Bulbasaur's fern" });
+      fireEvent.change(fieldIn(form, 'Name'), { target: { value: 'Ivysaur fern' } });
+      fireEvent.click(within(form).getByRole('button', { name: 'Close' }));
+      expect(sessionStorage.getItem('plant-assistant.edit-plant-draft.1')).not.toBeNull();
+      const reopened = screen.getByRole('dialog', { name: "Bulbasaur's fern" });
+      fireEvent.click(within(reopened).getByRole('button', { name: 'Delete' }));
+      const question = screen.getByRole('dialog', { name: "Delete Bulbasaur's fern?" });
+
+      // When
+      fireEvent.click(within(question).getByRole('button', { name: 'Delete' }));
+
+      // Then
+      await waitFor(() => {
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      });
+
+      expect(sessionStorage.getItem('plant-assistant.edit-plant-draft.1')).toBeNull();
+    });
+
     it('should go back to the details when the question is closed', async () => {
       // Given
       const api = openPage([FERN], { [FERN_PATH]: ok({ today: TODAY, plant: FERN_DETAILS }) });

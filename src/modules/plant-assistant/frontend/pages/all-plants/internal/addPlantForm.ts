@@ -8,12 +8,23 @@ import type {
   FieldError,
   FormErrors,
 } from '../types.ts';
-import { emptyFormValues, errorsOf, toFields, validateFormFields } from './plantForm.ts';
+import {
+  emptyFormValues,
+  errorsOf,
+  isPlantFormValues,
+  toFields,
+  validateFormFields,
+} from './plantForm.ts';
 
 export const newPlantValues = (today: string): AddPlantValues => ({
   ...emptyFormValues(),
   lastWateredOn: today,
 });
+
+export const isAddPlantValues = (values: unknown): values is AddPlantValues =>
+  isPlantFormValues(values) &&
+  'lastWateredOn' in values &&
+  typeof values.lastWateredOn === 'string';
 
 // Dates are ISO strings, so comparing them as text compares the days.
 const validateLastWatered = (date: string, today: string): FieldError | undefined => {

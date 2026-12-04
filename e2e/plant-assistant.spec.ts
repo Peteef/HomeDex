@@ -558,6 +558,50 @@ test.describe('plant assistant', () => {
     });
   });
 
+  test('should open a new plant with its own values after a plant with an unsaved edit is deleted', async ({
+    page,
+  }, testInfo) => {
+    test.skip(
+      !REAL_API_PROJECTS.includes(testInfo.project.name),
+      'Runs against the real API once per device kind',
+    );
+
+    // Given
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const deletedName = `Weepinbell ${testInfo.project.name} ${String(Date.now())}`;
+    const newName = `Victreebel ${testInfo.project.name} ${String(Date.now())}`;
+
+    const openRow = (name: string) =>
+      plantRows(page).filter({ hasText: name }).getByRole('button', { name }).click();
+
+    await createPlant(page, deletedName, twoDaysAgo(), 7);
+    await page.goto(PLANT_ASSISTANT_PATH);
+    await openRow(deletedName);
+    const deletedDetails = details(page, deletedName);
+    await deletedDetails.getByRole('button', { name: 'Edit' }).click();
+    const deletedForm = page.getByRole('dialog', { name: `Edit ${deletedName}` });
+    await deletedForm.getByLabel('Winter').fill('21');
+    await deletedForm.getByRole('button', { name: 'Close' }).click();
+    await deletedDetails.getByRole('button', { name: 'Delete' }).click();
+    const question = page.getByRole('dialog', { name: `Delete ${deletedName}?` });
+    await question.getByRole('button', { name: 'Delete' }).click();
+    await expect(question).toBeHidden();
+    const id = await createPlant(page, newName, twoDaysAgo(), 30);
+    await page.reload();
+
+    // When
+    await openRow(newName);
+    await details(page, newName).getByRole('button', { name: 'Edit' }).click();
+
+    // Then
+    const form = page.getByRole('dialog', { name: `Edit ${newName}` });
+    await expect(form.getByLabel('Name')).toHaveValue(newName);
+    await expect(form.getByLabel('Winter')).toHaveValue('30');
+    await expect(form.getByText('Unsaved changes restored.')).toHaveCount(0);
+
+    await deletePlant(page, id);
+  });
+
   for (const [time, at] of [
     ['day', MORNING],
     ['night', LATE_EVENING],

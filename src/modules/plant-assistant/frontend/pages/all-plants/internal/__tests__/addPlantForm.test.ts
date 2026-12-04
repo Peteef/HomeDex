@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { AddPlantValues } from '../../types.ts';
 import {
+  isAddPlantValues,
   lastWateredLimits,
   newPlantValues,
   toNewPlant,
@@ -96,6 +97,27 @@ describe('addPlantForm', () => {
 
       expect(toNewPlant(VALID)).not.toHaveProperty('photo');
       expect(toNewPlant({ ...VALID, photo: { kind: 'remove' } })).not.toHaveProperty('photo');
+    });
+  });
+
+  describe('isAddPlantValues', () => {
+    it.each([
+      ['a kept photo', { kind: 'keep' }],
+      ['a removed photo', { kind: 'remove' }],
+      ['a chosen photo', { kind: 'replace', jpeg: '/9j/AAAA' }],
+    ])('should accept the values when they have %s', (_case, photo) => {
+      // When / Then
+      expect(isAddPlantValues({ ...VALID, photo })).toBe(true);
+    });
+
+    it.each([
+      ['a missing last watering', { ...VALID, lastWateredOn: undefined }],
+      ['a number for the last watering', { ...VALID, lastWateredOn: 20 }],
+      ['a missing name', { ...VALID, name: undefined }],
+      ['an unknown photo kind', { ...VALID, photo: { kind: 'crop' } }],
+    ])('should reject the values when they have %s', (_case, values) => {
+      // When / Then
+      expect(isAddPlantValues(values)).toBe(false);
     });
   });
 });

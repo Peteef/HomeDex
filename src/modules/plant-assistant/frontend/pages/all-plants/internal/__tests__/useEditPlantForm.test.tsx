@@ -199,6 +199,43 @@ describe('useEditPlantForm', () => {
       });
     });
 
+    it('should open the saved values when the draft was saved for a plant that has since changed', () => {
+      // Given
+      const form = renderForm();
+      renameFern(form);
+      closeForm(form);
+
+      // When
+      act(() => {
+        form.result.current.open({ ...FERN, name: "Cacnea's cactus", winterIntervalDays: 30 });
+      });
+
+      // Then
+      expect(form.result.current.form).toMatchObject({
+        values: { name: "Cacnea's cactus", winterIntervalDays: '30' },
+        draftRestored: false,
+      });
+
+      expect(sessionStorage.getItem(EDIT_DRAFT)).toBeNull();
+    });
+
+    it('should forget the draft of a plant when asked', () => {
+      // Given
+      const form = renderForm();
+      renameFern(form);
+      closeForm(form);
+
+      // When
+      act(() => {
+        form.result.current.forgetDraft(1);
+      });
+
+      // Then
+      expect(sessionStorage.getItem(EDIT_DRAFT)).toBeNull();
+      openFern(form);
+      expect(form.result.current.form?.draftRestored).toBe(false);
+    });
+
     it('should keep a draft for each plant', () => {
       // Given
       const form = renderForm();
