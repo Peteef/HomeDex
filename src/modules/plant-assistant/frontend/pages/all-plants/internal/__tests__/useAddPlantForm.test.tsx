@@ -184,6 +184,24 @@ describe('useAddPlantForm', () => {
       expect(form.result.current.form?.draftRestored).toBe(true);
     });
 
+    it('should open a new form when the draft is from another day', () => {
+      // Given
+      const form = renderForm();
+      openAndFillIn(form);
+      closeForm(form);
+
+      // When
+      act(() => {
+        form.result.current.open('2026-11-21');
+      });
+
+      // Then
+      expect(form.result.current.form).toMatchObject({
+        values: { name: '', lastWateredOn: '2026-11-21' },
+        draftRestored: false,
+      });
+    });
+
     it('should keep no draft when nothing was changed', () => {
       // Given
       const form = renderForm();

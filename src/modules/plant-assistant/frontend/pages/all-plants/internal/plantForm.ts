@@ -21,6 +21,14 @@ const WHOLE_NUMBER = /^\d+$/;
 const KEEP_PHOTO: PhotoChoice = { kind: 'keep' };
 const JPEG_DATA_URL = 'data:image/jpeg;base64,';
 
+const TEXT_FIELDS: readonly PlantFormField[] = [
+  'name',
+  'description',
+  'tagDraft',
+  'summerIntervalDays',
+  'winterIntervalDays',
+];
+
 export interface TagAdded<Values extends PlantFormValues> {
   values: Values;
   tagNote: TagNote | null;
@@ -43,6 +51,29 @@ export const formValuesOf = (plant: PlantFields): PlantFormValues => ({
   tagDraft: '',
   summerIntervalDays: String(plant.summerIntervalDays),
   winterIntervalDays: String(plant.winterIntervalDays),
+  photo: KEEP_PHOTO,
+});
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null;
+
+const isTextList = (value: unknown): value is string[] =>
+  Array.isArray(value) && value.every((item) => typeof item === 'string');
+
+const isPhotoChoice = (photo: unknown): photo is PhotoChoice =>
+  isRecord(photo) &&
+  (photo.kind === 'keep' ||
+    photo.kind === 'remove' ||
+    (photo.kind === 'replace' && typeof photo.jpeg === 'string'));
+
+export const isPlantFormValues = (values: unknown): values is PlantFormValues =>
+  isRecord(values) &&
+  TEXT_FIELDS.every((field) => typeof values[field] === 'string') &&
+  isTextList(values.tags) &&
+  isPhotoChoice(values.photo);
+
+export const withoutPhoto = <Values extends PlantFormValues>(values: Values): Values => ({
+  ...values,
   photo: KEEP_PHOTO,
 });
 
