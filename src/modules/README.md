@@ -2,7 +2,7 @@
 
 A module is a page inside HomeDex with its own screens, API endpoints and data, for example a shopping list. Each module is one folder in `src/modules/<id>/`. The platform finds modules on its own, so adding a module never changes `src/platform/`, and removing one is one action: delete its folder, or set `enabled: false` in its manifest.
 
-Read the repository's `CLAUDE.md` first. Everything in it applies to modules too.
+Read the repository's [CLAUDE.md](../../CLAUDE.md) first. Everything in it applies to modules too.
 
 ## Layout
 
@@ -249,7 +249,7 @@ onAdd({ text: itemText, ...includeIf(amount.trim() !== '', { amount }) }, clear)
 <TextInput label={text.name} {...definedProps({ error: lookup(text.errors, error) })} />;
 ```
 
-Keep a ternary when the value needs the condition to narrow its type, is built by calling a function on an optional value, or is `null`.
+When a ternary is still right, see Code style in [CLAUDE.md](../../CLAUDE.md).
 
 ## Rules
 
@@ -273,6 +273,6 @@ The platform has a test kit for each side, importable only from a module's `__te
 1. `src/modules/<id>/manifest.ts` and `frontend/index.tsx`, plus `backend/` if the module has endpoints or data.
 2. Tables prefixed with `<id_snake>_`, created by the module's own migrations.
 3. Text in `frontend/locales/en.ts` and a file for every other supported language (`pl.ts`), starting with `manifest.name`, with `frontend/locales/index.ts` for the module's `useText`.
-4. Unit tests next to the code, and an e2e test for the page at both phone widths (375 and 402 pt).
-5. `npm run fix`, then `npm run verify` and `npm run test:e2e`.
+4. Unit tests next to the code, and an e2e test for the page (it runs on desktop and at both phone widths).
+5. Everything under "Done means" in [CLAUDE.md](../../CLAUDE.md).
 6. No change in `src/platform/`. If one is needed, it comes first, in its own PR.
