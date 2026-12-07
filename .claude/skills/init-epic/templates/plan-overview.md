@@ -49,7 +49,7 @@ _Written <YYYY-MM-DD> by <model> (planner) from the agreed PRD, `../<PRD file na
 
 ### Frontend layout
 
-<The module's folders and their parts; phone and desktop arrangement; refresh; dialogs; colours.>
+<The module's folders and their parts; phone and desktop arrangement; refresh; dialogs; colors.>
 
 ## Tasks
 

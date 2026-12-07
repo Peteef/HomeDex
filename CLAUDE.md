@@ -22,14 +22,14 @@ A private, Pokémon-themed mission control for a household: a greeting, quick-fi
 Before opening a pull request:
 
 - `npm run fix`, then `npm run verify` and `npm run test:e2e` pass.
-- New behaviour has tests, and no check was disabled or weakened.
+- New behavior has tests, and no check was disabled or weakened.
 - UI changes are checked on desktop (Chrome and Safari) and at 375 and 402 pt wide, in the day and the night theme.
 - The diff has no secrets, personal data or local paths.
 - Names follow the rules below, and the docs are current (see Working practices).
 
 ## Read more
 
-- `src/modules/README.md`: the module guide. Read it before any module work.
+- `src/modules/README.md`: the module guide. Read it before any module work; everything in this file applies to modules too.
 - `docs/releases.md`: release labels, versions and the release notes format.
 - `README.md`: running, configuring and developing HomeDex, for humans; it lists the dev parameters and the accounts CLI.
 - `/init-epic <draft PRD>` (`.claude/skills/init-epic/`): turns a draft into an agreed PRD, an epic branch with its draft PR, and a plan of one task per PR. Planning docs live outside the repository; the owner provides them.
@@ -84,7 +84,7 @@ assets/                scene art, loaded at runtime from ASSETS_DIR
 
 ## Code style
 
-- Code documents itself. Comment only what the code cannot say (a hidden constraint, a workaround, surprising behaviour, a non-obvious decision), and remove redundant comments on sight. Comments never cite PRDs, requirement ids or task numbers; those belong in the PR. Test section markers are the exception.
+- Code documents itself. Comment only what the code cannot say (a hidden constraint, a workaround, surprising behavior, a non-obvious decision), and remove redundant comments on sight. Comments never cite PRDs, requirement ids or task numbers; those belong in the PR. Test section markers are the exception.
 - Name your own paths, defaults, file names, ports and messages as constants. Library-defined names, route paths in `routes/` and expected values in tests stay literal. HTTP status codes come from `shared/http/status.ts`, imported by name (`BAD_REQUEST`).
 - Leave an optional key out; never set it to `undefined`. Use `includeIf`, `valueIf`, `definedProps` and `lookup` from `#platform/shared` (examples in the module guide) instead of ternaries. Keep a ternary only when the value needs the condition to narrow its type, is built by calling a function on an optional value, or is `null`.
 - Types stay in the file that owns them. Model types shared within a folder go to its `types.ts`, error classes to `errors.ts`; prop types stay with their component. No global `types.ts`.
@@ -97,14 +97,14 @@ assets/                scene art, loaded at runtime from ASSETS_DIR
 
 - Unit tests live in a `__tests__/` folder next to the code, named `*.test.ts(x)`.
 - Every file with logic has its own tests, `internal/` included (repositories, API wrappers, hooks, page components). Coverage from a higher layer does not count. Pure types, barrels and locale files need none.
-- Checking changed behaviour by hand means a test is missing: write it. Check by hand only what tests cannot reach, such as a real device.
+- Checking changed behavior by hand means a test is missing: write it. Check by hand only what tests cannot reach, such as a real device.
 - Tests never shape production code: export nothing only for a test, test through what a file already exports, and write expected values literally.
 - `describe` names the unit (nested per function when a file tests several); `it('should X when Y')`. Mark sections with `// Given`, `// When`, `// Then`, joined (`// When / Then`) or skipped when empty.
 
 ## UI and text
 
 - Functional elements sit in a translucent panel over a layered background scene. Text contrast is at least 4.5:1 on any background, and touch targets are at least 44 pt.
-- Colours, radii and fonts come from the `@theme` tokens in `index.css` (system fonts only), never raw values such as `bg-white`, so every component follows every theme.
+- Colors, radii and fonts come from the `@theme` tokens in `index.css` (system fonts only), never raw values such as `bg-white`, so every component follows every theme.
 - The `@theme` tokens are the day theme. Another theme is a `:root[data-theme='<name>']` block in `index.css` that overrides some of them, its name in `Theme` (`lib/theme`) and its art in `sceneLayers.ts`. The time-of-day schedule picks the theme, and the contrast test checks each block.
 - Scene art loads only from `ASSETS_DIR`; PWA icons live in `public/`. Animation is optional and respects reduced motion.
 - Pokémon wording: Dex numbers ("No. 001") and "Dex" for the tiles; pinned tiles come first, with no name of their own.

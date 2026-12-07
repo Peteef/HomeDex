@@ -22,7 +22,7 @@ Format and checklist: docs/releases.md. Skeleton:
 ## Done means (CLAUDE.md)
 
 - [ ] `npm run fix`, then `npm run verify` and `npm run test:e2e` pass
-- [ ] New behaviour has tests; no check was disabled or weakened
+- [ ] New behavior has tests; no check was disabled or weakened
 - [ ] UI changes were checked on desktop (Chrome and Safari) and at 375 and 402 pt wide, in the day and the night theme
 - [ ] The diff has no secrets, personal data or local paths
 - [ ] Names follow the rules (`[Model name] Imperative summary`), and the docs are current

@@ -13,7 +13,7 @@ HomeDex is a personal project, built for my own household and run on the home ne
 ## Features
 
 - **The Dex:** a greeting, quick-find and one grid of numbered tiles, with your pinned tiles first.
-- **Day and night:** the scene and colours follow the time of day, and the greeting follows the part of the day.
+- **Day and night:** the scene and colors follow the time of day, and the greeting follows the part of the day.
 - **Link tiles:** add, edit and delete them from the Dex. Each one is shared with everyone or visible only to you.
 - **Modules:** small built-in apps that live behind a tile. A module's tile can show a count of what needs attention, such as the plants to water today. There are two so far:
   - **Shopping list:** one list shared by the household.
@@ -29,8 +29,7 @@ HomeDex runs as one Docker container that serves both the app and its API. Its d
 
 ### Requirements
 
-- [Docker](https://docs.docker.com/get-docker/) with Docker Compose.
-- A computer on the home network that stays on, amd64 or arm64 (such as a Raspberry Pi).
+Any computer or server with [Docker](https://docs.docker.com/get-docker/) and Docker Compose.
 
 ### Install
 
@@ -44,7 +43,7 @@ chmod 600 .env
 mkdir data
 ```
 
-Open `.env`, remove the `#` in front of `TZ` and set it to your time zone, such as `Europe/Warsaw`. The other settings can stay as they are (see [Configuration](#configuration)).
+Open `.env` and set `TZ` to your time zone; the example has `Europe/Warsaw`. The other settings can stay as they are (see [Configuration](#configuration)).
 
 On Linux, the container runs as user 1000, so give it the data folder: `sudo chown 1000:1000 data`. Docker Desktop does not need this.
 
@@ -189,9 +188,9 @@ npm run dev-data -- wipe --all
 
 During `npm run dev`, URL parameters starting with `dev-` override parts of the app, so you can check them without waiting for the real state. A value stays for the browser tab until you set the parameter empty (`?dev-hour=`), reset all of them with `?dev-reset`, sign in or out, or close the tab. The browser console says which ones are on. Production builds ignore them.
 
-| Parameter        | What it does                                                                             |
-| ---------------- | ---------------------------------------------------------------------------------------- |
-| `?dev-hour=0…23` | Acts as if it were that full hour: the theme (scene and colours) and the greeting follow |
+| Parameter        | What it does                                                                            |
+| ---------------- | --------------------------------------------------------------------------------------- |
+| `?dev-hour=0…23` | Acts as if it were that full hour: the theme (scene and colors) and the greeting follow |
 
 For example, open http://localhost:5173/?dev-hour=22 to see the night theme.
 
@@ -224,15 +223,11 @@ A module is a folder in `src/modules/` with its own pages, API and data. The pla
 
 ### Workflow
 
-Every change is a pull request from a branch; a Git hook formats and lints the staged files on every commit, and `npm run fix` then `npm run verify` must pass before a pull request. Each merge to `master` is released as a new version and image: [docs/releases.md](docs/releases.md) explains how. Working rules for AI agents are in [CLAUDE.md](CLAUDE.md).
+Every change is a pull request from a branch; a Git hook formats and lints the staged files on every commit, and `npm run fix` then `npm run verify` must pass before a pull request. Each merge to `master` is released as a new version and image: [docs/releases.md](docs/releases.md) explains how.
 
 ## Contributing
 
 HomeDex is a personal project that I develop on my own. Thank you for your interest, but contributions are not needed at the moment. If you spot something odd, feel free to open an issue.
-
-## License
-
-HomeDex has no open-source license yet: the code is public to read, and all rights are reserved.
 
 ## Disclaimer
 

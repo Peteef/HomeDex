@@ -52,7 +52,7 @@ The release is titled `v<version>`; its `###` heading works as the headline. Tit
 
 ## Writing the release notes
 
-A pull request labelled `release:minor` or `release:major`, whatever its branch, fills the `## Release notes` section of its description. The `release-notes` check fails until the section is filled and starts with a `###` heading. Patch pull requests leave it empty.
+A pull request labeled `release:minor` or `release:major`, whatever its branch, fills the `## Release notes` section of its description. The `release-notes` check fails until the section is filled and starts with a `###` heading. Patch pull requests leave it empty.
 
 The notes are the public face of the release: someone who has never seen HomeDex should understand what it can do now. Keep them separate from the technical "What changed and why" above them.
 

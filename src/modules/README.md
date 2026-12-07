@@ -2,8 +2,6 @@
 
 A module is a page inside HomeDex with its own screens, API endpoints and data, for example a shopping list. Each module is one folder in `src/modules/<id>/`. The platform finds modules on its own, so adding a module never changes `src/platform/`, and removing one is one action: delete its folder, or set `enabled: false` in its manifest.
 
-Read the repository's [CLAUDE.md](../../CLAUDE.md) first. Everything in it applies to modules too.
-
 ## Layout
 
 A module is laid out like the platform, scaled down. Create a folder only when you need it.
@@ -101,7 +99,7 @@ export const ListPage = () => {
 - Wrap the module's screen in `ModulePage` (the back arrow, the title, `wide` for two columns). Show `LoadingStatus` while data loads and `LoadFailed` with the module's own message when it fails.
 - `useCurrentUser()` always has a user on a module's page.
 - Text the user sees comes from the module's locale files (see Text below), never from literals in the code.
-- Build the screen from the platform's components (`Panel`, `Button`, `TextInput`, ...) so it follows the theme. `Dialog` shows content over the page: a bottom sheet on phones and a centred dialog from the `sm` breakpoint; focus stays inside. Colours, radii and fonts come from the theme tokens, never raw values such as `bg-white` or `text-black`: themes such as the dark night one override the same tokens, so only token colours follow them. For statuses there are `dex-red`, `dex-amber` and `dex-green`: `*-text` for text on panels, and `*-soft` as a pill's background with the matching `*-text` on it.
+- Build the screen from the platform's components (`Panel`, `Button`, `TextInput`, ...) so it follows the theme. `Dialog` shows content over the page: a bottom sheet on phones and a centered dialog from the `sm` breakpoint; focus stays inside. Colors, radii and fonts come from the theme tokens, never raw values such as `bg-white` or `text-black`: themes such as the dark night one override the same tokens, so only token colors follow them. For statuses there are `dex-red`, `dex-amber` and `dex-green`: `*-text` for text on panels, and `*-soft` as a pill's background with the matching `*-text` on it.
 - Call the module's endpoints with the platform's HTTP client from `#platform/frontend`: `getJson`, `postForJson`, `post` (for a write that answers without a body), `put` and `del`. Paths start after `/api`, so the module's own are `/m/<id>/...` (`getJson('/m/shopping-list/items')`). Writes always send `Content-Type: application/json`, as the backend requires. A request the server refuses throws an `ApiError`; its `status` tells, for example, a 409 apart.
 - For data other users change, load it with `useLiveQuery({ queryKey, queryFn })` from `#platform/frontend`: it refetches every 15 s while the page is visible and when the window gets focus. Pass `refreshIntervalMs` when the data needs another interval, `skipToken` as `queryFn` while there is nothing to load (it then ignores focus), and `keepPrevious: true` to show the previous answer while another key loads.
 - Any request that answers 401 ends the session, and the user lands on the login page. A module needs no handling for it.
@@ -249,7 +247,7 @@ onAdd({ text: itemText, ...includeIf(amount.trim() !== '', { amount }) }, clear)
 <TextInput label={text.name} {...definedProps({ error: lookup(text.errors, error) })} />;
 ```
 
-When a ternary is still right, see Code style in [CLAUDE.md](../../CLAUDE.md).
+Keep a ternary when the value needs the condition to narrow its type, is built by calling a function on an optional value, or is `null`.
 
 ## Rules
 
@@ -274,5 +272,5 @@ The platform has a test kit for each side, importable only from a module's `__te
 2. Tables prefixed with `<id_snake>_`, created by the module's own migrations.
 3. Text in `frontend/locales/en.ts` and a file for every other supported language (`pl.ts`), starting with `manifest.name`, with `frontend/locales/index.ts` for the module's `useText`.
 4. Unit tests next to the code, and an e2e test for the page (it runs on desktop and at both phone widths).
-5. Everything under "Done means" in [CLAUDE.md](../../CLAUDE.md).
+5. `npm run fix`, then `npm run verify` and `npm run test:e2e`.
 6. No change in `src/platform/`. If one is needed, it comes first, in its own PR.
