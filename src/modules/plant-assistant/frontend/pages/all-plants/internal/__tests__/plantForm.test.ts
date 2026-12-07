@@ -7,10 +7,12 @@ import {
   errorsOf,
   formValuesOf,
   hasErrors,
+  isPlantFormValues,
   removeTag,
   shownPhoto,
   toFields,
   validateFormFields,
+  withoutPhoto,
 } from '../plantForm.ts';
 
 const FERN: PlantDetails = {
@@ -252,6 +254,41 @@ describe('plantForm', () => {
     it('should send no description when it is blank', () => {
       // When / Then
       expect(toFields({ ...VALID, description: '  ' }).description).toBeNull();
+    });
+  });
+
+  describe('isPlantFormValues', () => {
+    it.each([
+      ['a kept photo', { kind: 'keep' }],
+      ['a removed photo', { kind: 'remove' }],
+      ['a chosen photo', { kind: 'replace', jpeg: '/9j/AAAA' }],
+    ])('should accept the values when they have %s', (_case, photo) => {
+      // When / Then
+      expect(isPlantFormValues({ ...VALID, tags: ['Shade'], photo })).toBe(true);
+    });
+
+    it.each([
+      ['no values', null],
+      ['text instead of values', 'Bulbasaur'],
+      ['a missing name', { ...VALID, name: undefined }],
+      ['a missing photo', { ...VALID, photo: undefined }],
+      ['a number for an interval', { ...VALID, summerIntervalDays: 7 }],
+      ['tags that are not text', { ...VALID, tags: [1] }],
+      ['tags that are not a list', { ...VALID, tags: 'Shade' }],
+      ['an unknown photo kind', { ...VALID, photo: { kind: 'crop' } }],
+      ['a chosen photo without its picture', { ...VALID, photo: { kind: 'replace' } }],
+    ])('should reject the values when they have %s', (_case, values) => {
+      // When / Then
+      expect(isPlantFormValues(values)).toBe(false);
+    });
+  });
+
+  describe('withoutPhoto', () => {
+    it('should keep the saved photo instead of the chosen one', () => {
+      // When / Then
+      expect(withoutPhoto({ ...VALID, photo: { kind: 'replace', jpeg: '/9j/AAAA' } })).toEqual(
+        VALID,
+      );
     });
   });
 });

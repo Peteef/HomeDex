@@ -4,6 +4,9 @@ import { errorsOf, formValuesOf, toFields, validateFormFields } from './plantFor
 
 export const editPlantValues = (plant: PlantDetails): PlantFormValues => formValuesOf(plant);
 
+export const editDraftBasis = (plant: PlantDetails): string =>
+  JSON.stringify(editPlantValues(plant));
+
 export const validatePlantEdit = (values: PlantFormValues): FormErrors<PlantFormField> =>
   errorsOf<PlantFormField>(validateFormFields(values));
 

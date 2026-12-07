@@ -77,7 +77,12 @@ export const AllPlantsPage = () => {
   };
 
   const deleteOpened = (plant: PlantSummary): void => {
-    remove.mutate(plant.id, { onSuccess: close });
+    const deleted = (): void => {
+      editor.forgetDraft(plant.id);
+      close();
+    };
+
+    remove.mutate(plant.id, { onSuccess: deleted });
   };
 
   const clearTag = (): void => {

@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { PlantDetails } from '../../../../features/plants/index.ts';
 import type { PlantFormValues } from '../../types.ts';
-import { editPlantValues, toPlantChanges, validatePlantEdit } from '../editPlantForm.ts';
+import {
+  editDraftBasis,
+  editPlantValues,
+  toPlantChanges,
+  validatePlantEdit,
+} from '../editPlantForm.ts';
 
 const FERN: PlantDetails = {
   id: 1,
@@ -41,6 +46,24 @@ describe('editPlantForm', () => {
         winterIntervalDays: '14',
         photo: { kind: 'keep' },
       });
+    });
+  });
+
+  describe('editDraftBasis', () => {
+    it('should give the same basis for the same plant', () => {
+      // When / Then
+      expect(editDraftBasis({ ...FERN })).toBe(editDraftBasis(FERN));
+    });
+
+    it.each([
+      ['name', { name: "Oddish's aloe" }],
+      ['description', { description: null }],
+      ['tags', { tags: [] }],
+      ['summer interval', { summerIntervalDays: 3 }],
+      ['winter interval', { winterIntervalDays: 21 }],
+    ])('should give another basis when a field of the plant differs: %s', (_field, change) => {
+      // When / Then
+      expect(editDraftBasis({ ...FERN, ...change })).not.toBe(editDraftBasis(FERN));
     });
   });
 

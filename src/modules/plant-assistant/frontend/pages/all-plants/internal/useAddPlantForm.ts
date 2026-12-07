@@ -1,29 +1,36 @@
 import { useEffect } from 'react';
 import { useCreatePlant } from '../../../features/plants/index.ts';
-import type { AddPlantValues, DateLimits } from '../types.ts';
-import { lastWateredLimits, newPlantValues, toNewPlant, validateNewPlant } from './addPlantForm.ts';
-import { formDraft } from './formDraft.ts';
-import { shownPhoto } from './plantForm.ts';
+import type { DateLimits } from '../types.ts';
+import { formDraft } from '../../../features/form-drafts/index.ts';
+import {
+  isAddPlantValues,
+  lastWateredLimits,
+  newPlantValues,
+  toNewPlant,
+  validateNewPlant,
+} from './addPlantForm.ts';
+import { shownPhoto, withoutPhoto } from './plantForm.ts';
 import { usePlantFormState } from './usePlantFormState.ts';
 
 const NO_LIMITS: DateLimits = {};
-const ADD_DRAFT_KEY = 'plant-assistant.add-plant-draft';
-const draft = formDraft<AddPlantValues>(ADD_DRAFT_KEY);
+const ADD_DRAFT_NAME = 'add-plant-draft';
+const draft = formDraft(ADD_DRAFT_NAME, { isValues: isAddPlantValues, withoutPhoto });
 
 export const useAddPlantForm = () => {
   const create = useCreatePlant();
   const state = usePlantFormState(validateNewPlant);
   const editedValues = state.form?.edited === true ? state.form.values : null;
+  const formToday = state.form?.context.today;
 
   useEffect(() => {
-    if (editedValues !== null) {
-      draft.save(editedValues);
+    if (editedValues !== null && formToday !== undefined) {
+      draft.save(editedValues, formToday);
     }
-  }, [editedValues]);
+  }, [editedValues, formToday]);
 
   const open = (today: string): void => {
     create.reset();
-    const restored = draft.read();
+    const restored = draft.read(today);
 
     if (restored === null) {
       state.open({ today }, newPlantValues(today));
