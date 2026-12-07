@@ -17,7 +17,9 @@ HomeDex is a personal project, built for my own household and run on the home ne
 - **Home screen:** a greeting, quick-find and one grid of tiles, with your pinned tiles first.
 - **Day and night:** the scene and colours follow the time of day, and the greeting follows the part of the day.
 - **Link tiles:** add, edit and delete them from the home screen. Each one is shared with everyone or visible only to you.
-- **Modules:** small built-in apps that live behind a tile. The first one is a shared shopping list.
+- **Modules:** small built-in apps that live behind a tile. A module's tile can show a count of what needs attention, such as the plants to water today. There are two so far:
+  - **Shopping list:** one list shared by the household.
+  - **Plant Assistant:** the household's plants, with photos, tags and a summer and a winter watering interval; the plants to water today, with undo and postpone; and a watering calendar.
 - **Quick-find:** type a few letters and press Enter to open the best match. Case and accents are ignored, so "lodz" finds "Łódź".
 - **Two languages:** English and Polish, chosen per device. Tile titles and descriptions can be written in each language.
 - **At home on every device:** built to feel native on a phone and on a desktop, and installable on the iPhone home screen.
@@ -212,7 +214,9 @@ src/
   platform/    the core: server, app shell, shared UI (frontend/, backend/ and shared/)
   modules/     one folder per module, each with its own UI, API and data
 e2e/           end-to-end tests
-tests/         tests of the repository itself (lint boundary rules, the module contract)
+tests/         tests of the repository itself (lint boundary rules, the module contract, the dev proxy, the Docker smoke test)
+scripts/       development and CI scripts (test user, mock data, versions, release notes check), left out of the Docker image
+docs/          project documentation, such as the release process
 assets/        background art, loaded at runtime from ASSETS_DIR
 ```
 
@@ -224,7 +228,7 @@ A module is a folder in `src/modules/` with its own pages, API and data. The pla
 
 ### Workflow and CI
 
-Every change is a pull request from a branch; nothing is pushed to `master` directly. Before opening one, `npm run fix` and then `npm run verify` must pass. CI runs `verify`, the end-to-end tests, a secret scan and a Docker build with a smoke test on every pull request. It also publishes a preview image, `ghcr.io/peteef/homedex:pr-<number>`, which is deleted when the pull request closes.
+Every change is a pull request from a branch; nothing is pushed to `master` directly. A Git hook formats and lints the staged files on every commit. Before opening a pull request, `npm run fix` and then `npm run verify` must pass. CI runs `verify`, the end-to-end tests, a secret scan and a Docker build with a smoke test on every pull request. It also publishes a preview image, `ghcr.io/peteef/homedex:pr-<number>`, which is deleted when the pull request closes.
 
 Every merge to `master` gets a version: CI tags it `v<version>`, publishes the image as `<version>` and moves `latest` to the newest. The version bump comes from the pull request's label, and a pull request has exactly one (adding another replaces it):
 
@@ -238,7 +242,7 @@ Minor and major versions are also published as a [GitHub Release](https://github
 
 Working rules for AI agents are in [CLAUDE.md](CLAUDE.md).
 
-Dependabot opens weekly pull requests for npm packages and GitHub Actions. Three things are bumped by hand, together: `@playwright/test` in `package.json` with the Playwright image in `.github/workflows/ci.yml` (same version, new digest), and the Node.js image digest in the `Dockerfile`.
+Dependabot opens weekly pull requests for npm packages, GitHub Actions and the Node.js image in the `Dockerfile`. Two things are bumped by hand. `@playwright/test` in `package.json` goes together with the Playwright image in `.github/workflows/ci.yml` (same version, new digest). A new Node.js major version goes into `.nvmrc`, the `Dockerfile`, `engines` and `@types/node` in `package.json`, and this file.
 
 ## Contributing
 

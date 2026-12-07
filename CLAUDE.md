@@ -23,7 +23,7 @@ A private, Pokémon-themed mission control for a household: a greeting, quick-fi
 The current stack, not a limit: when a task needs something it lacks, look for a library before building it yourself (see Principles).
 
 - TypeScript strict with `erasableSyntaxOnly`. Node.js LTS, pinned in `.nvmrc` and the Docker image. The backend runs `.ts` directly through Node's type stripping, with no build step: use `import type`, `.ts` extensions on relative imports, and no enums or namespaces. Server code uses the built-in `Temporal` for calendar dates; browser and shared code may not, since not every browser has it.
-- Frontend: React, Vite (build only), React Router, TanStack Query, Tailwind CSS 4, `lucide-react`, `i18next` with `react-i18next`. Backend: Express. `zod` validates config, requests and manifests. Storage: SQLite (`better-sqlite3`) behind a thin storage layer.
+- Frontend: React, Vite (dev server and build), React Router, TanStack Query, Tailwind CSS 4, `lucide-react`, `i18next` with `react-i18next`. Backend: Express. `zod` validates config, requests and manifests. Storage: SQLite (`better-sqlite3`) behind a thin storage layer.
 - One npm package; modules are folders. Tooling: npm, Prettier, ESLint, Vitest, Playwright, GitHub Actions.
 - `dependencies` holds only what the server imports at run time; libraries that only the browser bundle uses are `devDependencies`, so the image stays small.
 - Packaging: one Docker image (API plus built UI) for amd64 and arm64, `ghcr.io/peteef/homedex`. Every merge to `master` gets its own version: CI tags `v<version>`, publishes `<version>` and moves `latest` to the newest. Minor and major bumps also publish a GitHub Release with everything since the last one (`docs/releases.md`). Pull requests publish `pr-<number>`, deleted on close.
@@ -38,7 +38,9 @@ src/platform/          the core
   shared/              code both sides use (status codes, icon names, languages, tile types and rules, manifest schema, text folding, `includeIf`, `valueIf`, `definedProps`, `lookup`); imports neither side
 src/modules/<id>/      one module, laid out like the platform (guide: src/modules/README.md)
 e2e/                   Playwright tests
-tests/                 tests of the repository itself (lint boundaries, module contract)
+tests/                 tests of the repository itself (lint boundaries, module contract, dev proxy, Docker smoke test)
+scripts/               development and CI scripts (dev user, dev data, versions, release notes check)
+docs/                  project docs (releases.md)
 assets/                art, loaded at runtime from ASSETS_DIR
 ```
 
@@ -53,7 +55,7 @@ assets/                art, loaded at runtime from ASSETS_DIR
 
 - `domain/<name>/`: the logic of one area behind an `index.ts` (service factory, its interface, models); repositories and helpers in `internal/`. `domain/services.ts` wires the domains for the server and the CLI. Domains reach infrastructure only through `infrastructure/storage/index.ts`. A new domain goes into `DOMAINS` in `eslint.config.js`.
 - `routes/`: one file per resource, thin (validate, call a service, shape the response), so the framework can be swapped.
-- `infrastructure/`: Express plumbing, storage and migrations, the module loader, config, logger, CLI, `app.ts`, `main.ts`.
+- `infrastructure/`: Express plumbing, storage and migrations, the module loader, config, logger, CLI, the clock (the household's today), `app.ts`, `main.ts`.
 - Factories are named after what they build (`accountsService()`), define small single-purpose functions and end with `return { create, list }` of function references.
 - Expected failures are `Error` subclasses (`AccountError`), caught at the edge (route, CLI, `main.ts`). Optional input is `field?: T`; a stored value that can be empty is `T | null`.
 - All SQL lives in repositories. Migrations are committed and final once merged: never edit one, add a new one. The server refuses to start when an applied migration's file has changed.
@@ -69,7 +71,7 @@ assets/                art, loaded at runtime from ASSETS_DIR
 
 ## Code style
 
-- Code documents itself. Comment only what the code cannot say (a hidden constraint, a workaround, surprising behaviour, a non-obvious decision), and remove redundant comments on sight. Test section markers are the exception.
+- Code documents itself. Comment only what the code cannot say (a hidden constraint, a workaround, surprising behaviour, a non-obvious decision), and remove redundant comments on sight. Comments never cite PRDs, requirement ids or task numbers; those belong in the PR. Test section markers are the exception.
 - Name your own paths, defaults, file names, ports and messages as constants. Library-defined names, route paths in `routes/` and expected values in tests stay literal. HTTP status codes come from `src/platform/shared/http/status.ts`, imported by name (`BAD_REQUEST`).
 - An optional key is left out, not set to `undefined` (`exactOptionalPropertyTypes`): spread `...includeIf(cond, { key: value })` rather than `...(cond ? { key: value } : {})`.
 - An optional value is `valueIf(cond, value)` (`shared/objects/valueIf.ts`), not `cond ? value : undefined`. Keep the ternary only when the value needs the condition to narrow its type.
@@ -77,12 +79,15 @@ assets/                art, loaded at runtime from ASSETS_DIR
 - Look up by a key that may be `undefined` with `lookup(record, key)` (`shared/objects/lookup.ts`), so the result is `undefined` too: `...definedProps({ error: lookup(messages.errors, error) })`.
 - Types stay in the file that owns them. Model types shared within a folder go to its `types.ts`, error classes to `errors.ts`; prop types stay with their component. No global `types.ts`.
 - Only a function with a one-statement body may be inlined (a JSX handler, a callback argument); anything longer becomes a named `const` (`onChange={pick}`). Five idioms may stay inline at any length: Express route handlers in `routes/`, React hook bodies (`useEffect`, `useMemo`), a `new Promise` executor, a `db.transaction` body (so the transaction visibly wraps its queries), and test callbacks (`describe`, `it`, hooks, mocks).
+- Immutable by default: `toSorted`, `map`, `filter`, `flatMap`, not `sort`, `push` or a `Map` filled in a loop. Mutation needs a stated reason, such as performance or a library API.
+- No mode props or optional callbacks that switch a component or hook between variants: share the common part and give each variant its own component. One component per file, empty states included. Name complex conditions or return early.
 - Lint and `npm run fix` handle the rest: arrow functions only, concise bodies, braces everywhere, blank lines around multi-line statements, one property per line in returned objects, `{cond && <X />}` with a boolean condition.
 
 ## Tests
 
 - Unit tests live in a `__tests__/` folder next to the code, named `*.test.ts(x)`.
 - Every file with logic has its own tests, `internal/` included (repositories, API wrappers, hooks, page components). Coverage from a higher layer does not count. Pure types, barrels and locale files need none.
+- Checking changed behaviour by hand means a test is missing: write it. Check by hand only what tests cannot reach, such as a real device.
 - Tests never shape production code: export nothing only for a test, test through what a file already exports, and write expected values literally.
 - `describe` names the unit (nested per function when a file tests several); `it('should X when Y')`. Mark sections with `// Given`, `// When`, `// Then`, joined (`// When / Then`) or skipped when empty.
 
@@ -103,7 +108,7 @@ assets/                art, loaded at runtime from ASSETS_DIR
 - Never commit user data or secrets: `data/`, `.env`, SQLite files, password hashes, personal links, tokens. Only `.env.example` with fake values is committed. Check `git status` before every commit and the diff before every push.
 - The repo is public: no absolute local paths, machine names or personal details in files, comments or commit messages. Tests, fixtures and examples use fake data.
 - Accounts come only from the CLI. The development test user is the only automatic account; `scripts/` stays out of the Docker image, and the server refuses to start in production when any `DEV_*` variable is set.
-- The login page lists active usernames without a session; the session lives in the `HttpOnly` cookie. A device remembers only the last username and the language (`localStorage`). Tab data (`sessionStorage`), such as an unsaved plant form, is cleared at sign-in and sign-out, and a plant form draft expires after 5 minutes.
+- The login page lists active usernames without a session; the session lives in the `HttpOnly` cookie. A device remembers only the last username and the language (`localStorage`). Tab data (`sessionStorage`), such as a module's unsaved form, is cleared at sign-in and sign-out.
 - No home-made crypto: passwords are salted hashes from a vetted algorithm. Session cookies are `HttpOnly`, `SameSite`, and `Secure` with HTTPS.
 - Dev and prod differ only through configuration. HTTPS-only headers (HSTS, `upgrade-insecure-requests`) follow `COOKIE_SECURE`, because they break plain HTTP in Safari.
 - Nothing is fetched from external sites at runtime; icons come from the built-in set.
