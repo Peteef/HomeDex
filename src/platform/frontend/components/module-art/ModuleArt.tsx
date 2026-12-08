@@ -13,7 +13,6 @@ interface SettledArt {
   outcome: Outcome;
 }
 
-// No loading="lazy": Chrome may never load a lazy image that is still invisible.
 export const ModuleArt = ({ src, className }: ModuleArtProps) => {
   const [settled, setSettled] = useState<SettledArt | null>(null);
   const outcome = settled?.src === src ? settled.outcome : null;

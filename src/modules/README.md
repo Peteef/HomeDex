@@ -197,7 +197,7 @@ Lint rejects literal text in JSX and in attributes the user sees or hears (`labe
 
 ## Art
 
-A module can show art, such as sprites or decorations. The files live in `assets/modules/<id>/` (`ASSETS_DIR/modules/<id>/`), committed next to the scene art and copied into the Docker image with it, and the server serves them at `/media/modules/<id>/<file>`. Replacing a file changes the look with no code change.
+A module can show art, such as sprites or decorations. The files live in `assets/modules/<id>/` (`ASSETS_DIR/modules/<id>/`), committed next to the scene art and copied into the Docker image with it, and the server serves them at `/media/modules/<id>/<file>`. Replacing a file changes the look with no code change (in Docker, from the next image). File names use only URL-safe characters (letters, digits, `-`, `_`, `.` and `/` for subfolders): `moduleArtUrl` does not encode them. When a module is removed for good, delete its `assets/modules/<id>/` folder too: deleting the module's folder leaves its art there, still served, like its data.
 
 ```tsx
 import { ModuleArt, moduleArtUrl } from '#platform/frontend';
@@ -206,7 +206,7 @@ import manifest from '../../../manifest.ts';
 <ModuleArt src={moduleArtUrl(manifest.id, 'banner.webp')} className="size-24" />;
 ```
 
-- `moduleArtUrl(moduleId, file)` builds the URL. `ModuleArt` keeps its box (size it with `className`) but stays invisible while the file loads, shows it once loaded, and renders nothing when the file is missing: no gap and no broken image.
+- `moduleArtUrl(moduleId, file)` builds the URL. `ModuleArt` keeps its box (size it with `className`) but stays invisible while the file loads, shows it once loaded, and renders nothing when the file is missing or fails to load: no gap and no broken image.
 - Art is optional and decorative. `ModuleArt` hides it from screen readers, and anything the user must understand comes as text. The module looks complete without any art file, and art never covers text or controls.
 - A module that handles a missing file in its own way, such as a picker that hides the choices without art, uses `moduleArtUrl` with its own `<img>`.
 

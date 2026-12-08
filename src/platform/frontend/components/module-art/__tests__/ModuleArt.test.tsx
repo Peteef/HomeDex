@@ -72,6 +72,32 @@ describe('ModuleArt', () => {
     expect(imageIn(container)).toHaveClass('invisible');
   });
 
+  it('should hide the image again when the src changes after it has loaded', () => {
+    // Given
+    const { container, rerender } = render(<ModuleArt src={ART} />);
+    fireEvent.load(imageIn(container));
+
+    // When
+    rerender(<ModuleArt src={OTHER_ART} />);
+
+    // Then
+    expect(imageIn(container)).toHaveAttribute('src', OTHER_ART);
+    expect(imageIn(container)).toHaveClass('invisible');
+  });
+
+  it('should show the new image when the src changes while still loading', () => {
+    // Given
+    const { container, rerender } = render(<ModuleArt src={ART} />);
+    rerender(<ModuleArt src={OTHER_ART} />);
+
+    // When
+    fireEvent.load(imageIn(container));
+
+    // Then
+    expect(imageIn(container)).toHaveAttribute('src', OTHER_ART);
+    expect(imageIn(container)).not.toHaveClass('invisible');
+  });
+
   it('should add the given class names to the image', () => {
     // When
     const { container } = render(<ModuleArt src={ART} className="size-24" />);
