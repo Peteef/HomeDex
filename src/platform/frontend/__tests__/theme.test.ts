@@ -108,7 +108,7 @@ describe.each(THEMES)('%s theme tokens', (_theme, palette) => {
   describe.each([
     ['dark', BLACK],
     ['bright', WHITE],
-  ] as const)('text on the glass panel over a %s scene', (_scene, background) => {
+  ] as const)('the glass panel over a %s scene', (_scene, background) => {
     const panel = over(palette, 'dex-glass', background);
 
     it.each(PANEL_TEXT)('should keep %s at least 4.5:1', (token) => {
@@ -198,6 +198,14 @@ describe.each(THEMES)('%s theme tokens', (_theme, palette) => {
 
     // Then
     expect(ratio).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST);
+  });
+
+  it('should give each series a different colour when compared within the theme', () => {
+    // When
+    const values = new Set(SERIES.map((token) => tokenValue(palette, token)));
+
+    // Then
+    expect(values.size).toBe(6);
   });
 
   it('should keep white text on the primary button at least 4.5:1', () => {
