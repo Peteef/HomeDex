@@ -40,14 +40,18 @@ const scoreOf = ({ title, description }: TileText, query: string): number => {
 };
 
 // Ties keep the order the tiles came in, so pinned tiles stay ahead of equal matches.
-export const findTiles = (tiles: readonly Tile[], query: string, language: Language): Tile[] => {
+export const findTiles = <T extends Tile>(
+  tiles: readonly T[],
+  query: string,
+  language: Language,
+): T[] => {
   const folded = foldQuery(query);
 
   if (folded === '') {
     return [...tiles];
   }
 
-  const scored = (tile: Tile) => ({
+  const scored = (tile: T) => ({
     tile,
     score: scoreOf(displayText(tile, language), folded),
   });

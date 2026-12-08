@@ -82,7 +82,6 @@ describe('tiles service', () => {
       // Then
       expect(tile).toEqual({
         id: expect.any(Number) as number,
-        dexNo: 1,
         kind: 'link',
         texts: {
           en: { title: 'Budget', description: 'Monthly costs' },
@@ -96,15 +95,6 @@ describe('tiles service', () => {
         editable: true,
         countOnBadge: 0,
       });
-    });
-
-    it('should give each new tile the next Dex number', () => {
-      // When
-      const first = tiles.create(ash, linkTile());
-      const second = tiles.create(misty, linkTile({ scope: 'personal' }));
-
-      // Then
-      expect([first.dexNo, second.dexNo]).toEqual([1, 2]);
     });
 
     it('should keep only the languages the text was written in', () => {
@@ -254,18 +244,18 @@ describe('tiles service', () => {
 
     it('should mark only the tiles the user may change as editable', () => {
       // Given
-      tiles.create(ash, linkTile());
-      tiles.create(misty, linkTile());
-      addModuleTile();
+      const own = tiles.create(ash, linkTile());
+      const others = tiles.create(misty, linkTile());
+      const moduleTileId = addModuleTile();
 
       // When
-      const editable = tiles.list(ash).map(({ dexNo, editable }) => [dexNo, editable]);
+      const editable = tiles.list(ash).map(({ id, editable }) => [id, editable]);
 
       // Then
       expect(editable).toEqual([
-        [1, true],
-        [2, false],
-        [3, false],
+        [own.id, true],
+        [others.id, false],
+        [moduleTileId, false],
       ]);
     });
 
@@ -337,7 +327,7 @@ describe('tiles service', () => {
       tiles = startWith(['shopping-list']);
 
       // Then
-      expect(tiles.list(ash)).toMatchObject([{ id: moduleTileId, dexNo: 1, pinned: true }]);
+      expect(tiles.list(ash)).toMatchObject([{ id: moduleTileId, pinned: true }]);
     });
 
     it.each([
@@ -382,7 +372,7 @@ describe('tiles service', () => {
         texts: { en: { title: 'Budget', description: 'Monthly costs' } },
         icon: 'bank',
         url: 'https://docs.example.com/budget',
-        dexNo: tile.dexNo,
+        id: tile.id,
       });
     });
 
@@ -686,8 +676,7 @@ describe('tiles service', () => {
 
   describe('syncModuleTiles', () => {
     const moduleTiles = () =>
-      tiles.list(ash).map(({ dexNo, kind, icon, moduleId, scope, texts }) => ({
-        dexNo,
+      tiles.list(ash).map(({ kind, icon, moduleId, scope, texts }) => ({
         kind,
         icon,
         moduleId,
@@ -695,7 +684,7 @@ describe('tiles service', () => {
         texts,
       }));
 
-    it('should add a shared module tile for each module with the next Dex numbers', () => {
+    it('should add a shared module tile for each module', () => {
       // Given
       tiles.create(ash, linkTile());
       tiles = startWith(['clock', 'notes']);
@@ -709,7 +698,6 @@ describe('tiles service', () => {
       // Then
       expect(moduleTiles().slice(1)).toEqual([
         {
-          dexNo: 2,
           kind: 'module',
           icon: 'calendar',
           moduleId: 'clock',
@@ -717,7 +705,6 @@ describe('tiles service', () => {
           texts: {},
         },
         {
-          dexNo: 3,
           kind: 'module',
           icon: 'notes',
           moduleId: 'notes',
@@ -727,7 +714,7 @@ describe('tiles service', () => {
       ]);
     });
 
-    it('should keep one tile with its Dex number and pins when a module is synced again', () => {
+    it('should keep one tile with its pins when a module is synced again', () => {
       // Given
       const id = addModuleTile();
       tiles.pin(misty, id);
@@ -737,9 +724,9 @@ describe('tiles service', () => {
       tiles.syncModuleTiles([SHOPPING_LIST]);
 
       // Then
-      expect(tiles.list(misty).map(({ id, dexNo, pinned }) => [id, dexNo, pinned])).toEqual([
-        [id, 1, true],
-        [expect.any(Number), 2, false],
+      expect(tiles.list(misty).map(({ id, pinned }) => [id, pinned])).toEqual([
+        [id, true],
+        [expect.any(Number), false],
       ]);
     });
 
@@ -751,7 +738,7 @@ describe('tiles service', () => {
       tiles.syncModuleTiles([{ moduleId: 'shopping-list', icon: 'star' }]);
 
       // Then
-      expect(moduleTiles()).toMatchObject([{ dexNo: 1, icon: 'star' }]);
+      expect(moduleTiles()).toMatchObject([{ icon: 'star' }]);
     });
   });
 });

@@ -4,7 +4,6 @@ import type { UserTileRow } from '../tileRepository.ts';
 
 const row: UserTileRow = {
   id: 3,
-  dex_no: 12,
   kind: 'module',
   texts: { en: { title: 'Notes', description: null } },
   icon: 'notes',
@@ -26,7 +25,6 @@ describe('toTile', () => {
     // Then
     expect(tile).toEqual({
       id: 3,
-      dexNo: 12,
       kind: 'module',
       texts: { en: { title: 'Notes', description: null } },
       icon: 'notes',

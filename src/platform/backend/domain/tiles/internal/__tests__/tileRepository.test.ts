@@ -28,7 +28,7 @@ describe('tileRepository', () => {
     (db.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get() as { n: number }).n;
 
   const moduleTile = (): unknown =>
-    db.prepare("SELECT id, dex_no, icon, updated_at FROM tiles WHERE module_id = 'notes'").get();
+    db.prepare("SELECT id, icon, updated_at FROM tiles WHERE module_id = 'notes'").get();
 
   beforeEach(async () => {
     db = createTestDatabase();
@@ -38,13 +38,12 @@ describe('tileRepository', () => {
   });
 
   describe('insertLink', () => {
-    it('should return the new id and give Dex numbers in order when tiles are added', () => {
+    it('should return the id of the new tile when a tile is added', () => {
       // When
-      const ids = [1, 2, 3].map(() => tiles.insertLink(link, ash, NOW));
+      const id = tiles.insertLink(link, ash, NOW);
 
       // Then
-      const dexNumbers = ids.map((id) => tiles.findForUser(id, ash)?.dex_no);
-      expect(dexNumbers).toEqual([1, 2, 3]);
+      expect(tiles.findForUser(id, ash)).toMatchObject({ id, url: link.url, owner_id: ash });
     });
 
     it('should store the text of every language when several are given', () => {
@@ -63,7 +62,7 @@ describe('tileRepository', () => {
   });
 
   describe('syncModule', () => {
-    it('should add a shared module tile with the next Dex number when the module is new', () => {
+    it('should add a shared module tile when the module is new', () => {
       // Given
       tiles.insertLink(link, ash, NOW);
 
@@ -74,7 +73,6 @@ describe('tileRepository', () => {
       const row = db.prepare("SELECT * FROM tiles WHERE module_id = 'notes'").get();
 
       expect(row).toMatchObject({
-        dex_no: 2,
         kind: 'module',
         icon: 'notes',
         scope: 'shared',
@@ -94,10 +92,10 @@ describe('tileRepository', () => {
       expect(moduleTile()).toEqual(before);
     });
 
-    it('should update the icon and the update time and keep the id and Dex number when the icon changes', () => {
+    it('should update the icon and the update time and keep the id when the icon changes', () => {
       // Given
       tiles.syncModule({ moduleId: 'notes', icon: 'notes' }, NOW);
-      const before = moduleTile() as { id: number; dex_no: number };
+      const before = moduleTile() as { id: number };
 
       // When
       tiles.syncModule({ moduleId: 'notes', icon: 'cart' }, LATER);
@@ -105,7 +103,6 @@ describe('tileRepository', () => {
       // Then
       expect(moduleTile()).toEqual({
         id: before.id,
-        dex_no: before.dex_no,
         icon: 'cart',
         updated_at: LATER,
       });
@@ -173,7 +170,7 @@ describe('tileRepository', () => {
   });
 
   describe('listForUser', () => {
-    it('should put pinned tiles first and then sort by Dex number when some are pinned', () => {
+    it('should put pinned tiles first and then keep the order they were added in when some are pinned', () => {
       // Given
       const first = tiles.insertLink(link, ash, NOW);
       const second = tiles.insertLink(link, ash, NOW);

@@ -4,7 +4,6 @@ export const LINK_HOST = 'https://docs.example.com';
 
 export interface E2ETile {
   id: number;
-  dexNo: number;
   kind: 'link' | 'module';
   texts: Partial<Record<'en' | 'pl', { title: string; description: string | null }>>;
   icon: string;
@@ -18,7 +17,6 @@ export interface E2ETile {
 
 const link = (id: number, icon: string, texts: E2ETile['texts']): E2ETile => ({
   id,
-  dexNo: id,
   kind: 'link',
   texts,
   icon,

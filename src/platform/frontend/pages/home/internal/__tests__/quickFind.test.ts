@@ -13,7 +13,7 @@ const tile = (title: string, description: string | null = null, polish?: string)
       en: { title, description },
       ...(polish === undefined ? {} : { pl: { title: polish, description: null } }),
     },
-    { id, dexNo: id },
+    { id },
   );
 };
 
