@@ -195,6 +195,21 @@ Write natural text rather than a word-for-word translation, and avoid forms that
 
 Lint rejects literal text in JSX and in attributes the user sees or hears (`label`, `title`, `placeholder`, `aria-label`, ...). User data, such as an item's name, is never translated.
 
+## Art
+
+A module can show art that the owner supplies, such as sprites or decorations. The files live in `ASSETS_DIR/modules/<id>/` (in development `./assets/modules/<id>/`), and the server serves them at `/media/modules/<id>/<file>`. Art never goes into the repository: git and the Docker build ignore `assets/modules/`. The README says where the owner puts the files.
+
+```tsx
+import { ModuleArt, moduleArtUrl } from '#platform/frontend';
+import manifest from '../../../manifest.ts';
+
+<ModuleArt src={moduleArtUrl(manifest.id, 'banner.webp')} className="size-24" />;
+```
+
+- `moduleArtUrl(moduleId, file)` builds the URL. `ModuleArt` keeps its box (size it with `className`) but stays invisible while the file loads, shows it once loaded, and renders nothing when the file is missing: no gap and no broken image.
+- Art is optional and decorative. `ModuleArt` hides it from screen readers, and anything the user must understand comes as text. The module looks complete without any art file, and art never covers text or controls.
+- A module that handles a missing file in its own way, such as a picker that hides the choices without art, uses `moduleArtUrl` with its own `<img>`.
+
 ## Backend
 
 `backend/index.ts` exports `register`. The platform calls it once at startup with the module's context:

@@ -1,0 +1,82 @@
+import { fireEvent, render } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import { ModuleArt } from '../ModuleArt.tsx';
+
+const ART = '/media/modules/shopping-list/banner.webp';
+const OTHER_ART = '/media/modules/shopping-list/basket.webp';
+
+const imageIn = (container: HTMLElement): HTMLImageElement => {
+  const image = container.querySelector('img');
+
+  if (!image) {
+    throw new Error('The art did not render');
+  }
+
+  return image;
+};
+
+describe('ModuleArt', () => {
+  it('should hide the image when it is still loading', () => {
+    // When
+    const { container } = render(<ModuleArt src={ART} />);
+
+    // Then
+    expect(imageIn(container)).toHaveAttribute('src', ART);
+    expect(imageIn(container)).toHaveClass('invisible');
+  });
+
+  it('should show the image when it has loaded', () => {
+    // Given
+    const { container } = render(<ModuleArt src={ART} />);
+
+    // When
+    fireEvent.load(imageIn(container));
+
+    // Then
+    expect(imageIn(container)).not.toHaveClass('invisible');
+  });
+
+  it('should render nothing when the image fails to load', () => {
+    // Given
+    const { container } = render(<ModuleArt src={ART} />);
+
+    // When
+    fireEvent.error(imageIn(container));
+
+    // Then
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it('should hide the image from screen readers when shown', () => {
+    // Given
+    const { container } = render(<ModuleArt src={ART} />);
+
+    // When
+    fireEvent.load(imageIn(container));
+
+    // Then
+    expect(imageIn(container)).toHaveAttribute('alt', '');
+    expect(imageIn(container)).toHaveAttribute('aria-hidden', 'true');
+  });
+
+  it('should try again when the src changes after a failure', () => {
+    // Given
+    const { container, rerender } = render(<ModuleArt src={ART} />);
+    fireEvent.error(imageIn(container));
+
+    // When
+    rerender(<ModuleArt src={OTHER_ART} />);
+
+    // Then
+    expect(imageIn(container)).toHaveAttribute('src', OTHER_ART);
+    expect(imageIn(container)).toHaveClass('invisible');
+  });
+
+  it('should add the given class names to the image', () => {
+    // When
+    const { container } = render(<ModuleArt src={ART} className="size-24" />);
+
+    // Then
+    expect(imageIn(container)).toHaveClass('size-24');
+  });
+});
