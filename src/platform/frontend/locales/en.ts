@@ -27,6 +27,9 @@ const en = {
       badge_one: '{{count}} waiting',
       badge_other: '{{count}} waiting',
     },
+    undoNotice: {
+      undo: 'Undo',
+    },
   },
   login: {
     picker: {
