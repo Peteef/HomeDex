@@ -9,5 +9,5 @@
     "strict": true,
     "noEmit": true
   },
-  "include": ["src/jsx"]
+  "include": ["src/jsx", "src/modules/alpha/shared"]
 }

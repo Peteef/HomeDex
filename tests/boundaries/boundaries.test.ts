@@ -209,16 +209,33 @@ describe('lint rules', () => {
     it.each([
       `${shared}/bad-react.ts`,
       `${shared}/bad-react-dom.ts`,
-      `${shared}/bad-node-prefixed.ts`,
-      `${shared}/bad-node-bare.ts`,
-    ])('should reject React and Node built-ins in shared code: %s', async (file) => {
+      `${shared}/bad-dev-dependency.ts`,
+      `${shared}/bad-server-dependency.ts`,
+      `${shared}/bad-component.tsx`,
+    ])('should reject a package that one side lacks in shared code: %s', async (file) => {
       // When / Then
       expect(await violationsOf(file)).toContain('no-restricted-imports');
     });
 
-    it('should reject browser-only globals in shared code', async () => {
+    it.each([`${shared}/bad-node-prefixed.ts`, `${shared}/bad-node-bare.ts`])(
+      'should reject Node built-ins in shared code: %s',
+      async (file) => {
+        // When / Then
+        expect(await violationsOf(file)).toContain('no-restricted-imports');
+      },
+    );
+
+    it.each([`${shared}/bad-document.ts`, `${shared}/bad-process.ts`])(
+      'should reject globals of one side only in shared code: %s',
+      async (file) => {
+        // When / Then
+        expect(await violationsOf(file)).toContain('no-restricted-globals');
+      },
+    );
+
+    it('should allow test tooling in the tests of shared code', async () => {
       // When / Then
-      expect(await violationsOf(`${shared}/bad-document.ts`)).toContain('no-restricted-globals');
+      expect(await violationsOf(`${shared}/__tests__/ok-test-tooling.ts`)).toEqual([]);
     });
 
     it('should allow globals both the browser and Node have in shared code', async () => {
