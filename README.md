@@ -221,6 +221,8 @@ Unit tests sit in `__tests__/` folders next to the code they test.
 
 A module is a folder in `src/modules/` with its own pages, API and data. The platform finds it on its own, and removing it means deleting the folder. The guide is in [src/modules/README.md](src/modules/README.md).
 
+Art lives in `assets/`: the scene in `assets/scene/`, a module's art in `assets/modules/<id>/`. Both are committed, and the Docker build copies `assets/` into the image, so the server shows them with no extra step. The server serves a module's art at `/media/modules/<id>/`.
+
 ### Workflow
 
 Every change is a pull request from a branch; a Git hook formats and lints the staged files on every commit, and `npm run fix` then `npm run verify` must pass before a pull request. Each merge to `master` is released as a new version and image: [docs/releases.md](docs/releases.md) explains how.

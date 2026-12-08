@@ -14,9 +14,6 @@ data/
 *.crt
 *.p12
 
-# Owner-supplied module art, kept out of the image
-assets/modules/
-
 # Dependencies, build output and caches (rebuilt inside the image)
 node_modules/
 dist/

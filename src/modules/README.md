@@ -197,7 +197,7 @@ Lint rejects literal text in JSX and in attributes the user sees or hears (`labe
 
 ## Art
 
-A module can show art that the owner supplies, such as sprites or decorations. The files live in `ASSETS_DIR/modules/<id>/` (in development `./assets/modules/<id>/`), and the server serves them at `/media/modules/<id>/<file>`. Art never goes into the repository: git and the Docker build ignore `assets/modules/`. The README says where the owner puts the files.
+A module can show art, such as sprites or decorations. The files live in `assets/modules/<id>/` (`ASSETS_DIR/modules/<id>/`), committed next to the scene art and copied into the Docker image with it, and the server serves them at `/media/modules/<id>/<file>`. Replacing a file changes the look with no code change.
 
 ```tsx
 import { ModuleArt, moduleArtUrl } from '#platform/frontend';

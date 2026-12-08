@@ -19,9 +19,6 @@
 *.crt
 *.p12
 
-# Owner-supplied module art (never committed)
-/assets/modules/
-
 # Local Docker overrides
 compose.override.yaml
 docker-compose.override.yml
