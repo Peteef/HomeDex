@@ -197,7 +197,7 @@ Lint rejects literal text in JSX and in attributes the user sees or hears (`labe
 
 ## Art
 
-A module can show art, such as sprites or decorations. The files live in `assets/modules/<id>/` (`ASSETS_DIR/modules/<id>/`), committed next to the scene art and copied into the Docker image with it, and the server serves them at `/media/modules/<id>/<file>`. Replacing a file changes the look with no code change (in Docker, from the next image). File names use only URL-safe characters (letters, digits, `-`, `_`, `.` and `/` for subfolders): `moduleArtUrl` does not encode them. When a module is removed for good, delete its `assets/modules/<id>/` folder too: deleting the module's folder leaves its art there, still served, like its data.
+A module can show art, such as sprites or decorations. The files live in `assets/modules/<id>/` (`ASSETS_DIR/modules/<id>/`), committed next to the scene art and copied into the Docker image with it, and the server serves them at `/media/modules/<id>/<file>`. Replacing a file changes the look with no code change (in Docker, from the next image). File names use only URL-safe characters (ASCII letters, digits, `-`, `_`, `.` and `/` for subfolders): `moduleArtUrl` does not encode them. When a module is removed for good, delete its `assets/modules/<id>/` folder too: deleting the module's folder leaves its art there and still served, just as its data stays.
 
 ```tsx
 import { ModuleArt, moduleArtUrl } from '#platform/frontend';
