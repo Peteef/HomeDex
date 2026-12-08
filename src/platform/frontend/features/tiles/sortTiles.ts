@@ -7,9 +7,7 @@ export const sortTiles = (tiles: readonly Tile[], language: Language): Tile[] =>
   const titleOf = (tile: Tile): string => displayText(tile, language).title;
 
   const pinnedFirstThenByTitle = (a: Tile, b: Tile): number =>
-    Number(b.pinned) - Number(a.pinned) ||
-    collator.compare(titleOf(a), titleOf(b)) ||
-    a.dexNo - b.dexNo;
+    Number(b.pinned) - Number(a.pinned) || collator.compare(titleOf(a), titleOf(b)) || a.id - b.id;
 
   return [...tiles].sort(pinnedFirstThenByTitle);
 };

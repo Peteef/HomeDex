@@ -4,7 +4,6 @@ import type { EnabledModule, TileKind, TileScope, TileText, TileTexts } from '..
 
 interface TileRow {
   id: number;
-  dex_no: number;
   kind: TileKind;
   icon: string;
   url: string | null;
@@ -72,16 +71,14 @@ const withTexts = (row: UserTileQueryRow, texts: Map<number, TileTexts>): UserTi
 
 export const tileRepository = (db: Storage): TileRepository => {
   const insertLinkTile = db.prepare(
-    `INSERT INTO tiles (dex_no, kind, icon, url, scope, owner_id, created_at, updated_at)
-     VALUES ((SELECT COALESCE(MAX(dex_no), 0) + 1 FROM tiles), 'link',
-       @icon, @url, @scope, @ownerId, @now, @now)
+    `INSERT INTO tiles (kind, icon, url, scope, owner_id, created_at, updated_at)
+     VALUES ('link', @icon, @url, @scope, @ownerId, @now, @now)
      RETURNING id`,
   );
 
   const upsertModuleTile = db.prepare(
-    `INSERT INTO tiles (dex_no, kind, icon, module_id, scope, owner_id, created_at, updated_at)
-     VALUES ((SELECT COALESCE(MAX(dex_no), 0) + 1 FROM tiles), 'module',
-       @icon, @moduleId, 'shared', NULL, @now, @now)
+    `INSERT INTO tiles (kind, icon, module_id, scope, owner_id, created_at, updated_at)
+     VALUES ('module', @icon, @moduleId, 'shared', NULL, @now, @now)
      ON CONFLICT (module_id) DO UPDATE SET icon = excluded.icon, updated_at = excluded.updated_at
      WHERE tiles.icon <> excluded.icon`,
   );
@@ -107,7 +104,7 @@ export const tileRepository = (db: Storage): TileRepository => {
 
   const selectAllForUser = db.prepare(
     `SELECT ${USER_TILE_COLUMNS} FROM tiles ${USER_TILE_JOINS} WHERE ${VISIBLE_TO_USER}
-     ORDER BY pinned DESC, tiles.dex_no`,
+     ORDER BY pinned DESC, tiles.id`,
   );
 
   const updateLinkTile = db.prepare(

@@ -8,7 +8,6 @@ interface UserView {
 
 export const toTile = (row: UserTileRow, { editable, countOnBadge }: UserView): Tile => ({
   id: row.id,
-  dexNo: row.dex_no,
   kind: row.kind,
   texts: row.texts,
   icon: row.icon,

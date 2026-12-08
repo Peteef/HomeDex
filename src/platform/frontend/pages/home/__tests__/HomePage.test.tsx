@@ -18,12 +18,12 @@ const FINANCES = linkTile(
     en: { title: 'Finances', description: 'Monthly budget' },
     pl: { title: 'Finanse', description: 'Budżet miesięczny' },
   },
-  { id: 1, dexNo: 1, url: 'https://docs.example.com/finances' },
+  { id: 1, url: 'https://docs.example.com/finances' },
 );
 
 const WEIGHT = linkTile(
   { en: { title: 'Weight log', description: null } },
-  { id: 2, dexNo: 2, url: 'https://docs.example.com/weight' },
+  { id: 2, url: 'https://docs.example.com/weight' },
 );
 
 const SHOPPING = linkTile(
@@ -31,7 +31,7 @@ const SHOPPING = linkTile(
     en: { title: 'Shopping', description: null },
     pl: { title: 'Zakupy', description: 'Lista zakupów' },
   },
-  { id: 3, dexNo: 3, url: 'https://docs.example.com/shopping' },
+  { id: 3, url: 'https://docs.example.com/shopping' },
 );
 
 const openHome = async (tiles: Tile[] | FakeResponse = [FINANCES, WEIGHT, SHOPPING]) => {
@@ -56,6 +56,10 @@ const tileTitles = () =>
         .getAttribute('aria-label')
         ?.replace(PIN_LABEL, ''),
     );
+
+const DEX_NUMBER = /^(No\.|Nr) \d{3}$/;
+
+const dexNumbers = () => screen.queryAllByText(DEX_NUMBER).map((number) => number.textContent);
 
 const search = () => screen.getByRole('searchbox', { name: 'Find a tile' });
 
@@ -123,6 +127,30 @@ describe('HomePage', () => {
     expect(tileTitles()).toEqual(['Finanse', 'Weight log', 'Zakupy']);
   });
 
+  it('should number the tiles in the order they are shown', async () => {
+    // When
+    await openHome([FINANCES, { ...WEIGHT, pinned: true }, SHOPPING]);
+
+    // Then
+    await waitFor(() => {
+      expect(dexNumbers()).toEqual(['No. 001', 'No. 002', 'No. 003']);
+    });
+  });
+
+  it('should keep the numbers in order when the language changes the order', async () => {
+    // Given
+    await openHome();
+    await act(() => i18next.changeLanguage('pl'));
+    await screen.findByText('Finanse');
+
+    // When
+    await act(() => i18next.changeLanguage('en'));
+
+    // Then
+    expect(tileTitles()).toEqual(['Finances', 'Shopping', 'Weight log']);
+    expect(dexNumbers()).toEqual(['No. 001', 'No. 002', 'No. 003']);
+  });
+
   it('should move a tile to the front when it is pinned', async () => {
     // Given
     let pinned = false;
@@ -155,7 +183,7 @@ describe('HomePage', () => {
 
   it('should link a link tile to its URL in a new tab and a module tile to its page', async () => {
     // When
-    await openHome([FINANCES, moduleTile('clock', { id: 9, dexNo: 9 })]);
+    await openHome([FINANCES, moduleTile('clock', { id: 9 })]);
 
     // Then
     const finances = await screen.findByRole('link', { name: /Finances/ });
@@ -168,8 +196,8 @@ describe('HomePage', () => {
     // When
     await openHome([
       FINANCES,
-      moduleTile('clock', { id: 9, dexNo: 9, countOnBadge: 4 }),
-      moduleTile('notes', { id: 10, dexNo: 10 }),
+      moduleTile('clock', { id: 9, countOnBadge: 4 }),
+      moduleTile('notes', { id: 10 }),
     ]);
 
     // Then
@@ -189,6 +217,19 @@ describe('HomePage', () => {
     // Then
     expect(screen.getByRole('heading', { level: 2, name: 'Results' })).toBeInTheDocument();
     expect(tileTitles()).toEqual(['Finances']);
+  });
+
+  it('should keep the number of each tile from the full list while searching', async () => {
+    // Given
+    await openHome();
+    await screen.findByText('Finances');
+
+    // When
+    typeQuery('s');
+
+    // Then
+    expect(tileTitles()).toEqual(['Shopping', 'Finances']);
+    expect(dexNumbers()).toEqual(['No. 002', 'No. 001']);
   });
 
   it('should search the text shown in Polish, ignoring diacritics', async () => {
@@ -237,7 +278,7 @@ describe('HomePage', () => {
 
   it('should go to the module page when Enter is pressed on a module match', async () => {
     // Given
-    await openHome([FINANCES, moduleTile('clock', { id: 9, dexNo: 9 })]);
+    await openHome([FINANCES, moduleTile('clock', { id: 9 })]);
     await screen.findByText('Finances');
     typeQuery('clo');
 
@@ -324,7 +365,7 @@ describe('HomePage', () => {
     // Given
     const recipes = linkTile(
       { en: { title: 'Recipes', description: null } },
-      { id: 4, dexNo: 4, url: 'https://docs.example.com/recipes', scope: 'personal' },
+      { id: 4, url: 'https://docs.example.com/recipes', scope: 'personal' },
     );
 
     const stored = [FINANCES];

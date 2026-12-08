@@ -10,12 +10,12 @@ vi.mock('../../modules/index.ts', () => ({
   ],
 }));
 
-const tile = (dexNo: number, en: string, pl?: string, pinned = false): Tile =>
+const tile = (id: number, en: string, pl?: string, pinned = false): Tile =>
   linkTile(
     pl === undefined
       ? { en: { title: en, description: null } }
       : { en: { title: en, description: null }, pl: { title: pl, description: null } },
-    { id: dexNo, dexNo, pinned },
+    { id, pinned },
   );
 
 const titles = (tiles: Tile[], language: 'en' | 'pl'): string[] =>
@@ -57,12 +57,12 @@ describe('sortTiles', () => {
     expect(titles(tiles, 'pl')).toEqual(['Lody', 'Łódka', 'Mapa', 'Zdrowie']);
   });
 
-  it('should order tiles with the same title by Dex number', () => {
+  it('should order tiles with the same title by the order they were added in', () => {
     // Given
     const tiles = [tile(2, 'notes'), tile(1, 'Notes')];
 
     // When / Then
-    expect(sortTiles(tiles, 'en').map(({ dexNo }) => dexNo)).toEqual([1, 2]);
+    expect(sortTiles(tiles, 'en').map(({ id }) => id)).toEqual([1, 2]);
   });
 
   it('should leave the given list as it is', () => {
@@ -73,6 +73,6 @@ describe('sortTiles', () => {
     sortTiles(tiles, 'en');
 
     // Then
-    expect(tiles.map(({ dexNo }) => dexNo)).toEqual([2, 1]);
+    expect(tiles.map(({ id }) => id)).toEqual([2, 1]);
   });
 });

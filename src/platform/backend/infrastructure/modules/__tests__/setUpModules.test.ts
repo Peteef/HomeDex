@@ -8,9 +8,7 @@ import { setUpModules } from '../setUpModules.ts';
 const fixtures = (name: string): string => path.join(import.meta.dirname, 'fixtures', name);
 
 const moduleTiles = (db: Database.Database): unknown[] =>
-  db
-    .prepare("SELECT dex_no, module_id, icon FROM tiles WHERE kind = 'module' ORDER BY dex_no")
-    .all();
+  db.prepare("SELECT id, module_id, icon FROM tiles WHERE kind = 'module' ORDER BY id").all();
 
 describe('setUpModules', () => {
   it('should return the enabled modules with their tables created', async () => {
@@ -34,8 +32,8 @@ describe('setUpModules', () => {
 
     // Then
     expect(moduleTiles(db)).toEqual([
-      { dex_no: 1, module_id: 'clock', icon: 'calendar' },
-      { dex_no: 2, module_id: 'notes', icon: 'notes' },
+      { id: 1, module_id: 'clock', icon: 'calendar' },
+      { id: 2, module_id: 'notes', icon: 'notes' },
     ]);
   });
 
@@ -49,8 +47,8 @@ describe('setUpModules', () => {
 
     // Then
     expect(moduleTiles(db)).toEqual([
-      { dex_no: 1, module_id: 'clock', icon: 'calendar' },
-      { dex_no: 2, module_id: 'notes', icon: 'notes' },
+      { id: 1, module_id: 'clock', icon: 'calendar' },
+      { id: 2, module_id: 'notes', icon: 'notes' },
     ]);
   });
 

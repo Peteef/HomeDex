@@ -14,7 +14,7 @@ import type { Tile, TileDraft } from '../index.ts';
 import { linkTile } from '../../../__tests__/tiles.ts';
 
 const FINANCES = linkTile({ en: { title: 'Finances', description: null } }, { id: 1 });
-const WEIGHT = linkTile({ en: { title: 'Weight log', description: null } }, { id: 2, dexNo: 2 });
+const WEIGHT = linkTile({ en: { title: 'Weight log', description: null } }, { id: 2 });
 
 const useHooks = () => ({
   tiles: useTiles(),
@@ -40,7 +40,7 @@ const DRAFT: TileDraft = {
   scope: 'personal',
 };
 
-const RECIPES = linkTile(DRAFT.texts, { id: 3, dexNo: 3, icon: 'food', scope: 'personal' });
+const RECIPES = linkTile(DRAFT.texts, { id: 3, icon: 'food', scope: 'personal' });
 
 const titlesOf = (tiles: { texts: { en?: { title: string } } }[] | undefined) =>
   tiles?.map(({ texts }) => texts.en?.title);

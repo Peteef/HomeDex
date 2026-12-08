@@ -46,7 +46,7 @@ export default defineModule({
 - `quickActions` (optional, unused for now): `[{ id, keyword }]`, where `id` is kebab-case and `keyword` one lowercase word. This is a placeholder until quick actions are designed.
 - `requestBodyLimitKb` (optional): the largest JSON body the module's endpoints accept, in kB, a whole number from 1 to 5120 (5 MB). For modules that receive large bodies, such as photos; platform routes and modules without it keep 100 kB.
 
-Every enabled module gets one shared tile on the home screen, created at server start, with the manifest's `icon` (a changed icon is picked up at the next start). Disabling or deleting the module hides the tile; its Dex number and the users' pins stay for when it comes back.
+Every enabled module gets one shared tile on the home screen, created at server start, with the manifest's `icon` (a changed icon is picked up at the next start). Disabling or deleting the module hides the tile; the users' pins stay for when it comes back.
 
 The manifest holds no text. The module's name and description, shown on its tile in the user's language, live in its locale files under `manifest` (see Text below).
 

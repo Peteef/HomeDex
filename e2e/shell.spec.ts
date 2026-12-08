@@ -468,7 +468,7 @@ test.describe('shell', () => {
 
       // Then
       const clock = tiles(page).filter({
-        has: page.getByRole('link', { name: /^No\. 004 clock ?, 3 waiting$/ }),
+        has: page.getByRole('link', { name: /^No\. 001 clock ?, 3 waiting$/ }),
       });
 
       const badge = clock.getByText('3', { exact: true });

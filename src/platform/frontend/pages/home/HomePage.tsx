@@ -24,7 +24,16 @@ const FINE_POINTER = '(pointer: fine)';
 const NEW_TAB = '_blank';
 const NEW_TAB_FEATURES = 'noopener,noreferrer';
 
-const toEntry = (tile: Tile, language: Language): TileEntry => {
+// The Dex number is the place in the sorted list, so the numbers stay in order in every language.
+// Quick-find keeps them, so a tile shows the same number while the user looks for it.
+type NumberedTile = Tile & { dexNo: number };
+
+const numberInOrder = (tile: Tile, index: number): NumberedTile => ({
+  ...tile,
+  dexNo: index + 1,
+});
+
+const toEntry = (tile: NumberedTile, language: Language): TileEntry => {
   const { title, description } = displayText(tile, language);
   const external = tile.url !== null;
 
@@ -65,7 +74,7 @@ export const HomePage = () => {
   const found =
     tiles.data === undefined
       ? undefined
-      : findTiles(sortTiles(tiles.data, language), query, language);
+      : findTiles(sortTiles(tiles.data, language).map(numberInOrder), query, language);
 
   const open = ({ href, external }: TileEntry): void => {
     if (external) {

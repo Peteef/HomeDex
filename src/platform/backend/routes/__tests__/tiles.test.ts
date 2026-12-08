@@ -95,7 +95,6 @@ describe('tiles API', () => {
         tiles: [
           {
             id,
-            dexNo: 1,
             kind: 'link',
             texts: { en: { title: 'Budget', description: null } },
             icon: 'wallet',
@@ -352,7 +351,6 @@ describe('tiles API', () => {
         tiles: [
           {
             id: expect.any(Number) as number,
-            dexNo: 1,
             kind: 'module',
             texts: {},
             icon: 'calendar',
@@ -365,7 +363,6 @@ describe('tiles API', () => {
           },
           {
             id: expect.any(Number) as number,
-            dexNo: 2,
             kind: 'module',
             texts: {},
             icon: 'notes',

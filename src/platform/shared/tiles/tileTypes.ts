@@ -16,7 +16,6 @@ export type TileTexts = Partial<Record<Language, TileText>>;
 // A tile as the API returns it.
 export interface Tile {
   id: number;
-  dexNo: number;
   kind: TileKind;
   texts: TileTexts;
   icon: string;
