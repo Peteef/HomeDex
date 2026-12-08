@@ -384,9 +384,14 @@ const oneSidedModules = [
   ...builtinModules.filter((name) => !name.startsWith(NODE_PREFIX)),
 ];
 
+// The globals package lists these for Node too, but Node gives them a value only when it starts
+// with --localstorage-file, which HomeDex does not use.
+const BROWSER_STORAGE_GLOBALS = ['localStorage', 'sessionStorage', 'Storage'];
+
 const oneSidedGlobals = [
   ...Object.keys(globals.browser).filter((name) => !(name in globals.node)),
   ...Object.keys(globals.node).filter((name) => !(name in globals.browser)),
+  ...BROWSER_STORAGE_GLOBALS,
 ];
 
 const restrictedForSharedCode = (name) => ({
