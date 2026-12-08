@@ -33,6 +33,24 @@ describe('IconPicker', () => {
     expect(screen.getByRole('radio', { name: 'Ciężarek' })).toBeInTheDocument();
   });
 
+  it.each(['en', 'pl'])(
+    'should give every icon a distinct label when the language is %s',
+    async (language) => {
+      // Given
+      await i18next.changeLanguage(language);
+
+      // When
+      render(<IconPicker value="wallet" onChange={vi.fn()} />);
+
+      // Then
+      const labels = screen
+        .getAllByRole('radio')
+        .map((radio) => radio.closest('label')?.textContent);
+
+      expect(new Set(labels).size).toBe(22);
+    },
+  );
+
   it('should report the picked icon', () => {
     // Given
     const onChange = vi.fn();
