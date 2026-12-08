@@ -78,16 +78,16 @@ describe('tileBadges', () => {
     it("should pass the account id to the count when counting a module's badge", () => {
       // Given
       const badges = tileBadges();
-      badges.set('notes', (accountId) => (accountId === MISTY ? 4 : 0), silentLogger());
+      badges.set('notes', (accountId) => (accountId === MISTY ? 4 : 1), silentLogger());
 
       // When
       const counts = [badges.countOnBadge('notes', ASH), badges.countOnBadge('notes', MISTY)];
 
       // Then
-      expect(counts).toEqual([0, 4]);
+      expect(counts).toEqual([1, 4]);
     });
 
-    it('should log the error with the module logger and return 0 when the count throws', () => {
+    it('should log the error with the account id in the module logger and return 0 when the count throws', () => {
       // Given
       const badges = tileBadges();
       const error = vi.fn();
@@ -107,7 +107,7 @@ describe('tileBadges', () => {
 
       // Then
       expect(count).toBe(0);
-      expect(error).toHaveBeenCalledWith('The tile badge failed', failure);
+      expect(error).toHaveBeenCalledWith('The tile badge failed for account 1', failure);
     });
   });
 

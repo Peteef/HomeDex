@@ -86,7 +86,7 @@ describe('moduleContext', () => {
 
     // Then
     expect(count).toBe(0);
-    expect(error).toHaveBeenCalledWith('[notes] The tile badge failed', failure);
+    expect(error).toHaveBeenCalledWith('[notes] The tile badge failed for account 1', failure);
   });
 
   describe('accounts', () => {

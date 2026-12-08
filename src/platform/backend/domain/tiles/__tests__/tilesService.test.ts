@@ -300,7 +300,7 @@ describe('tiles service', () => {
       // Given
       tiles = tilesService(db, {
         enabledModuleIds: ['shopping-list'],
-        countOnBadge: (_moduleId, accountId) => (accountId === misty ? 2 : 0),
+        countOnBadge: (_moduleId, accountId) => (accountId === misty ? 2 : 1),
       });
 
       addModuleTile();
@@ -309,7 +309,7 @@ describe('tiles service', () => {
       const counts = [ash, misty].map((userId) => tiles.list(userId)[0]?.countOnBadge);
 
       // Then
-      expect(counts).toEqual([0, 2]);
+      expect(counts).toEqual([1, 2]);
     });
 
     it('should count 0 on every badge when the service has no badges', () => {
