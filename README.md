@@ -132,7 +132,7 @@ Settings come from environment variables, read from `.env`; `.env.example` lists
 | `PORT`             | `3000`                            | Port the server listens on                                                                     |
 | `HOST`             | `0.0.0.0`                         | Address to listen on (all interfaces, so phones can connect)                                   |
 | `DATA_DIR`         | `./data`                          | Where HomeDex keeps its data, the SQLite database included                                     |
-| `ASSETS_DIR`       | `./assets`                        | Folder with the background art                                                                 |
+| `ASSETS_DIR`       | `./assets`                        | Folder with the background and module art                                                      |
 
 ## Development
 
@@ -214,7 +214,7 @@ e2e/           end-to-end tests
 tests/         tests of the repository itself
 scripts/       development and CI scripts
 docs/          project documentation
-assets/        background art, loaded at runtime from ASSETS_DIR
+assets/        background and module art, loaded at runtime from ASSETS_DIR
 ```
 
 Unit tests sit in `__tests__/` folders next to the code they test.
