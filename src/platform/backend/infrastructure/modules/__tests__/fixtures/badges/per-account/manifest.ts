@@ -1,8 +1,8 @@
 import { defineModule } from '#platform/shared';
 
 export default defineModule({
-  id: 'personal',
+  id: 'per-account',
   icon: 'health',
-  route: '/m/personal',
+  route: '/m/per-account',
   enabled: true,
 });

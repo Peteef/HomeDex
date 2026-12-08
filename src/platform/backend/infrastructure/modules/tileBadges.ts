@@ -18,7 +18,7 @@ const safeCount = ({ count, logger }: RegisteredBadge, accountId: number): numbe
     const value = count(accountId);
     return Math.max(value, 0);
   } catch (error) {
-    logger.error('The tile badge failed', error);
+    logger.error(`The tile badge failed for account ${String(accountId)}`, error);
     return 0;
   }
 };

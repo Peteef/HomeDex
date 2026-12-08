@@ -435,6 +435,8 @@ describe('tiles API', () => {
 
   describe('tile badges', () => {
     let logged: MockInstance<Logger['error']>;
+    let ashId: number;
+    let mistyId: number;
 
     const badgesFor = async (cookie: string) =>
       (
@@ -443,11 +445,14 @@ describe('tiles API', () => {
         }
       ).tiles.map(({ kind, moduleId, countOnBadge }) => [kind, moduleId, countOnBadge]);
 
+    const perAccountCountFor = async (cookie: string) =>
+      (await badgesFor(cookie)).find(([, moduleId]) => moduleId === 'per-account')?.[2];
+
     beforeEach(async () => {
       logged = vi.spyOn(logger, 'error').mockImplementation(() => undefined);
       const db = createTestDatabase();
-      await createTestUser(db, 'Ash');
-      await createTestUser(db, 'Misty');
+      ashId = (await createTestUser(db, 'Ash')).id;
+      mistyId = (await createTestUser(db, 'Misty')).id;
       ctx = createTestApp({}, { db, modules: await setUpModules(db, fixtures('badges')) });
       ash = await sessionCookieFor(ctx.app, 'Ash');
       misty = await sessionCookieFor(ctx.app, 'Misty');
@@ -469,7 +474,7 @@ describe('tiles API', () => {
         ['module', 'broken', 0],
         ['module', 'counted', 3],
         ['module', 'idle', 0],
-        ['module', 'personal', 1],
+        ['module', 'per-account', 1],
         ['module', 'quiet', 0],
         ['link', null, 0],
       ]);
@@ -477,11 +482,19 @@ describe('tiles API', () => {
 
     it('should show each signed-in user their own count when the badge depends on the account', async () => {
       // When
-      const [ashBadges, mistyBadges] = await Promise.all([badgesFor(ash), badgesFor(misty)]);
+      const [ashCount, mistyCount] = await Promise.all([
+        perAccountCountFor(ash),
+        perAccountCountFor(misty),
+      ]);
 
       // Then
-      expect(ashBadges).toContainEqual(['module', 'personal', 1]);
-      expect(mistyBadges).toContainEqual(['module', 'personal', 2]);
+      expect([
+        [ashId, ashCount],
+        [mistyId, mistyCount],
+      ]).toEqual([
+        [1, 1],
+        [2, 2],
+      ]);
     });
 
     it('should answer 200 and log the error when a badge count throws', async () => {
@@ -492,7 +505,7 @@ describe('tiles API', () => {
       expect(response.status).toBe(200);
 
       expect(logged).toHaveBeenCalledWith(
-        '[broken] The tile badge failed',
+        '[broken] The tile badge failed for account 1',
         new Error('The count is broken'),
       );
     });
