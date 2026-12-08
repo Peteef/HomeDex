@@ -1,4 +1,6 @@
-const MODULE_ART_PATH = '/media/modules';
+import { assetUrl } from './assetUrl.ts';
+
+const MODULE_ART_FOLDER = 'modules';
 
 export const moduleArtUrl = (moduleId: string, file: string): string =>
-  `${MODULE_ART_PATH}/${moduleId}/${file}`;
+  assetUrl(`${MODULE_ART_FOLDER}/${moduleId}/${file}`);

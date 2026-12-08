@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { classNames } from '../classNames.ts';
 
-export interface ModuleArtProps {
+export interface AssetImageProps {
   src: string;
   className?: string;
 }
@@ -13,7 +13,7 @@ interface SettledArt {
   outcome: Outcome;
 }
 
-export const ModuleArt = ({ src, className }: ModuleArtProps) => {
+export const AssetImage = ({ src, className }: AssetImageProps) => {
   const [settled, setSettled] = useState<SettledArt | null>(null);
   const outcome = settled?.src === src ? settled.outcome : null;
 
