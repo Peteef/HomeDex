@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react';
 
 const NOTICE_DURATION_MS = 6_000;
 
-// A notice hides after 6 s, but not while the pointer or the focus is on it, so a keyboard user
-// can reach Undo. A new notice replaces the current one.
+// pause() stops the timer; resume() and show() start it again in full. Callers pause on hover and
+// focus so a keyboard user can reach the action.
 export const useNotice = <Notice>() => {
   const [notice, setNotice] = useState<Notice | null>(null);
   const [paused, setPaused] = useState(false);
