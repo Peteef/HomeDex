@@ -384,8 +384,9 @@ const oneSidedModules = [
   ...builtinModules.filter((name) => !name.startsWith(NODE_PREFIX)),
 ];
 
-// The globals package lists these for Node too, but Node gives them a value only when it starts
-// with --localstorage-file, which HomeDex does not use.
+// The globals package lists these for Node too, but on Node localStorage is undefined without
+// --localstorage-file, and sessionStorage is one in-memory store for the whole server process, not
+// one per browser tab.
 const BROWSER_STORAGE_GLOBALS = ['localStorage', 'sessionStorage', 'Storage'];
 
 const oneSidedGlobals = [
