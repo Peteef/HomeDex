@@ -4,29 +4,38 @@ import { describe, expect, it, vi } from 'vitest';
 import { UndoNotice } from '../UndoNotice.tsx';
 import type { UndoNoticeProps } from '../UndoNotice.tsx';
 
+const noticeProps = (props: Partial<UndoNoticeProps> = {}): UndoNoticeProps => ({
+  message: 'Entry deleted.',
+  canUndo: true,
+  undoing: false,
+  onUndo: vi.fn(),
+  onPause: vi.fn(),
+  onResume: vi.fn(),
+  ...props,
+});
+
 const renderNotice = (props: Partial<UndoNoticeProps> = {}) => {
-  const all: UndoNoticeProps = {
-    message: 'Entry deleted.',
-    canUndo: true,
-    undoing: false,
-    onUndo: vi.fn(),
-    onPause: vi.fn(),
-    onResume: vi.fn(),
-    ...props,
+  const all = noticeProps(props);
+  const view = render(<UndoNotice {...all} />);
+
+  return {
+    props: all,
+    view,
   };
-
-  render(<UndoNotice {...all} />);
-
-  return all;
 };
 
 describe('UndoNotice', () => {
   it('should announce the message when it appears', () => {
+    // Given
+    const { view } = renderNotice({ message: null });
+    const status = screen.getByRole('status');
+
     // When
-    renderNotice({ message: 'Entry deleted.' });
+    view.rerender(<UndoNotice {...noticeProps({ message: 'Entry deleted.' })} />);
 
     // Then
-    expect(screen.getByRole('status')).toHaveTextContent('Entry deleted.');
+    expect(screen.getByRole('status')).toBe(status);
+    expect(status).toHaveTextContent('Entry deleted.');
   });
 
   it('should keep the live region when there is no message', () => {
@@ -37,15 +46,24 @@ describe('UndoNotice', () => {
     expect(screen.getByRole('status')).toBeEmptyDOMElement();
   });
 
+  it('should render into the body when it is inside another element', () => {
+    // When
+    const { view } = renderNotice();
+
+    // Then
+    expect(view.container).toBeEmptyDOMElement();
+    expect(screen.getByRole('status').parentElement).toBe(document.body);
+  });
+
   it('should show Undo when undo is possible', () => {
     // Given
-    const { onUndo } = renderNotice({ canUndo: true });
+    const { props } = renderNotice({ canUndo: true });
 
     // When
     fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
 
     // Then
-    expect(onUndo).toHaveBeenCalledOnce();
+    expect(props.onUndo).toHaveBeenCalledOnce();
   });
 
   it('should show Undo in Polish when the language is Polish', async () => {
@@ -76,19 +94,43 @@ describe('UndoNotice', () => {
     expect(screen.getByRole('button', { name: 'Undo' })).toBeDisabled();
   });
 
-  it('should pause when hovered or focused and resume when left', () => {
+  it('should pause when hovered and resume when the pointer leaves', () => {
     // Given
-    const { onPause, onResume } = renderNotice({ canUndo: true });
+    const { props } = renderNotice({ canUndo: true });
     const undo = screen.getByRole('button', { name: 'Undo' });
 
     // When
     fireEvent.pointerEnter(undo);
+
+    // Then
+    expect(props.onPause).toHaveBeenCalledOnce();
+    expect(props.onResume).not.toHaveBeenCalled();
+
+    // When
     fireEvent.pointerLeave(undo);
+
+    // Then
+    expect(props.onPause).toHaveBeenCalledOnce();
+    expect(props.onResume).toHaveBeenCalledOnce();
+  });
+
+  it('should pause when focused and resume when the focus leaves', () => {
+    // Given
+    const { props } = renderNotice({ canUndo: true });
+    const undo = screen.getByRole('button', { name: 'Undo' });
+
+    // When
     fireEvent.focus(undo);
+
+    // Then
+    expect(props.onPause).toHaveBeenCalledOnce();
+    expect(props.onResume).not.toHaveBeenCalled();
+
+    // When
     fireEvent.blur(undo);
 
     // Then
-    expect(onPause).toHaveBeenCalledTimes(2);
-    expect(onResume).toHaveBeenCalledTimes(2);
+    expect(props.onPause).toHaveBeenCalledOnce();
+    expect(props.onResume).toHaveBeenCalledOnce();
   });
 });

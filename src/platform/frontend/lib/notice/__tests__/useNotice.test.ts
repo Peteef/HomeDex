@@ -69,7 +69,15 @@ describe('useNotice', () => {
     });
 
     act(() => {
-      vi.advanceTimersByTime(6_000);
+      vi.advanceTimersByTime(5_999);
+    });
+
+    // Then
+    expect(result.current.notice).toBe('Entry deleted.');
+
+    // When
+    act(() => {
+      vi.advanceTimersByTime(1);
     });
 
     // Then
@@ -111,7 +119,7 @@ describe('useNotice', () => {
     });
 
     act(() => {
-      vi.advanceTimersByTime(4_000);
+      vi.advanceTimersByTime(5_999);
     });
 
     // Then
@@ -119,14 +127,44 @@ describe('useNotice', () => {
 
     // When
     act(() => {
-      vi.advanceTimersByTime(2_000);
+      vi.advanceTimersByTime(1);
     });
 
     // Then
     expect(result.current.notice).toBeNull();
   });
 
-  it('should hide the notice at once', () => {
+  it('should start the time when a notice is shown while paused', () => {
+    // Given
+    const { result } = renderHook(() => useNotice<string>());
+
+    act(() => {
+      result.current.show('First entry deleted.');
+      result.current.pause();
+    });
+
+    // When
+    act(() => {
+      result.current.show('Second entry deleted.');
+    });
+
+    act(() => {
+      vi.advanceTimersByTime(5_999);
+    });
+
+    // Then
+    expect(result.current.notice).toBe('Second entry deleted.');
+
+    // When
+    act(() => {
+      vi.advanceTimersByTime(1);
+    });
+
+    // Then
+    expect(result.current.notice).toBeNull();
+  });
+
+  it('should hide the notice at once when hide is called', () => {
     // Given
     const { result } = renderHook(() => useNotice<string>());
 
