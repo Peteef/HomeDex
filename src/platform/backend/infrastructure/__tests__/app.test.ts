@@ -198,6 +198,7 @@ describe('app', () => {
         // Then
         expect(response.status).toBe(200);
         expect(response.headers['content-type']).toBe('image/webp');
+        expect(response.body).toEqual(Buffer.from('fake art'));
       });
 
       it("should answer 404 when a module's art file is missing", async () => {
