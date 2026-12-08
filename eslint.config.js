@@ -14,6 +14,7 @@ import ts from 'typescript';
 // APIs (#platform/*), never another module. Inside a module, the layers mirror the platform:
 // frontend/ has pages, components and features, backend/ has domain and routes. The manifest uses
 // only #platform/shared, the frontend #platform/frontend and the backend #platform/backend.
+// shared/ holds what both sides of one module import; it uses only #platform/shared.
 const SAME_MODULE = '{{ from.captured.id }}';
 const SAME_NAME = '{{ from.captured.name }}';
 
@@ -30,6 +31,7 @@ const MODULE_ELEMENTS = [
   { type: 'module-domain', pattern: 'src/modules/*/backend/domain/*', capture: ['id', 'name'] },
   { type: 'module-routes', pattern: 'src/modules/*/backend/routes', capture: ['id'] },
   { type: 'module-backend', pattern: 'src/modules/*/backend', capture: ['id'] },
+  { type: 'module-shared', pattern: 'src/modules/*/shared', capture: ['id'] },
   { type: 'module', pattern: 'src/modules/*', capture: ['id'] },
 ];
 
@@ -57,6 +59,7 @@ const entrypointOf = (type, folder) => ({
 });
 
 const component = inModule('module-component');
+const shared = inModule('module-shared');
 const featureEntrypoint = entrypointOf('module-feature', 'frontend/features');
 
 // The module's useText hook, which every part of its frontend may use, like lib/i18n in the platform.
@@ -72,13 +75,14 @@ const backendApis = [platformApi('backend'), platformApi('shared'), platformTest
 
 // For each element type of a module, what it may import.
 const MODULE_POLICIES = {
-  'module-component': [component, text, ...frontendApis],
-  'module-locales': [inModule('module-locales'), ...frontendApis],
+  'module-component': [component, text, shared, ...frontendApis],
+  'module-locales': [inModule('module-locales'), shared, ...frontendApis],
   'module-feature': [
     sameElement('module-feature'),
     featureEntrypoint,
     component,
     text,
+    shared,
     ...frontendApis,
   ],
   'module-page': [
@@ -87,6 +91,7 @@ const MODULE_POLICIES = {
     featureEntrypoint,
     text,
     manifest,
+    shared,
     ...frontendApis,
   ],
   'module-frontend': [
@@ -96,17 +101,20 @@ const MODULE_POLICIES = {
     featureEntrypoint,
     text,
     manifest,
+    shared,
     ...frontendApis,
   ],
-  'module-domain': [sameElement('module-domain'), domainEntrypoint, ...backendApis],
-  'module-routes': [inModule('module-routes'), domainEntrypoint, ...backendApis],
+  'module-domain': [sameElement('module-domain'), domainEntrypoint, shared, ...backendApis],
+  'module-routes': [inModule('module-routes'), domainEntrypoint, shared, ...backendApis],
   'module-backend': [
     inModule('module-backend'),
     inModule('module-routes'),
     domainEntrypoint,
     manifest,
+    shared,
     ...backendApis,
   ],
+  'module-shared': [shared, platformApi('shared')],
   // The manifest, and anything else at a module's root.
   module: [platformApi('shared')],
 };
@@ -328,6 +336,7 @@ export const temporalRules = {
     'src/platform/frontend/**/*.{ts,tsx}',
     'src/platform/shared/**/*.ts',
     'src/modules/*/frontend/**/*.{ts,tsx}',
+    'src/modules/*/shared/**/*.ts',
   ],
   rules: {
     'no-restricted-globals': [
