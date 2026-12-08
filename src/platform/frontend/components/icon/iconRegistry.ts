@@ -21,6 +21,7 @@ import {
   Star,
   Utensils,
   Wallet,
+  Weight,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { isIconName } from '../../../shared/icons/iconNames.ts';
@@ -48,6 +49,7 @@ const ICONS = {
   work: Briefcase,
   star: Star,
   plant: Sprout,
+  weight: Weight,
 } as const satisfies Record<IconName, LucideIcon>;
 
 const FALLBACK_ICON: LucideIcon = CircleHelp;

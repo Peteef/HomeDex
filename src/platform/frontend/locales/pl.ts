@@ -134,6 +134,7 @@ const pl = {
         work: 'Praca',
         star: 'Gwiazdka',
         plant: 'Roślina',
+        weight: 'Ciężarek',
       },
     },
   },

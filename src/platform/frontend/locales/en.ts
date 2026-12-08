@@ -127,6 +127,7 @@ const en = {
         work: 'Work',
         star: 'Star',
         plant: 'Plant',
+        weight: 'Weight',
       },
     },
   },
