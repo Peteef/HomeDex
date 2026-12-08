@@ -1,11 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createTestDatabase } from '../../__tests__/helpers.ts';
+import { createTestDatabase, createTestUser, testServices } from '../../__tests__/helpers.ts';
 import { currentUser } from '../../http/auth/currentUser.ts';
 import { logger } from '../../logger.ts';
 import { moduleContext } from '../moduleContext.ts';
 import { tileBadges } from '../tileBadges.ts';
 
 const TODAY = () => '2026-04-01';
+const NO_ACCOUNTS = () => [];
 
 describe('moduleContext', () => {
   afterEach(() => {
@@ -17,7 +18,7 @@ describe('moduleContext', () => {
     const storage = createTestDatabase();
 
     // When
-    const ctx = moduleContext('notes', storage, TODAY, tileBadges());
+    const ctx = moduleContext('notes', storage, TODAY, tileBadges(), NO_ACCOUNTS);
 
     // Then
     expect(ctx.id).toBe('notes');
@@ -33,7 +34,15 @@ describe('moduleContext', () => {
     const info = vi.spyOn(logger, 'info').mockImplementation(() => undefined);
     const warn = vi.spyOn(logger, 'warn').mockImplementation(() => undefined);
     const error = vi.spyOn(logger, 'error').mockImplementation(() => undefined);
-    const moduleLogger = moduleContext('notes', createTestDatabase(), TODAY, tileBadges()).logger;
+
+    const moduleLogger = moduleContext(
+      'notes',
+      createTestDatabase(),
+      TODAY,
+      tileBadges(),
+      NO_ACCOUNTS,
+    ).logger;
+
     const details = { id: 1 };
 
     // When
@@ -50,7 +59,7 @@ describe('moduleContext', () => {
   it('should give the badge count to the tile badges under the module id when the module sets it', () => {
     // Given
     const badges = tileBadges();
-    const ctx = moduleContext('notes', createTestDatabase(), TODAY, badges);
+    const ctx = moduleContext('notes', createTestDatabase(), TODAY, badges, NO_ACCOUNTS);
 
     // When
     ctx.setTileBadge(() => 3);
@@ -65,7 +74,7 @@ describe('moduleContext', () => {
     const error = vi.spyOn(logger, 'error').mockImplementation(() => undefined);
     const badges = tileBadges();
     const failure = new Error('database locked');
-    const ctx = moduleContext('notes', createTestDatabase(), TODAY, badges);
+    const ctx = moduleContext('notes', createTestDatabase(), TODAY, badges, NO_ACCOUNTS);
 
     ctx.setTileBadge(() => {
       throw failure;
@@ -77,5 +86,57 @@ describe('moduleContext', () => {
     // Then
     expect(count).toBe(0);
     expect(error).toHaveBeenCalledWith('[notes] The tile badge failed', failure);
+  });
+
+  describe('accounts', () => {
+    it('should list the active accounts sorted by id when called', async () => {
+      // Given
+      const storage = createTestDatabase();
+      const { accounts } = testServices(storage);
+      await createTestUser(storage, 'Misty');
+      await createTestUser(storage, 'Ash');
+      const ctx = moduleContext('notes', storage, TODAY, tileBadges(), () => accounts.list());
+
+      // When
+      const listed = ctx.accounts();
+
+      // Then
+      expect(listed).toEqual([
+        { id: 1, username: 'Misty' },
+        { id: 2, username: 'Ash' },
+      ]);
+    });
+
+    it('should leave out an archived account', async () => {
+      // Given
+      const storage = createTestDatabase();
+      const { accounts } = testServices(storage);
+      await createTestUser(storage, 'Misty');
+      await createTestUser(storage, 'Ash');
+      accounts.archive('Misty');
+      const ctx = moduleContext('notes', storage, TODAY, tileBadges(), () => accounts.list());
+
+      // When
+      const listed = ctx.accounts();
+
+      // Then
+      expect(listed).toEqual([{ id: 2, username: 'Ash' }]);
+    });
+
+    it('should show the new username when an account was renamed', async () => {
+      // Given
+      const storage = createTestDatabase();
+      const { accounts } = testServices(storage);
+      await createTestUser(storage, 'Misty');
+      const ctx = moduleContext('notes', storage, TODAY, tileBadges(), () => accounts.list());
+      const before = ctx.accounts();
+
+      // When
+      await accounts.edit('Misty', { username: 'Brock' });
+
+      // Then
+      expect(before).toEqual([{ id: 1, username: 'Misty' }]);
+      expect(ctx.accounts()).toEqual([{ id: 1, username: 'Brock' }]);
+    });
   });
 });

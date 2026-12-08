@@ -1,4 +1,6 @@
 import { Router } from 'express';
+import type { Account } from '../../domain/accounts/index.ts';
+import type { CurrentUser } from '../../domain/auth/index.ts';
 import { currentUser } from '../http/auth/currentUser.ts';
 import { logger } from '../logger.ts';
 import type { Logger } from '../logger.ts';
@@ -28,17 +30,28 @@ const moduleLogger = (id: string): Logger => {
   };
 };
 
+const toCurrentUser = ({ id, username }: Account): CurrentUser => ({
+  id,
+  username,
+});
+
 export const moduleContext = (
   id: string,
   storage: Storage,
   today: () => string,
   tileBadges: TileBadges,
+  listActiveAccounts: () => Account[],
 ): ModuleContext => {
   const logger = moduleLogger(id);
 
   const setTileBadge = (count: () => number): void => {
     tileBadges.set(id, count, logger);
   };
+
+  const accounts = (): CurrentUser[] =>
+    listActiveAccounts()
+      .map(toCurrentUser)
+      .toSorted((a, b) => a.id - b.id);
 
   return {
     id,
@@ -48,5 +61,6 @@ export const moduleContext = (
     logger,
     today,
     setTileBadge,
+    accounts,
   };
 };

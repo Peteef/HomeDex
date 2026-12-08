@@ -16,6 +16,8 @@ export interface ModuleContext {
   // The platform calls `count` on every tiles request, so it must be cheap and synchronous.
   // A module sets its badge at most once, in `register`.
   setTileBadge: (count: () => number) => void;
+  // The active accounts, sorted by id. Read on every call, so a rename or an archive shows at once.
+  accounts: () => CurrentUser[];
 }
 
 export type RegisterModule = (ctx: ModuleContext) => void;
