@@ -225,13 +225,14 @@ describe('lint rules', () => {
       },
     );
 
-    it.each([`${shared}/bad-document.ts`, `${shared}/bad-process.ts`])(
-      'should reject globals of one side only in shared code: %s',
-      async (file) => {
-        // When / Then
-        expect(await violationsOf(file)).toContain('no-restricted-globals');
-      },
-    );
+    it.each([
+      `${shared}/bad-document.ts`,
+      `${shared}/bad-process.ts`,
+      `${shared}/bad-local-storage.ts`,
+    ])('should reject globals of one side only in shared code: %s', async (file) => {
+      // When / Then
+      expect(await violationsOf(file)).toContain('no-restricted-globals');
+    });
 
     it('should allow test tooling in the tests of shared code', async () => {
       // When / Then
@@ -328,6 +329,7 @@ describe('lint rules', () => {
       'src/platform/shared/bad-temporal.ts',
       'src/modules/alpha/frontend/bad-temporal.ts',
       'src/modules/alpha/shared/bad-temporal.ts',
+      'src/modules/alpha/shared/__tests__/bad-temporal.ts',
     ])('should reject %s', async (file) => {
       // When / Then
       expect(await violationsOf(file)).toContain('no-restricted-globals');
