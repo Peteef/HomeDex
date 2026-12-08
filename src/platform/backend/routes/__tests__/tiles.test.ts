@@ -447,8 +447,10 @@ describe('tiles API', () => {
       logged = vi.spyOn(logger, 'error').mockImplementation(() => undefined);
       const db = createTestDatabase();
       await createTestUser(db, 'Ash');
+      await createTestUser(db, 'Misty');
       ctx = createTestApp({}, { db, modules: await setUpModules(db, fixtures('badges')) });
       ash = await sessionCookieFor(ctx.app, 'Ash');
+      misty = await sessionCookieFor(ctx.app, 'Misty');
     });
 
     afterEach(() => {
@@ -467,9 +469,19 @@ describe('tiles API', () => {
         ['module', 'broken', 0],
         ['module', 'counted', 3],
         ['module', 'idle', 0],
+        ['module', 'personal', 1],
         ['module', 'quiet', 0],
         ['link', null, 0],
       ]);
+    });
+
+    it('should show each signed-in user their own count when the badge depends on the account', async () => {
+      // When
+      const [ashBadges, mistyBadges] = await Promise.all([badgesFor(ash), badgesFor(misty)]);
+
+      // Then
+      expect(ashBadges).toContainEqual(['module', 'personal', 1]);
+      expect(mistyBadges).toContainEqual(['module', 'personal', 2]);
     });
 
     it('should answer 200 and log the error when a badge count throws', async () => {

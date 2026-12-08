@@ -5,7 +5,7 @@ import { currentUser } from '../http/auth/currentUser.ts';
 import { logger } from '../logger.ts';
 import type { Logger } from '../logger.ts';
 import type { Storage } from '../storage/index.ts';
-import type { TileBadges } from './tileBadges.ts';
+import type { TileBadgeCount, TileBadges } from './tileBadges.ts';
 import type { ModuleContext } from './types.ts';
 
 const moduleLogger = (id: string): Logger => {
@@ -44,7 +44,7 @@ export const moduleContext = (
 ): ModuleContext => {
   const logger = moduleLogger(id);
 
-  const setTileBadge = (count: () => number): void => {
+  const setTileBadge = (count: TileBadgeCount): void => {
     tileBadges.set(id, count, logger);
   };
 
