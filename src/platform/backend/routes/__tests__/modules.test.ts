@@ -95,6 +95,24 @@ describe('modules API', () => {
       expect(response.body).toEqual({ today: '2026-04-01' });
     });
 
+    it('should give a module the active accounts', async () => {
+      // Given
+      await createTestUser(ctx.db, 'Misty');
+
+      // When
+      const response = await request(ctx.app).get('/api/m/notes/accounts').set('Cookie', ash);
+
+      // Then
+      expect(response.status).toBe(200);
+
+      expect(response.body).toEqual({
+        accounts: [
+          { id: 1, username: 'Ash' },
+          { id: 2, username: 'Misty' },
+        ],
+      });
+    });
+
     it("should prefix a module's log lines with its id", async () => {
       // Given
       const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
