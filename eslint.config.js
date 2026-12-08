@@ -9,6 +9,7 @@ import i18next from 'eslint-plugin-i18next';
 import { defineConfig } from 'eslint/config';
 import tseslint from 'typescript-eslint';
 import ts from 'typescript';
+import { builtinModules } from 'node:module';
 
 // Platform never imports modules. A module imports only its own files and the platform public
 // APIs (#platform/*), never another module. Inside a module, the layers mirror the platform:
@@ -114,7 +115,7 @@ const MODULE_POLICIES = {
     shared,
     ...backendApis,
   ],
-  'module-shared': [shared, platformApi('shared')],
+  'module-shared': [platformApi('shared')],
   // The manifest, and anything else at a module's root.
   module: [platformApi('shared')],
 };
@@ -330,34 +331,75 @@ export const sharedRules = {
 
 // tsconfig types Temporal for every file, but not every browser ships it yet. The UI gets its
 // dates from the API and formats them with Intl, so only server code may use it.
+const noTemporal = {
+  name: 'Temporal',
+  message: 'Temporal is for server code only: not every browser has it.',
+};
+
 /** @type {import('eslint').Linter.Config} */
 export const temporalRules = {
   files: [
     'src/platform/frontend/**/*.{ts,tsx}',
     'src/platform/shared/**/*.ts',
     'src/modules/*/frontend/**/*.{ts,tsx}',
-    'src/modules/*/shared/**/*.ts',
   ],
-  rules: {
-    'no-restricted-globals': [
-      'error',
-      { name: 'Temporal', message: 'Temporal is for server code only: not every browser has it.' },
-    ],
-  },
+  rules: { 'no-restricted-globals': ['error', noTemporal] },
 };
 
 // The platform's test kits (#platform/<side>/testing) live in __tests__ and are left out of the
 // Docker image, so a module may import them only from its own tests.
+const noTestKit = {
+  regex: '^#platform/[^/]+/testing$',
+  message: "A platform test kit is only for a module's tests.",
+};
+
 /** @type {import('eslint').Linter.Config} */
 export const moduleTestKitRules = {
   files: ['src/modules/**/*.{ts,tsx}'],
   ignores: ['**/__tests__/**'],
-  rules: restrictImports([
-    {
-      regex: '^#platform/[^/]+/testing$',
-      message: "A platform test kit is only for a module's tests.",
-    },
-  ]),
+  rules: restrictImports([noTestKit]),
+};
+
+// Both the browser and the server load a module's shared/ code, so it may use neither side's own
+// APIs: no React, no browser-only globals such as `document`, no Node built-ins, no Temporal.
+// This block comes after temporalRules and moduleTestKitRules and replaces their settings for
+// these files, so it repeats them.
+const NODE_PREFIX = 'node:';
+
+const SHARED_CODE_MESSAGE =
+  "A module's shared code runs in the browser and on the server: no React, browser-only globals or Node built-ins.";
+
+const restrictedForSharedCode = (name) => ({
+  name,
+  message: SHARED_CODE_MESSAGE,
+});
+
+const browserOnlyGlobals = Object.keys(globals.browser).filter(
+  (name) => !(name in globals.node) && !(name in globals.es2021),
+);
+
+/** @type {import('eslint').Linter.Config} */
+export const moduleSharedRules = {
+  files: ['src/modules/*/shared/**/*.ts'],
+  rules: {
+    'no-restricted-imports': [
+      'error',
+      {
+        paths: builtinModules
+          .filter((name) => !name.startsWith(NODE_PREFIX))
+          .map(restrictedForSharedCode),
+        patterns: [
+          { regex: `^(${NODE_PREFIX}|react(-dom)?(/|$))`, message: SHARED_CODE_MESSAGE },
+          noTestKit,
+        ],
+      },
+    ],
+    'no-restricted-globals': [
+      'error',
+      noTemporal,
+      ...browserOnlyGlobals.map(restrictedForSharedCode),
+    ],
+  },
 };
 
 // A returned object with several properties is written one property per line, as in
@@ -633,6 +675,7 @@ export default defineConfig(
   sharedRules,
   temporalRules,
   moduleTestKitRules,
+  moduleSharedRules,
   { files: ['*.js', '*.ts'], languageOptions: { globals: globals.node } },
   { files: ['*.js'], extends: [tseslint.configs.disableTypeChecked] },
   prettier,

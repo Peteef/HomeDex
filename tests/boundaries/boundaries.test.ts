@@ -6,6 +6,7 @@ import {
   boundaryRules,
   domainRules,
   frontendRules,
+  moduleSharedRules,
   moduleTestKitRules,
   sharedRules,
   styleRules,
@@ -36,6 +37,7 @@ const options: ESLint.Options = {
     sharedRules,
     temporalRules,
     moduleTestKitRules,
+    moduleSharedRules,
     styleRules,
   ],
 };
@@ -199,9 +201,29 @@ describe('lint rules', () => {
       expect(await violationsOf(`${alpha}/bad-shared.ts`)).toContain('boundaries/dependencies');
     });
 
-    it("should reject Temporal in a module's shared folder", async () => {
+    it('should allow shared code to import a package such as zod', async () => {
       // When / Then
-      expect(await violationsOf(`${shared}/bad-temporal.ts`)).toContain('no-restricted-globals');
+      expect(await violationsOf(`${shared}/ok-package.ts`)).toEqual([]);
+    });
+
+    it.each([
+      `${shared}/bad-react.ts`,
+      `${shared}/bad-react-dom.ts`,
+      `${shared}/bad-node-prefixed.ts`,
+      `${shared}/bad-node-bare.ts`,
+    ])('should reject React and Node built-ins in shared code: %s', async (file) => {
+      // When / Then
+      expect(await violationsOf(file)).toContain('no-restricted-imports');
+    });
+
+    it('should reject browser-only globals in shared code', async () => {
+      // When / Then
+      expect(await violationsOf(`${shared}/bad-document.ts`)).toContain('no-restricted-globals');
+    });
+
+    it('should allow globals both the browser and Node have in shared code', async () => {
+      // When / Then
+      expect(await violationsOf(`${shared}/ok-common-globals.ts`)).toEqual([]);
     });
   });
 
@@ -288,6 +310,7 @@ describe('lint rules', () => {
       'src/platform/frontend/pages/home/bad-temporal.ts',
       'src/platform/shared/bad-temporal.ts',
       'src/modules/alpha/frontend/bad-temporal.ts',
+      'src/modules/alpha/shared/bad-temporal.ts',
     ])('should reject %s', async (file) => {
       // When / Then
       expect(await violationsOf(file)).toContain('no-restricted-globals');
