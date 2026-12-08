@@ -106,6 +106,9 @@ describe('modules API', () => {
       const after = await request(ctx.app).get('/api/m/notes/accounts').set('Cookie', ash);
 
       // Then
+      expect(before.status).toBe(200);
+      expect(after.status).toBe(200);
+
       expect(before.body).toEqual({
         accounts: [
           { id: 1, username: 'Ash' },
