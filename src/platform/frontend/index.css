@@ -32,6 +32,14 @@
   --color-avatar-orange: #a14f00;
   --color-avatar-teal: #00737a;
 
+  /* Chart series, each at least 3:1 against panels, cards, paper and surface. */
+  --color-dex-series-1: #b82530;
+  --color-dex-series-2: #1d5fae;
+  --color-dex-series-3: #26702b;
+  --color-dex-series-4: #7340b0;
+  --color-dex-series-5: #974a00;
+  --color-dex-series-6: #006870;
+
   --font-sans:
     ui-rounded, 'SF Pro Rounded', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 
@@ -93,6 +101,12 @@
   --color-dex-card: rgb(42 51 86 / 0.9);
   --color-dex-rim: rgb(255 228 184 / 0.2);
   --color-dex-shade: #05070f;
+  --color-dex-series-1: #ff8a80;
+  --color-dex-series-2: #82b8ff;
+  --color-dex-series-3: #7fd88a;
+  --color-dex-series-4: #c9a2ff;
+  --color-dex-series-5: #ffb060;
+  --color-dex-series-6: #5fd4d4;
   --shadow-panel: 0 10px 40px rgb(5 7 15 / 0.5);
 }
 

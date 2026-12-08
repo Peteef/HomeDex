@@ -88,6 +88,15 @@ const WHITE: Rgb = [255, 255, 255];
 const STATUS_TEXT = ['dex-red-text', 'dex-amber-text', 'dex-green-text', 'dex-blue-text'];
 const PANEL_TEXT = ['dex-ink', 'dex-ink-muted', ...STATUS_TEXT];
 
+const SERIES = [
+  'dex-series-1',
+  'dex-series-2',
+  'dex-series-3',
+  'dex-series-4',
+  'dex-series-5',
+  'dex-series-6',
+];
+
 const STATUS_PILLS = [
   ['dex-red-text', 'dex-red-soft'],
   ['dex-amber-text', 'dex-amber-soft'],
@@ -143,6 +152,25 @@ describe.each(THEMES)('%s theme tokens', (_theme, palette) => {
       // Then
       expect(ratio).toBeGreaterThanOrEqual(MIN_BORDER_CONTRAST);
     });
+
+    it.each(SERIES)('should keep %s at least 3:1 against the panel', (token) => {
+      // When
+      const ratio = contrast(solid(palette, token), panel);
+
+      // Then
+      expect(ratio).toBeGreaterThanOrEqual(MIN_BORDER_CONTRAST);
+    });
+
+    it.each(SERIES)('should keep %s at least 3:1 on a tile card', (token) => {
+      // Given
+      const card = over(palette, 'dex-card', panel);
+
+      // When
+      const ratio = contrast(solid(palette, token), card);
+
+      // Then
+      expect(ratio).toBeGreaterThanOrEqual(MIN_BORDER_CONTRAST);
+    });
   });
 
   it.each(PANEL_TEXT)('should keep %s at least 4.5:1 in a dialog', (token) => {
@@ -186,6 +214,22 @@ describe.each(THEMES)('%s theme tokens', (_theme, palette) => {
 
     // Then
     expect(ratio).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST);
+  });
+
+  it.each(SERIES)('should keep %s at least 3:1 on dex-paper', (token) => {
+    // When
+    const ratio = contrast(solid(palette, token), solid(palette, 'dex-paper'));
+
+    // Then
+    expect(ratio).toBeGreaterThanOrEqual(MIN_BORDER_CONTRAST);
+  });
+
+  it.each(SERIES)('should keep %s at least 3:1 on dex-surface', (token) => {
+    // When
+    const ratio = contrast(solid(palette, token), solid(palette, 'dex-surface'));
+
+    // Then
+    expect(ratio).toBeGreaterThanOrEqual(MIN_BORDER_CONTRAST);
   });
 
   it('should keep the input border at least 3:1 against a dialog', () => {
