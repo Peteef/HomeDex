@@ -123,6 +123,20 @@ describe('moduleContext', () => {
       expect(listed).toEqual([{ id: 2, username: 'Ash' }]);
     });
 
+    it('should pass on the error when the accounts service fails', () => {
+      // Given
+      const failure = new Error('database locked');
+
+      const listAccounts = () => {
+        throw failure;
+      };
+
+      const ctx = moduleContext('notes', createTestDatabase(), TODAY, tileBadges(), listAccounts);
+
+      // When / Then
+      expect(() => ctx.accounts()).toThrow(failure);
+    });
+
     it('should show the new username when an account was renamed', async () => {
       // Given
       const storage = createTestDatabase();
