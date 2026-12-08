@@ -22,6 +22,7 @@ src/modules/<id>/
     routes/              thin HTTP handlers: validate, call a domain service, shape the response
     migrations/          NNN_name.sql
     dev-data/            mock data for testing by hand: index.ts exports devData (see Data)
+  shared/                code both sides import: limits, schemas, payload types (optional)
 ```
 
 `backend/` is optional: a module may be only a page.
@@ -254,6 +255,7 @@ Keep a ternary when the value needs the condition to narrow its type, is built b
 ## Rules
 
 - A module imports only its own files and the platform's public APIs: `manifest.ts` only `#platform/shared`, `frontend/` only `#platform/frontend` and `#platform/shared`, `backend/` only `#platform/backend` and `#platform/shared`. Never another module, never the platform's internals. Packages from `package.json` (React, React Router, TanStack Query, zod) are fine.
+- `shared/` imports only its own files, `#platform/shared` and packages, and both sides of the same module may import it (the manifest may not). The browser loads it too, so it holds no React, DOM, Node built-ins or `Temporal`: limits, zod schemas, payload types and small pure functions, so the form and the server accept the same input.
 - To compare or search text the way quick-find does, without regard to case or diacritics ("Żółw" matches "zolw"), fold both sides with `foldText` from `#platform/shared`, in the frontend and the backend alike.
 - Inside a module the platform's layer rules apply: components are pure and import no pages or features; features and domains are used only through their `index.ts`; domains do not import routes. `npm run verify` checks all of it with lint.
 - The contract test (`tests/modules/contract.test.ts`) checks every module: the required files exist, the manifest is valid, the id matches the folder, every supported language has a locale file with `manifest.name`, and every table carries the prefix.
@@ -261,7 +263,7 @@ Keep a ternary when the value needs the condition to narrow its type, is built b
 
 ## Tests
 
-Unit tests live in `__tests__/` folders next to the code, as in the platform (`frontend/**/__tests__/*.test.tsx` runs in jsdom, `backend/**/__tests__/*.test.ts` in Node). End-to-end tests for a module's page go in `e2e/`.
+Unit tests live in `__tests__/` folders next to the code, as in the platform (`frontend/**/__tests__/*.test.tsx` runs in jsdom, `backend/**/__tests__/*.test.ts` and `shared/**/__tests__/*.test.ts` in Node). End-to-end tests for a module's page go in `e2e/`.
 
 The platform has a test kit for each side, importable only from a module's `__tests__` (lint checks it; the Docker image leaves the kits out):
 

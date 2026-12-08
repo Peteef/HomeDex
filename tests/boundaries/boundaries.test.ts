@@ -140,6 +140,71 @@ describe('lint rules', () => {
     });
   });
 
+  describe('module shared folder', () => {
+    const alpha = 'src/modules/alpha';
+    const shared = `${alpha}/shared`;
+
+    it("should allow shared code to import the module's other shared files and #platform/shared", async () => {
+      // When / Then
+      expect(await violationsOf(`${shared}/ok-own-files.ts`)).toEqual([]);
+    });
+
+    it.each([
+      `${alpha}/frontend/ok-shared.ts`,
+      `${alpha}/frontend/pages/list/ok-shared.ts`,
+      `${alpha}/frontend/components/row/ok-shared.ts`,
+      `${alpha}/frontend/features/items/ok-shared.ts`,
+      `${alpha}/frontend/locales/ok-shared.ts`,
+    ])("should allow a module's frontend to import its own shared folder: %s", async (file) => {
+      // When / Then
+      expect(await violationsOf(file)).toEqual([]);
+    });
+
+    it.each([
+      `${alpha}/backend/ok-shared.ts`,
+      `${alpha}/backend/domain/notes/ok-shared.ts`,
+      `${alpha}/backend/routes/ok-shared.ts`,
+    ])("should allow a module's backend domain and routes to import it: %s", async (file) => {
+      // When / Then
+      expect(await violationsOf(file)).toEqual([]);
+    });
+
+    it.each([`${shared}/bad-frontend.ts`, `${shared}/bad-backend.ts`])(
+      "should reject shared code that imports the module's frontend or backend: %s",
+      async (file) => {
+        // When / Then
+        expect(await violationsOf(file)).toContain('boundaries/dependencies');
+      },
+    );
+
+    it.each([`${shared}/bad-frontend-api.ts`, `${shared}/bad-backend-api.ts`])(
+      'should reject shared code that imports #platform/frontend or #platform/backend: %s',
+      async (file) => {
+        // When / Then
+        expect(await violationsOf(file)).toContain('boundaries/dependencies');
+      },
+    );
+
+    it.each([
+      `${shared}/bad-other-shared.ts`,
+      `${alpha}/frontend/bad-other-shared.ts`,
+      `${alpha}/backend/domain/notes/bad-other-shared.ts`,
+    ])("should reject another module's shared folder: %s", async (file) => {
+      // When / Then
+      expect(await violationsOf(file)).toContain('boundaries/dependencies');
+    });
+
+    it("should reject the shared folder in the module's root files, such as the manifest", async () => {
+      // When / Then
+      expect(await violationsOf(`${alpha}/bad-shared.ts`)).toContain('boundaries/dependencies');
+    });
+
+    it("should reject Temporal in a module's shared folder", async () => {
+      // When / Then
+      expect(await violationsOf(`${shared}/bad-temporal.ts`)).toContain('no-restricted-globals');
+    });
+  });
+
   describe('domains', () => {
     const backend = 'src/platform/backend';
 
