@@ -200,14 +200,6 @@ describe.each(THEMES)('%s theme tokens', (_theme, palette) => {
     expect(ratio).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST);
   });
 
-  it('should give each series a different colour when compared within the theme', () => {
-    // When
-    const values = new Set(SERIES.map((token) => tokenValue(palette, token)));
-
-    // Then
-    expect(values.size).toBe(6);
-  });
-
   it('should keep white text on the primary button at least 4.5:1', () => {
     // When
     const ratio = contrast(WHITE, solid(palette, 'dex-red'));
@@ -238,6 +230,14 @@ describe.each(THEMES)('%s theme tokens', (_theme, palette) => {
 
     // Then
     expect(ratio).toBeGreaterThanOrEqual(MIN_BORDER_CONTRAST);
+  });
+
+  it('should give each series a different colour when compared within the theme', () => {
+    // When
+    const values = new Set(SERIES.map((token) => tokenValue(palette, token)));
+
+    // Then
+    expect(values.size).toBe(6);
   });
 
   it('should keep the input border at least 3:1 against a dialog', () => {
