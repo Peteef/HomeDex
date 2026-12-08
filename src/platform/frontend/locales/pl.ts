@@ -34,6 +34,9 @@ const pl = {
       badge_many: '{{count}} czeka',
       badge_other: '{{count}} czeka',
     },
+    undoNotice: {
+      undo: 'Cofnij',
+    },
   },
   login: {
     picker: {

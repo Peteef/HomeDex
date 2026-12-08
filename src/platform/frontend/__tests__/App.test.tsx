@@ -202,6 +202,7 @@ describe('App', () => {
         'ModulePage',
         'Panel',
         'TextInput',
+        'UndoNotice',
         'assetUrl',
         'del',
         'getJson',
@@ -212,6 +213,7 @@ describe('App', () => {
         'textHook',
         'useCurrentUser',
         'useLiveQuery',
+        'useNotice',
       ]);
     });
   });
