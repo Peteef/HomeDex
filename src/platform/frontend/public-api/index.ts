@@ -1,4 +1,6 @@
 // Public API of the platform frontend: the only thing modules may import (as #platform/frontend).
+export { AssetImage } from '../components/asset-image/AssetImage.tsx';
+export type { AssetImageProps } from '../components/asset-image/AssetImage.tsx';
 export { Button } from '../components/button/Button.tsx';
 export type { ButtonProps, ButtonVariant } from '../components/button/Button.tsx';
 export { Dialog } from '../components/dialog/Dialog.tsx';
@@ -11,8 +13,6 @@ export type { ModulePageProps } from '../ModulePage.tsx';
 export { LoadFailed } from '../components/load-failed/LoadFailed.tsx';
 export type { LoadFailedProps } from '../components/load-failed/LoadFailed.tsx';
 export { LoadingStatus } from '../components/loading-status/LoadingStatus.tsx';
-export { ModuleArt } from '../components/module-art/ModuleArt.tsx';
-export type { ModuleArtProps } from '../components/module-art/ModuleArt.tsx';
 export { TextInput } from '../components/text-input/TextInput.tsx';
 export type { TextInputProps } from '../components/text-input/TextInput.tsx';
 export { Icon } from '../components/icon/Icon.tsx';
@@ -25,4 +25,4 @@ export { useCurrentUser } from '../features/auth/index.ts';
 export type { CurrentUser } from '../features/auth/index.ts';
 export { ApiError, del, getJson, post, postForJson, put } from '../lib/http/index.ts';
 export { useLiveQuery } from '../lib/live-query/index.ts';
-export { moduleArtUrl } from '../lib/media/index.ts';
+export { assetUrl, moduleArtUrl } from '../lib/media/index.ts';

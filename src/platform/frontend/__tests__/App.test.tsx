@@ -191,6 +191,7 @@ describe('App', () => {
       // Then
       expect(Object.keys(api).sort()).toEqual([
         'ApiError',
+        'AssetImage',
         'Button',
         'Dialog',
         'ICON_NAMES',
@@ -198,10 +199,10 @@ describe('App', () => {
         'IconButton',
         'LoadFailed',
         'LoadingStatus',
-        'ModuleArt',
         'ModulePage',
         'Panel',
         'TextInput',
+        'assetUrl',
         'del',
         'getJson',
         'moduleArtUrl',

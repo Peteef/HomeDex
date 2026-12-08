@@ -1,6 +1,6 @@
 import { fireEvent, render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { ModuleArt } from '../ModuleArt.tsx';
+import { AssetImage } from '../AssetImage.tsx';
 
 const ART = '/media/modules/shopping-list/banner.webp';
 const OTHER_ART = '/media/modules/shopping-list/basket.webp';
@@ -15,10 +15,10 @@ const imageIn = (container: HTMLElement): HTMLImageElement => {
   return image;
 };
 
-describe('ModuleArt', () => {
+describe('AssetImage', () => {
   it('should hide the image when it is still loading', () => {
     // When
-    const { container } = render(<ModuleArt src={ART} />);
+    const { container } = render(<AssetImage src={ART} />);
 
     // Then
     expect(imageIn(container)).toHaveAttribute('src', ART);
@@ -27,7 +27,7 @@ describe('ModuleArt', () => {
 
   it('should show the image when it has loaded', () => {
     // Given
-    const { container } = render(<ModuleArt src={ART} />);
+    const { container } = render(<AssetImage src={ART} />);
 
     // When
     fireEvent.load(imageIn(container));
@@ -38,7 +38,7 @@ describe('ModuleArt', () => {
 
   it('should render nothing when the image fails to load', () => {
     // Given
-    const { container } = render(<ModuleArt src={ART} />);
+    const { container } = render(<AssetImage src={ART} />);
 
     // When
     fireEvent.error(imageIn(container));
@@ -49,7 +49,7 @@ describe('ModuleArt', () => {
 
   it('should hide the image from screen readers when shown', () => {
     // Given
-    const { container } = render(<ModuleArt src={ART} />);
+    const { container } = render(<AssetImage src={ART} />);
 
     // When
     fireEvent.load(imageIn(container));
@@ -61,11 +61,11 @@ describe('ModuleArt', () => {
 
   it('should try again when the src changes after a failure', () => {
     // Given
-    const { container, rerender } = render(<ModuleArt src={ART} />);
+    const { container, rerender } = render(<AssetImage src={ART} />);
     fireEvent.error(imageIn(container));
 
     // When
-    rerender(<ModuleArt src={OTHER_ART} />);
+    rerender(<AssetImage src={OTHER_ART} />);
 
     // Then
     expect(imageIn(container)).toHaveAttribute('src', OTHER_ART);
@@ -74,11 +74,11 @@ describe('ModuleArt', () => {
 
   it('should hide the image again when the src changes after it has loaded', () => {
     // Given
-    const { container, rerender } = render(<ModuleArt src={ART} />);
+    const { container, rerender } = render(<AssetImage src={ART} />);
     fireEvent.load(imageIn(container));
 
     // When
-    rerender(<ModuleArt src={OTHER_ART} />);
+    rerender(<AssetImage src={OTHER_ART} />);
 
     // Then
     expect(imageIn(container)).toHaveAttribute('src', OTHER_ART);
@@ -87,8 +87,8 @@ describe('ModuleArt', () => {
 
   it('should show the new image when the src changes while still loading', () => {
     // Given
-    const { container, rerender } = render(<ModuleArt src={ART} />);
-    rerender(<ModuleArt src={OTHER_ART} />);
+    const { container, rerender } = render(<AssetImage src={ART} />);
+    rerender(<AssetImage src={OTHER_ART} />);
 
     // When
     fireEvent.load(imageIn(container));
@@ -100,7 +100,7 @@ describe('ModuleArt', () => {
 
   it('should add the given class names to the image', () => {
     // When
-    const { container } = render(<ModuleArt src={ART} className="size-24" />);
+    const { container } = render(<AssetImage src={ART} className="size-24" />);
 
     // Then
     expect(imageIn(container)).toHaveClass('size-24');
