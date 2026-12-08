@@ -9,6 +9,7 @@ import i18next from 'eslint-plugin-i18next';
 import { defineConfig } from 'eslint/config';
 import tseslint from 'typescript-eslint';
 import ts from 'typescript';
+import { readFileSync } from 'node:fs';
 import { builtinModules } from 'node:module';
 
 // Platform never imports modules. A module imports only its own files and the platform public
@@ -342,6 +343,7 @@ export const temporalRules = {
     'src/platform/frontend/**/*.{ts,tsx}',
     'src/platform/shared/**/*.ts',
     'src/modules/*/frontend/**/*.{ts,tsx}',
+    'src/modules/*/shared/**/*.{ts,tsx}',
   ],
   rules: { 'no-restricted-globals': ['error', noTemporal] },
 };
@@ -360,45 +362,56 @@ export const moduleTestKitRules = {
   rules: restrictImports([noTestKit]),
 };
 
-// Both the browser and the server load a module's shared/ code, so it may use neither side's own
-// APIs: no React, no browser-only globals such as `document`, no Node built-ins, no Temporal.
-// This block comes after temporalRules and moduleTestKitRules and replaces their settings for
-// these files, so it repeats them.
+// Both the browser and the server load a module's shared/ code, so it may use only what both
+// have: no package that one side lacks (the production image installs no devDependencies, and the
+// browser cannot load the server's own dependencies), no Node built-ins, no globals of one side
+// only, no Temporal. Its tests run only in Node and are left out. This block comes after
+// temporalRules and moduleTestKitRules and replaces their settings for these files, so it repeats
+// them.
+const BROWSER_AND_SERVER_DEPENDENCIES = ['zod'];
 const NODE_PREFIX = 'node:';
 
 const SHARED_CODE_MESSAGE =
-  "A module's shared code runs in the browser and on the server: no React, browser-only globals or Node built-ins.";
+  "A module's shared code runs in the browser and on the server: it may use only what both have.";
+
+const packageJson = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'));
+
+const oneSidedModules = [
+  ...Object.keys(packageJson.devDependencies),
+  ...Object.keys(packageJson.dependencies).filter(
+    (name) => !BROWSER_AND_SERVER_DEPENDENCIES.includes(name),
+  ),
+  ...builtinModules.filter((name) => !name.startsWith(NODE_PREFIX)),
+];
+
+const oneSidedGlobals = [
+  ...Object.keys(globals.browser).filter((name) => !(name in globals.node)),
+  ...Object.keys(globals.node).filter((name) => !(name in globals.browser)),
+];
 
 const restrictedForSharedCode = (name) => ({
   name,
   message: SHARED_CODE_MESSAGE,
 });
 
-const browserOnlyGlobals = Object.keys(globals.browser).filter(
-  (name) => !(name in globals.node) && !(name in globals.es2021),
-);
-
 /** @type {import('eslint').Linter.Config} */
 export const moduleSharedRules = {
-  files: ['src/modules/*/shared/**/*.ts'],
+  files: ['src/modules/*/shared/**/*.{ts,tsx}'],
+  ignores: ['**/__tests__/**'],
   rules: {
     'no-restricted-imports': [
       'error',
       {
-        paths: builtinModules
-          .filter((name) => !name.startsWith(NODE_PREFIX))
-          .map(restrictedForSharedCode),
         patterns: [
-          { regex: `^(${NODE_PREFIX}|react(-dom)?(/|$))`, message: SHARED_CODE_MESSAGE },
+          {
+            regex: `^(${NODE_PREFIX}|(${oneSidedModules.map(RegExp.escape).join('|')})(/|$))`,
+            message: SHARED_CODE_MESSAGE,
+          },
           noTestKit,
         ],
       },
     ],
-    'no-restricted-globals': [
-      'error',
-      noTemporal,
-      ...browserOnlyGlobals.map(restrictedForSharedCode),
-    ],
+    'no-restricted-globals': ['error', noTemporal, ...oneSidedGlobals.map(restrictedForSharedCode)],
   },
 };
 
