@@ -3,6 +3,9 @@ import type { Logger } from '../../logger.ts';
 import { ModuleError } from '../errors.ts';
 import { tileBadges } from '../tileBadges.ts';
 
+const ASH = 1;
+const MISTY = 2;
+
 const silentLogger = (): Logger => ({
   info: vi.fn(),
   warn: vi.fn(),
@@ -17,7 +20,7 @@ describe('tileBadges', () => {
       badges.set('notes', () => 7, silentLogger());
 
       // When
-      const count = badges.countOnBadge('notes');
+      const count = badges.countOnBadge('notes', ASH);
 
       // Then
       expect(count).toBe(7);
@@ -29,7 +32,7 @@ describe('tileBadges', () => {
       badges.set('notes', () => 0, silentLogger());
 
       // When
-      const count = badges.countOnBadge('notes');
+      const count = badges.countOnBadge('notes', ASH);
 
       // Then
       expect(count).toBe(0);
@@ -41,7 +44,7 @@ describe('tileBadges', () => {
       badges.set('notes', () => -2, silentLogger());
 
       // When
-      const count = badges.countOnBadge('notes');
+      const count = badges.countOnBadge('notes', ASH);
 
       // Then
       expect(count).toBe(0);
@@ -53,7 +56,7 @@ describe('tileBadges', () => {
       badges.set('notes', () => 7, silentLogger());
 
       // When
-      const count = badges.countOnBadge('clock');
+      const count = badges.countOnBadge('clock', ASH);
 
       // Then
       expect(count).toBe(0);
@@ -66,10 +69,22 @@ describe('tileBadges', () => {
       badges.set('notes', count, silentLogger());
 
       // When
-      const counts = [badges.countOnBadge('notes'), badges.countOnBadge('notes')];
+      const counts = [badges.countOnBadge('notes', ASH), badges.countOnBadge('notes', ASH)];
 
       // Then
       expect(counts).toEqual([2, 1]);
+    });
+
+    it("should pass the account id to the count when counting a module's badge", () => {
+      // Given
+      const badges = tileBadges();
+      badges.set('notes', (accountId) => (accountId === MISTY ? 4 : 0), silentLogger());
+
+      // When
+      const counts = [badges.countOnBadge('notes', ASH), badges.countOnBadge('notes', MISTY)];
+
+      // Then
+      expect(counts).toEqual([0, 4]);
     });
 
     it('should log the error with the module logger and return 0 when the count throws', () => {
@@ -88,7 +103,7 @@ describe('tileBadges', () => {
       );
 
       // When
-      const count = badges.countOnBadge('notes');
+      const count = badges.countOnBadge('notes', ASH);
 
       // Then
       expect(count).toBe(0);

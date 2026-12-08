@@ -7,6 +7,7 @@ import { tileBadges } from '../tileBadges.ts';
 
 const TODAY = () => '2026-04-01';
 const NO_ACCOUNTS = () => [];
+const ACCOUNT_ID = 1;
 
 describe('moduleContext', () => {
   afterEach(() => {
@@ -65,8 +66,8 @@ describe('moduleContext', () => {
     ctx.setTileBadge(() => 3);
 
     // Then
-    expect(badges.countOnBadge('notes')).toBe(3);
-    expect(badges.countOnBadge('clock')).toBe(0);
+    expect(badges.countOnBadge('notes', ACCOUNT_ID)).toBe(3);
+    expect(badges.countOnBadge('clock', ACCOUNT_ID)).toBe(0);
   });
 
   it('should log a failing badge count with the module id when the tiles ask for it', () => {
@@ -81,7 +82,7 @@ describe('moduleContext', () => {
     });
 
     // When
-    const count = badges.countOnBadge('notes');
+    const count = badges.countOnBadge('notes', ACCOUNT_ID);
 
     // Then
     expect(count).toBe(0);
