@@ -75,16 +75,24 @@ jobs:
       matrix:
         include:
           - { label: w4, args: --workers=4 }
-          - { label: s2w4 1/2, args: --workers=4 --shard=1/2 }
-          - { label: s2w4 2/2, args: --workers=4 --shard=2/2 }
           - { label: s4w2 1/4, args: --shard=1/4 }
           - { label: s4w2 2/4, args: --shard=2/4 }
           - { label: s4w2 3/4, args: --shard=3/4 }
           - { label: s4w2 4/4, args: --shard=4/4 }
-          - { label: s4w4 1/4, args: --workers=4 --shard=1/4 }
-          - { label: s4w4 2/4, args: --workers=4 --shard=2/4 }
-          - { label: s4w4 3/4, args: --workers=4 --shard=3/4 }
-          - { label: s4w4 4/4, args: --workers=4 --shard=4/4 }
+          - { label: s6w2 1/6, args: --shard=1/6 }
+          - { label: s6w2 2/6, args: --shard=2/6 }
+          - { label: s6w2 3/6, args: --shard=3/6 }
+          - { label: s6w2 4/6, args: --shard=4/6 }
+          - { label: s6w2 5/6, args: --shard=5/6 }
+          - { label: s6w2 6/6, args: --shard=6/6 }
+          - { label: s8w2 1/8, args: --shard=1/8 }
+          - { label: s8w2 2/8, args: --shard=2/8 }
+          - { label: s8w2 3/8, args: --shard=3/8 }
+          - { label: s8w2 4/8, args: --shard=4/8 }
+          - { label: s8w2 5/8, args: --shard=5/8 }
+          - { label: s8w2 6/8, args: --shard=6/8 }
+          - { label: s8w2 7/8, args: --shard=7/8 }
+          - { label: s8w2 8/8, args: --shard=8/8 }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
