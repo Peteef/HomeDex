@@ -62,6 +62,38 @@ jobs:
           path: playwright-report/
           retention-days: 7
 
+  # TEMPORARY: timing experiments, removed before review.
+  e2e-experiment:
+    name: exp ${{ matrix.label }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.0-noble@sha256:6e3fb709361521eb27161606e6da6d2674e5e89fa16516cb37d6fdd91372273d
+      options: --user 1001
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { label: w4, args: --workers=4 }
+          - { label: s2w4 1/2, args: --workers=4 --shard=1/2 }
+          - { label: s2w4 2/2, args: --workers=4 --shard=2/2 }
+          - { label: s4w2 1/4, args: --shard=1/4 }
+          - { label: s4w2 2/4, args: --shard=2/4 }
+          - { label: s4w2 3/4, args: --shard=3/4 }
+          - { label: s4w2 4/4, args: --shard=4/4 }
+          - { label: s4w4 1/4, args: --workers=4 --shard=1/4 }
+          - { label: s4w4 2/4, args: --workers=4 --shard=2/4 }
+          - { label: s4w4 3/4, args: --workers=4 --shard=3/4 }
+          - { label: s4w4 4/4, args: --workers=4 --shard=4/4 }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run test:e2e -- ${{ matrix.args }}
+
   secrets:
     name: secrets
     runs-on: ubuntu-latest
