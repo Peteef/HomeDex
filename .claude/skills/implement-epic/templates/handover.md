@@ -11,6 +11,7 @@ The orchestrator's message when a pull request is ready for the owner. Simplifie
 - **Preliminary review:** <N> findings; <N> fixed; <N> open (see the PR comment). <The open ones in one line each, if any.>
 - **Deviations from the task:** <none | one line each>.
 - **Check by hand:** <what only a person can check: a real device, a look, wording in Polish>. Screenshots follow.
+- **Check out locally:** `gh pr checkout <n> --detach` (the executor's worktree holds the branch, so a plain checkout fails).
 
 <SendUserFile with the screenshots, if any.>
 

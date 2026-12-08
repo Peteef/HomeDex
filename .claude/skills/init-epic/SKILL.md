@@ -93,7 +93,6 @@ Tell the owner, briefly:
 
 - where the PRD and the plan are, and the epic pull request's link;
 - anything added during planning that the owner did not decide (new platform needs, rules made concrete);
-- the suggested order and which tasks can run in parallel;
-- how to run it: `/implement-epic <path to plan/00-overview.md>` in a new session on the strongest model at high effort, or task by task by hand.
+- the suggested order and which tasks can run in parallel.
 
 Then propose saving a short project memory pointing to the PRD and plan, if the session keeps memories.

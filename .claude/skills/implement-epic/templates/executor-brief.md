@@ -7,7 +7,7 @@ Fill in the angle brackets. `prompt` is the part under "Prompt"; `background` is
 Implement task `<NN>` of the `<Name>` epic: `<path to the task file>`. One task, one branch, one pull request into `epic/<name>`.
 
 1. Read, in this order: `<path to 00-overview.md>` (fully, including the Log at the bottom), the repository's `CLAUDE.md`, the PRD `<path to the PRD>` (the sections your task names), then your task file.
-2. **The task file is the owner's approved plan.** Do not ask for plan approval: start. Stop and report instead of improvising when the code differs from what the task describes, when a "check X; if it fails, stop" fails, or when you need a decision the task does not make.
+2. **The task file is the owner's approved plan.** Do not ask for plan approval: start. This replaces the plan-approval step in the overview's rules and in `CLAUDE.md`'s workflow; every other rule there still applies. Stop and report instead of improvising when the code differs from what the task describes, when a "check X; if it fails, stop" fails, or when you need a decision the task does not make.
 3. In your worktree: `git fetch origin && git switch -c <task branch> origin/epic/<name>`, then `npm ci`.
 4. Build the task with its tests. Then `npm run fix`, `npm run verify` and `npm run test:e2e`; all pass. Run long commands in the background and wait for them to finish.
 5. For UI changes, take the screenshots the task's "Checks" ask for and save them in `<plan folder>/screenshots/<NN>/` (outside the repository).
