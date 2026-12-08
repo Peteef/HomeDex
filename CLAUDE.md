@@ -33,6 +33,7 @@ Before opening a pull request:
 - `docs/releases.md`: release labels, versions and the release notes format.
 - `README.md`: running, configuring and developing HomeDex, for humans; it lists the dev parameters and the accounts CLI.
 - `/init-epic <draft PRD>` (`.claude/skills/init-epic/`): turns a draft into an agreed PRD, an epic branch with its draft PR, and a plan of one task per PR. Planning docs live outside the repository; the owner provides them.
+- `/implement-epic <plan overview>` (`.claude/skills/implement-epic/`): runs that plan as an orchestrator: one executor session per task, independent review agents before the owner's review, and a merge only after the owner accepts.
 
 ## Tech
 
@@ -136,5 +137,5 @@ assets/                scene art, loaded at runtime from ASSETS_DIR
 ## Working practices
 
 - When this file does not cover something, follow the codebase's conventions. Ask the owner only as a last resort; never guess. Do not build beyond what was asked.
-- Keep docs current in the same PR: this file, `README.md`, `src/modules/README.md`, `docs/releases.md`, `.github/pull_request_template.md`, the init-epic templates, `.env.example` and `compose.yaml`.
+- Keep docs current in the same PR: this file, `README.md`, `src/modules/README.md`, `docs/releases.md`, `.github/pull_request_template.md`, the init-epic and implement-epic templates, `.env.example` and `compose.yaml`.
 - Keep this file short: one line per rule, nothing that lint or tooling enforces, and no detail that has a home in another doc.
