@@ -10,7 +10,7 @@ _Written <YYYY-MM-DD> by <model> (planner) from the agreed PRD, `../<PRD file na
 1. Read this file fully, then the repository's `CLAUDE.md`, then the PRD, then your task file. Read other files only when the task points to them, or to follow the codebase's conventions.
 2. One task file = one branch = one pull request. Do not combine tasks. Do not build anything the task does not ask for.
 3. **If the code differs from what the task describes** (a file is missing, a name differs, an earlier task landed differently), stop and report to the owner. Never guess, never improvise a different design. The PRD's "Proposed" items are settled for you; if one does not work out, stop and ask.
-4. The owner's workflow rules apply: show a short plan and wait for approval before changing files; ask before deleting files or running `sudo`. Once the checks pass, commit, push and open the pull request without asking. Accepting a task file counts as approval of the deletions it names, but still say which files you delete.
+4. The owner's workflow rules apply: show a short plan and wait for approval before changing files; ask before deleting files or running `sudo`. Once the checks pass, commit, push and open the pull request without asking. Accepting a task file counts as approval of the deletions it names, but still say which files you delete. **Under `/implement-epic`** the task file is the approved plan: start without plan approval, and stop and report only when the code differs from the task or a decision is needed.
 5. Names of files and functions drift as tasks land. Find code by name, and read the log at the bottom of this file first: it records what earlier tasks changed.
 
 ## Epic workflow
@@ -55,10 +55,10 @@ _Written <YYYY-MM-DD> by <model> (planner) from the agreed PRD, `../<PRD file na
 
 Kind: **P** = platform, **M** = module, **O** = optional, **W** = wrap-up. Done: `[x]` merged, `[-]` dropped.
 
-| Done | File                 | Kind | PRD | Branch               | Depends on      |
-| ---- | -------------------- | ---- | --- | -------------------- | --------------- |
-| [ ]  | `01-<slug>.md`       | P    | P1  | `feature/<slug>`     | —               |
-| [ ]  | `90-epic-wrap-up.md` | W    | all | no branch of its own | everything kept |
+| Done | File                 | Kind | PRD | Branch               | Depends on      | Model |
+| ---- | -------------------- | ---- | --- | -------------------- | --------------- | ----- |
+| [ ]  | `01-<slug>.md`       | P    | P1  | `feature/<slug>`     | —               |       |
+| [ ]  | `90-epic-wrap-up.md` | W    | all | no branch of its own | everything kept |       |
 
 ### Suggested order
 
