@@ -8,13 +8,13 @@ export interface AssetImageProps {
 
 type Outcome = 'loaded' | 'failed';
 
-interface SettledArt {
+interface SettledImage {
   src: string;
   outcome: Outcome;
 }
 
 export const AssetImage = ({ src, className }: AssetImageProps) => {
-  const [settled, setSettled] = useState<SettledArt | null>(null);
+  const [settled, setSettled] = useState<SettledImage | null>(null);
   const outcome = settled?.src === src ? settled.outcome : null;
 
   const markLoaded = () => {
