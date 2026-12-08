@@ -18,6 +18,8 @@ After the merge passes CI on `master`:
 - `latest` moves to that image while the merge is still the newest one on `master`. If the newest merge fails on `master`, `latest` waits for the next one that passes.
 - A minor or major merge publishes a GitHub Release. A patch merge only updates the "Next release" draft, which the next minor or major release takes over.
 
+Every pull request also publishes a preview image, `ghcr.io/peteef/homedex:pr-<number>`, deleted when the pull request closes. The app shows its version in the footer: the release, `pr-<number>` for a preview, or the last version plus `-dev` for any other build (`1.4.1-dev`; `0.0.0-dev` without git history, as in a Docker build from source). `scripts/app-version.ts` sets it at build time.
+
 Every merge gets its own version, also when several are merged at once: a merge's version is the version of the merge before it, bumped by its own label. Dependabot pull requests are always patches. In the rare case that two minor merges are released by the same CI run, the older one keeps its version but has no page of its own: its notes open the newer release.
 
 An `epic/` branch builds up a bigger feature from several pull requests that target it. It is merged to `master` as one pull request, so it becomes one version and one release.
@@ -50,7 +52,7 @@ The release is titled `v<version>`; its `###` heading works as the headline. Tit
 
 ## Writing the release notes
 
-A pull request labelled `release:minor` or `release:major`, whatever its branch, fills the `## Release notes` section of its description. The `release-notes` check fails until the section is filled and starts with a `###` heading. Patch pull requests leave it empty.
+A pull request labeled `release:minor` or `release:major`, whatever its branch, fills the `## Release notes` section of its description. The `release-notes` check fails until the section is filled and starts with a `###` heading. Patch pull requests leave it empty.
 
 The notes are the public face of the release: someone who has never seen HomeDex should understand what it can do now. Keep them separate from the technical "What changed and why" above them.
 

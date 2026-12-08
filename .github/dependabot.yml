@@ -55,6 +55,7 @@ updates:
     commit-message:
       prefix: '[Dependabot]'
     ignore:
-      # Follows the Node.js version in .nvmrc.
+      # Follows the Node.js version in .nvmrc. A new major goes by hand, all at once: .nvmrc, every
+      # FROM line of the Dockerfile, and engines and @types/node in package.json.
       - dependency-name: node
         update-types: ['version-update:semver-major']

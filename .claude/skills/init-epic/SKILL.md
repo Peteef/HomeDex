@@ -37,7 +37,7 @@ Before you interview, check what the feature would need from the platform that m
 
 - **Public API:** components and helpers the feature needs that exist but are not exported (dialogs, HTTP helpers, error types).
 - **Icons:** is there a fitting name in `ICON_NAMES`?
-- **Theme tokens:** colours the feature needs (statuses, urgency); modules may use only tokens.
+- **Theme tokens:** colors the feature needs (statuses, urgency); modules may use only tokens.
 - **Request limits:** body size for uploads; content-type rules.
 - **Status codes:** the ones the feature's API needs, in `shared/http/status.ts`.
 - **Time and dates:** whether "today" is needed, and in which time zone.

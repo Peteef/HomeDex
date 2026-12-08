@@ -9,7 +9,7 @@ _Read `00-overview.md` first<, including "Shared design">. <No dependencies. | N
 
 ## Design (decided)
 
-<What to build, with exact names: files, functions, routes, payloads, tokens, constants, locale keys. Behaviour for each case, including failures. What is explicitly not part of this task.>
+<What to build, with exact names: files, functions, routes, payloads, tokens, constants, locale keys. Behavior for each case, including failures. What is explicitly not part of this task.>
 
 <When a choice depends on something not verifiable at planning time: "Check <X>. If it fails, stop and report: the owner chooses between <A> and <B>.">
 
@@ -20,7 +20,7 @@ _Read `00-overview.md` first<, including "Shared design">. <No dependencies. | N
 
 ## Tests
 
-- <Unit>: `should <outcome> when <condition>`, one line per behaviour.
+- <Unit>: `should <outcome> when <condition>`, one line per behavior.
 - E2E: <flows, which projects (phones, desktops), axe checks; real server or stubs, with fake data.>
 
 ## Docs

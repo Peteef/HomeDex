@@ -21,8 +21,8 @@ Format and checklist: docs/releases.md. Skeleton:
 
 ## Done means (CLAUDE.md)
 
-- [ ] `npm run fix` and then `npm run verify` pass
+- [ ] `npm run fix`, then `npm run verify` and `npm run test:e2e` pass
 - [ ] New behavior has tests; no check was disabled or weakened
-- [ ] UI changes were checked at 375 pt and 402 pt wide
-- [ ] The diff contains no secrets, personal data or local paths
-- [ ] Branch, commit and PR names follow the naming rules (`[Model name] Imperative summary`)
+- [ ] UI changes were checked on desktop (Chrome and Safari) and at 375 and 402 pt wide, in the day and the night theme
+- [ ] The diff has no secrets, personal data or local paths
+- [ ] Names follow the rules (`[Model name] Imperative summary`), and the docs are current
