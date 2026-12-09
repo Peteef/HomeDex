@@ -152,7 +152,7 @@ describe('entries routes', () => {
       expect(response.status).toBe(404);
     });
 
-    it.each(['abc', '1.5', '0', '-1', ''])(
+    it.each(['abc', '0x10', '1e1', '0', '-1', '1.5', '', ' 1', '9007199254740993'])(
       'should answer 400 when the account is %j',
       async (account) => {
         // Given
@@ -167,6 +167,19 @@ describe('entries routes', () => {
         expect(response.body).toEqual({ error: 'Invalid account' });
       },
     );
+
+    it('should answer 400 when the account is given twice', async () => {
+      // Given
+      const { as } = await start();
+      const alex = await as('Alex');
+
+      // When
+      const response = await alex.get('?account=1&account=2');
+
+      // Then
+      expect(response.status).toBe(400);
+      expect(response.body).toEqual({ error: 'Invalid account' });
+    });
   });
 
   describe('PUT /entries/:date', () => {
