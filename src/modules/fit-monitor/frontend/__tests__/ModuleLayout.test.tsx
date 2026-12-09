@@ -41,11 +41,29 @@ describe('ModuleLayout', () => {
     ]);
   });
 
+  it('should show the tab icons in the phone tab bar', () => {
+    // When
+    const container = openLayout();
+
+    // Then
+    // The phone tab bar is portaled to document.body, outside the container.
+    const [chart, entries] = screen
+      .getAllByRole('link')
+      .filter((link) => !container.contains(link));
+
+    expect(chart).toHaveTextContent('Chart');
+    expect(chart?.querySelector('svg.lucide-chart-line')).toBeInTheDocument();
+    expect(entries).toHaveTextContent('Entries');
+    expect(entries?.querySelector('svg.lucide-list')).toBeInTheDocument();
+  });
+
   it('should show the page under the tabs', () => {
     // When
     const container = openLayout();
 
     // Then
+    // The phone tab bar is portaled to document.body, so within(container) finds only the desktop
+    // tabs.
     const tabList = within(container).getByRole('navigation', { name: 'Views' });
     const page = screen.getByText('Page content');
     expect(tabList.compareDocumentPosition(page)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
