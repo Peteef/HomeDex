@@ -126,15 +126,15 @@ describe('entry repository', () => {
       );
     });
 
-    it('should store the note when it has 200 characters', () => {
+    it.each([1, 200])('should store the note when it has %d characters', (length) => {
       // Given
       const { entries } = newRepository();
 
       // When
-      entries.save(entryOf(1, '2026-06-08', 1277, 'a'.repeat(200)));
+      entries.save(entryOf(1, '2026-06-08', 1277, 'a'.repeat(length)));
 
       // Then
-      expect(entries.listOf(1)).toMatchObject([{ note: 'a'.repeat(200) }]);
+      expect(entries.listOf(1)).toMatchObject([{ note: 'a'.repeat(length) }]);
     });
   });
 
