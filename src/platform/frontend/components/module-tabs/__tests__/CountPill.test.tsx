@@ -3,15 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { CountPill } from '../CountPill.tsx';
 
 describe('CountPill', () => {
-  it('should show the count', () => {
-    // When
-    const { container } = render(<CountPill count={7} />);
-
-    // Then
-    expect(container).toHaveTextContent(/^7$/);
-  });
-
   it.each([
+    [7, '7'],
     [99, '99'],
     [100, '99+'],
     [1234, '99+'],
