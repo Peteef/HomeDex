@@ -6,7 +6,7 @@ import type { ModuleTab } from '../types.ts';
 const TAB: ModuleTab = { to: '/m/sample/log', label: 'Log', icon: List };
 
 describe('shownBadge', () => {
-  it('should return the badge when the count is above 0 and the tab is not current', () => {
+  it('should return the badge when the count is above 0 and the tab is not active', () => {
     // When
     const badge = shownBadge({ ...TAB, badge: { count: 2, label: '2 new' } }, false);
 
@@ -14,7 +14,7 @@ describe('shownBadge', () => {
     expect(badge).toEqual({ count: 2, label: '2 new' });
   });
 
-  it('should return null when the tab is current', () => {
+  it('should return null when the tab is active', () => {
     // When
     const badge = shownBadge({ ...TAB, badge: { count: 2, label: '2 new' } }, true);
 

@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { ChartLine, List } from 'lucide-react';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
-import { BottomTabBar } from '../BottomTabBar.tsx';
+import { PhoneTabBar } from '../PhoneTabBar.tsx';
 import type { ModuleTab } from '../types.ts';
 
 const tabsWithLogCount = (count: number): ModuleTab[] => [
@@ -18,11 +18,11 @@ const tabsWithLogCount = (count: number): ModuleTab[] => [
 const renderAt = (path: string, logCount = 0) =>
   render(
     <MemoryRouter initialEntries={[path]}>
-      <BottomTabBar label="Views" tabs={tabsWithLogCount(logCount)} />
+      <PhoneTabBar label="Views" tabs={tabsWithLogCount(logCount)} />
     </MemoryRouter>,
   );
 
-describe('BottomTabBar', () => {
+describe('PhoneTabBar', () => {
   it('should name the navigation with its label', () => {
     // When
     renderAt('/m/sample');
@@ -51,7 +51,7 @@ describe('BottomTabBar', () => {
     });
   });
 
-  it('should mark only the tab of the current route as current', () => {
+  it('should mark only the tab of the current route with aria-current', () => {
     // When
     renderAt('/m/sample/log');
 
@@ -60,7 +60,7 @@ describe('BottomTabBar', () => {
     expect(screen.getByRole('link', { name: 'Samples' })).not.toHaveAttribute('aria-current');
   });
 
-  it('should mark only the root tab as current when the root route is open', () => {
+  it('should mark only the root tab with aria-current when the root route is open', () => {
     // When
     renderAt('/m/sample');
 
@@ -69,7 +69,7 @@ describe('BottomTabBar', () => {
     expect(screen.getByRole('link', { name: 'Log' })).not.toHaveAttribute('aria-current');
   });
 
-  it('should show the count on the icon and say it to screen readers when the tab is not current', () => {
+  it('should show the count on the icon and say it to screen readers when the tab is not active', () => {
     // When
     renderAt('/m/sample', 4);
 
@@ -78,7 +78,7 @@ describe('BottomTabBar', () => {
     expect(link.firstElementChild).toHaveTextContent(/^4$/);
   });
 
-  it('should leave the badge out on the current tab', () => {
+  it('should leave the badge out on the active tab', () => {
     // When
     renderAt('/m/sample/log', 4);
 
