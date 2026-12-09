@@ -14,7 +14,6 @@ export const parseWeight = (text: string): number | null => {
   return Number(trimmed.replace(',', '.'));
 };
 
-// Date.UTC reads the years 0 to 99 as 1900 to 1999, so those dates fail the comparison too.
 export const isEntryDate = (text: string): boolean => {
   const parts = ENTRY_DATE_PATTERN.exec(text);
 
@@ -27,12 +26,16 @@ export const isEntryDate = (text: string): boolean => {
   const day = Number(parts[3]);
   const date = new Date(Date.UTC(year, monthIndex, day));
 
+  // Date.UTC reads the years 0 to 99 as 1900 to 1999, so the comparison below also rejects 0000 to
+  // 0099.
   return (
     date.getUTCFullYear() === year && date.getUTCMonth() === monthIndex && date.getUTCDate() === day
   );
 };
 
-// A weight in tenths is a whole number, give or take the rounding error of the multiplication.
+// For a weight read from text, the tenths are already an exact whole number. The tolerance absorbs
+// the one or two ulp of error a weight carries from earlier arithmetic (0.1 * 3 * 100 is
+// 30.000000000000004).
 const hasAtMostOneDecimal = (weightKg: number): boolean => {
   const tenths = weightKg * 10;
   return Math.abs(tenths - Math.round(tenths)) <= Number.EPSILON * Math.abs(tenths);
