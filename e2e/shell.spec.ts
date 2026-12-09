@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import type { Page, Route, TestInfo } from '@playwright/test';
-import { E2E_USER } from './fixtures.ts';
+import { E2E_USER, PROJECTS } from './fixtures.ts';
 import {
   E2E_GREETING,
   fixClock,
@@ -156,6 +156,8 @@ interface Manifest {
 }
 
 const SCENE = 'img[src="/media/scene/day/background.webp"]';
+const SHOPPING_LIST_DAY_SCENE = '/media/modules/shopping-list/scene/day/background.webp';
+const MODULE_SCENE_PROJECTS: string[] = [PROJECTS.iphone13Mini, PROJECTS.desktopChrome];
 
 const isPhone = (testInfo: TestInfo): boolean => testInfo.project.use.isMobile === true;
 
@@ -598,6 +600,38 @@ test.describe('shell', () => {
 
       // Then
       expect(animation).toBe('none');
+    });
+  });
+
+  test.describe('module scene', () => {
+    test('should fall back to the normal scene on a module page without its own scene', async ({
+      page,
+    }, testInfo) => {
+      test.skip(
+        !MODULE_SCENE_PROJECTS.includes(testInfo.project.name),
+        'One phone and one desktop engine are enough',
+      );
+
+      // Given
+      await signIn(page);
+      await stubItems(page, SAMPLE_ITEMS);
+
+      const moduleScene = page.waitForResponse(
+        (response) => new URL(response.url()).pathname === SHOPPING_LIST_DAY_SCENE,
+      );
+
+      // When
+      await page.goto(SHOPPING_LIST_PATH);
+
+      // Then
+      expect((await moduleScene).status()).toBe(404);
+
+      await expect(page.locator('img[src^="/media/"]')).toHaveAttribute(
+        'src',
+        '/media/scene/day/background.webp',
+      );
+
+      await expect(page.locator(SCENE)).toHaveJSProperty('complete', true);
     });
   });
 

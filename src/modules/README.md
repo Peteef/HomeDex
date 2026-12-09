@@ -259,6 +259,7 @@ import manifest from '../../../manifest.ts';
 - `AssetImage` keeps its box (size it with `className`) but stays invisible while the file loads, shows it once loaded, and renders nothing when the file is missing or fails to load: no gap and no broken image.
 - Art is optional and decorative. `AssetImage` hides it from screen readers, and anything the user must understand comes as text. The module looks complete without any art file, and art never covers text or controls.
 - A module that handles a missing file in its own way, such as a picker that hides the choices without art, uses `moduleArtUrl` with its own `<img>`.
+- A module gets its own background scene from `scene/day/background.webp` and `scene/night/background.webp` in its folder, the same size as the normal scene: the platform shows them while the module's pages are open, with no module code, and falls back to the normal scene when one is missing.
 
 ## Backend
 
