@@ -615,23 +615,29 @@ test.describe('shell', () => {
       // Given
       await signIn(page);
       await stubItems(page, SAMPLE_ITEMS);
+      const requested: string[] = [];
 
-      const moduleScene = page.waitForResponse(
-        (response) => new URL(response.url()).pathname === SHOPPING_LIST_DAY_SCENE,
-      );
+      const missingScene = async (route: Route): Promise<void> => {
+        requested.push(new URL(route.request().url()).pathname);
+        await route.fulfill({ status: 404 });
+      };
+
+      await page.route(`**${SHOPPING_LIST_DAY_SCENE}`, missingScene);
 
       // When
       await page.goto(SHOPPING_LIST_PATH);
 
       // Then
-      expect((await moduleScene).status()).toBe(404);
-
       await expect(page.locator('img[src^="/media/"]')).toHaveAttribute(
         'src',
         '/media/scene/day/background.webp',
       );
 
-      await expect(page.locator(SCENE)).toHaveJSProperty('complete', true);
+      await expect
+        .poll(() => page.locator(SCENE).evaluate((image: HTMLImageElement) => image.naturalWidth))
+        .toBeGreaterThan(0);
+
+      expect(requested).toEqual([SHOPPING_LIST_DAY_SCENE]);
     });
   });
 
