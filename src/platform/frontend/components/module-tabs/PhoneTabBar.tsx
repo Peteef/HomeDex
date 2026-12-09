@@ -7,42 +7,40 @@ import type { ModuleTab } from './types.ts';
 const TAB_CLASSES =
   'focus-visible:outline-dex-ink flex h-full flex-col items-center justify-center gap-1 rounded-2xl text-xs font-bold transition-colors focus-visible:outline-3 focus-visible:outline-offset-2';
 
-const CURRENT_TAB_CLASSES = 'bg-dex-red-soft text-dex-red-text';
+const ACTIVE_TAB_CLASSES = 'bg-dex-red-soft text-dex-red-text';
 const OTHER_TAB_CLASSES = 'text-dex-ink-muted hover:text-dex-ink';
 
 const tabClasses = ({ isActive }: { isActive: boolean }): string =>
-  `${TAB_CLASSES} ${isActive ? CURRENT_TAB_CLASSES : OTHER_TAB_CLASSES}`;
+  `${TAB_CLASSES} ${isActive ? ACTIVE_TAB_CLASSES : OTHER_TAB_CLASSES}`;
 
-const tabContent =
-  (tab: ModuleTab) =>
-  ({ isActive }: { isActive: boolean }) => {
-    const Icon = tab.icon;
-    const badge = shownBadge(tab, isActive);
+const tabContent = (tab: ModuleTab, isActive: boolean) => {
+  const Icon = tab.icon;
+  const badge = shownBadge(tab, isActive);
 
-    return (
-      <>
-        <span className="relative">
-          <Icon size={22} aria-hidden />
-          {badge !== null && (
-            <span className="absolute -top-1.5 left-4">
-              <CountPill count={badge.count} />
-            </span>
-          )}
-        </span>
-        {tab.shortLabel ?? tab.label}
-        {badge !== null && <span className="sr-only">, {badge.label}</span>}
-      </>
-    );
-  };
+  return (
+    <>
+      <span className="relative">
+        <Icon size={22} aria-hidden />
+        {badge !== null && (
+          <span className="absolute -top-1.5 left-4">
+            <CountPill count={badge.count} />
+          </span>
+        )}
+      </span>
+      {tab.shortLabel ?? tab.label}
+      {badge !== null && <span className="sr-only">, {badge.label}</span>}
+    </>
+  );
+};
 
-export interface BottomTabBarProps {
+export interface PhoneTabBarProps {
   label: string;
   tabs: ModuleTab[];
 }
 
 // The bar follows the whole page, footer included, in the document: it sticks to the bottom of
 // the screen, and at the end of the page it sits below the footer instead of covering it.
-export const BottomTabBar = ({ label, tabs }: BottomTabBarProps) =>
+export const PhoneTabBar = ({ label, tabs }: PhoneTabBarProps) =>
   createPortal(
     <nav
       aria-label={label}
@@ -52,7 +50,7 @@ export const BottomTabBar = ({ label, tabs }: BottomTabBarProps) =>
         {tabs.map((tab) => (
           <li key={tab.to} className="flex-1">
             <NavLink to={tab.to} end className={tabClasses}>
-              {tabContent(tab)}
+              {({ isActive }) => tabContent(tab, isActive)}
             </NavLink>
           </li>
         ))}

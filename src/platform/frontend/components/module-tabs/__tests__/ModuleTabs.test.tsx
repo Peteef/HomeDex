@@ -26,20 +26,20 @@ const renderAt = (path: string, logCount = 0) => {
 
   return {
     container,
-    titleTabs: within(container).getByRole('navigation', { name: 'Views' }),
+    desktopTabs: within(container).getByRole('navigation', { name: 'Views' }),
   };
 };
 
-const bottomBar = (): HTMLElement => {
-  const bar = screen
+const phoneTabBar = (): HTMLElement => {
+  const tabBar = screen
     .getAllByRole('navigation', { name: 'Views' })
     .find((navigation) => navigation.parentElement === document.body);
 
-  if (bar === undefined) {
-    throw new Error('The bottom bar is not in the document body.');
+  if (tabBar === undefined) {
+    throw new Error('The phone tab bar is not in the document body.');
   }
 
-  return bar;
+  return tabBar;
 };
 
 const linkTexts = (navigation: HTMLElement): (string | null)[] =>
@@ -48,7 +48,7 @@ const linkTexts = (navigation: HTMLElement): (string | null)[] =>
     .map((link) => link.textContent);
 
 describe('ModuleTabs', () => {
-  it('should mark the tab of the current route as current', () => {
+  it('should mark the tab of the current route with aria-current', () => {
     // When
     renderAt('/m/sample/log');
 
@@ -64,7 +64,7 @@ describe('ModuleTabs', () => {
     expect(screen.getByRole('link', { name: 'Samples' })).not.toHaveAttribute('aria-current');
   });
 
-  it('should mark only the root tab as current when the root route is open', () => {
+  it('should mark only the root tab with aria-current when the root route is open', () => {
     // When
     renderAt('/m/sample');
 
@@ -94,16 +94,16 @@ describe('ModuleTabs', () => {
     });
   });
 
-  it('should show a badge with its screen-reader label when the count is above 0 and the tab is not current', () => {
+  it('should show a badge with its screen-reader label when the count is above 0 and the tab is not active', () => {
     // When
-    const { titleTabs } = renderAt('/m/sample', 3);
+    const { desktopTabs } = renderAt('/m/sample', 3);
 
     // Then
-    expect(within(titleTabs).getByRole('link', { name: 'Log, 3 new' })).toHaveTextContent(
+    expect(within(desktopTabs).getByRole('link', { name: 'Log, 3 new' })).toHaveTextContent(
       /^Log3, 3 new$/,
     );
 
-    expect(within(bottomBar()).getByRole('link', { name: 'Log, 3 new' })).toHaveTextContent(
+    expect(within(phoneTabBar()).getByRole('link', { name: 'Log, 3 new' })).toHaveTextContent(
       /^3Log, 3 new$/,
     );
   });
@@ -118,7 +118,7 @@ describe('ModuleTabs', () => {
     });
   });
 
-  it('should leave the badge out on the current tab', () => {
+  it('should leave the badge out on the active tab', () => {
     // When
     renderAt('/m/sample/log', 3);
 
@@ -130,29 +130,29 @@ describe('ModuleTabs', () => {
 
   it('should show the short label in the bottom bar when given', () => {
     // When
-    const { titleTabs } = renderAt('/m/sample');
+    const { desktopTabs } = renderAt('/m/sample');
 
     // Then
-    expect(linkTexts(bottomBar())).toEqual(['Samples', 'Log']);
-    expect(linkTexts(titleTabs)).toEqual(['All samples', 'Log']);
+    expect(linkTexts(phoneTabBar())).toEqual(['Samples', 'Log']);
+    expect(linkTexts(desktopTabs)).toEqual(['All samples', 'Log']);
   });
 
   it('should render the bottom bar into the document body', () => {
     // When
-    const { container, titleTabs } = renderAt('/m/sample');
+    const { container, desktopTabs } = renderAt('/m/sample');
 
     // Then
-    expect(container).not.toContainElement(bottomBar());
-    expect(container).toContainElement(titleTabs);
+    expect(container).not.toContainElement(phoneTabBar());
+    expect(container).toContainElement(desktopTabs);
   });
 
   it('should hide the bottom bar from desktop widths and the top tabs from phone widths', () => {
     // When
-    const { titleTabs } = renderAt('/m/sample');
+    const { desktopTabs } = renderAt('/m/sample');
 
     // Then
-    expect(bottomBar()).toHaveClass('lg:hidden');
-    expect(bottomBar()).not.toHaveClass('hidden');
-    expect(titleTabs).toHaveClass('hidden', 'lg:block');
+    expect(phoneTabBar()).toHaveClass('lg:hidden');
+    expect(phoneTabBar()).not.toHaveClass('hidden');
+    expect(desktopTabs).toHaveClass('hidden', 'lg:block');
   });
 });
