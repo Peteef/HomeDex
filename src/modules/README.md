@@ -97,7 +97,43 @@ export const ListPage = () => {
 };
 ```
 
+A module with several views puts `ModuleTabs` first in `ModulePage`, in a layout route around the views:
+
+```tsx
+import { ModulePage, ModuleTabs } from '#platform/frontend';
+import { ChartLine, List } from 'lucide-react';
+import { Outlet, Route, Routes } from 'react-router';
+import manifest from '../manifest.ts';
+
+const ModuleLayout = () => {
+  const text = useText('layout');
+
+  return (
+    <ModulePage title={text.title} wide>
+      <ModuleTabs
+        label={text.views}
+        tabs={[
+          { to: manifest.route, label: text.chart, icon: ChartLine },
+          { to: `${manifest.route}/entries`, label: text.entries, icon: List },
+        ]}
+      />
+      <Outlet />
+    </ModulePage>
+  );
+};
+
+const Sample = () => (
+  <Routes>
+    <Route element={<ModuleLayout />}>
+      <Route index element={<ChartPage />} />
+      <Route path="entries" element={<EntriesPage />} />
+    </Route>
+  </Routes>
+);
+```
+
 - Wrap the module's screen in `ModulePage` (the back arrow, the title, `wide` for two columns). Show `LoadingStatus` while data loads and `LoadFailed` with the module's own message when it fails.
+- `ModuleTabs` shows tabs under the title on desktops and a bottom tab bar on phones. A tab can have a `shortLabel` for the bottom bar and a `badge` (`count` and its screen-reader `label`), shown while the count is above 0 and the tab is not open. Both forms render and CSS shows one, so the page never jumps: switch a module's own phone and desktop layouts with Tailwind's `lg:` classes too, not with a JavaScript media query.
 - `useCurrentUser()` always has a user on a module's page.
 - Text the user sees comes from the module's locale files (see Text below), never from literals in the code.
 - Build the screen from the platform's components (`Panel`, `Button`, `TextInput`, ...) so it follows the theme. `Dialog` shows content over the page: a bottom sheet on phones and a centered dialog from the `sm` breakpoint; focus stays inside. Colors, radii and fonts come from the theme tokens, never raw values such as `bg-white` or `text-black`: themes such as the dark night one override the same tokens, so only token colors follow them. For statuses there are `dex-red`, `dex-amber`, `dex-green` and `dex-blue`: `*-text` for text on panels, and `*-soft` as a pill's background with the matching `*-text` on it. `dex-series-1` to `dex-series-6` are for lines and marks that tell items apart, such as users on a chart; at least 3:1 on panels, cards and dialogs in every theme; past six, start again from `dex-series-1`.

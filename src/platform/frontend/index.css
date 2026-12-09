@@ -44,6 +44,10 @@
     ui-rounded, 'SF Pro Rounded', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 
   --radius-panel: 1.5rem;
+
+  /* The phone tab bar's height above the safe area: the undo notice keeps clear of it. */
+  --spacing-tab-bar: 4.5rem;
+
   --shadow-panel: 0 10px 40px rgb(43 33 24 / 0.25);
 
   --animate-pan: pan 60s linear infinite alternate;

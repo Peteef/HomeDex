@@ -13,7 +13,7 @@ export interface UndoNoticeProps {
 
 // The live region stays in the page while it is empty, so screen readers announce each message.
 // It is portaled to the body because a panel's backdrop blur would pin a fixed element to the
-// panel. Its bottom offset matches the current module tab bar's height.
+// panel.
 export const UndoNotice = ({
   message,
   canUndo,
@@ -27,7 +27,7 @@ export const UndoNotice = ({
   return createPortal(
     <div
       role="status"
-      className="pointer-events-none fixed inset-x-0 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-20 flex justify-center px-4 lg:bottom-6"
+      className="pointer-events-none fixed inset-x-0 bottom-[calc(var(--spacing-tab-bar)+1rem+env(safe-area-inset-bottom))] z-20 flex justify-center px-4 lg:bottom-6"
     >
       {message !== null && (
         <div
