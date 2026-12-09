@@ -14,7 +14,15 @@ import { rejectInvalidDate } from './params.ts';
 const INVALID_ACCOUNT_RESPONSE = { error: 'Invalid account' };
 const INVALID_ENTRY_RESPONSE = { error: 'Invalid entry' };
 
-const entriesQuerySchema = z.object({ account: z.coerce.number().int().positive().optional() });
+const DIGITS = /^\d+$/;
+
+const accountIdSchema = z
+  .string()
+  .regex(DIGITS)
+  .transform(Number)
+  .pipe(z.number().int().positive());
+
+const entriesQuerySchema = z.object({ account: accountIdSchema.optional() });
 
 const entryBodySchema = z.object({ weightKg: z.number(), note: z.string().nullable() });
 
