@@ -95,7 +95,8 @@ export const entriesService = (db: Storage, { today }: EntriesServiceOptions): E
       return NO_ENTRY_STATUS;
     }
 
-    const daysSinceLastEntry = daysFrom(lastEntryOn, today());
+    // When today moves back, the newest entry can be after it.
+    const daysSinceLastEntry = Math.max(0, daysFrom(lastEntryOn, today()));
 
     return {
       lastEntryOn,
