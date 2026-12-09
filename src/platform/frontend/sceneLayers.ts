@@ -17,8 +17,6 @@ const moduleBackground = (moduleId: string, theme: Theme): SceneLayer => ({
   src: moduleArtUrl(moduleId, `${MODULE_SCENE_FOLDER}/${theme}/${SCENE_BACKGROUND_FILE}`),
 });
 
-// A module has its own scene only when its art folder holds one, so the normal scene takes over
-// from a module scene that failed to load.
 export const sceneLayersFor = (
   theme: Theme,
   failedSources: ReadonlySet<string>,
