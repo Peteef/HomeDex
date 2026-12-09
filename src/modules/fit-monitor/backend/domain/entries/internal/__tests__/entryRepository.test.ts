@@ -57,7 +57,7 @@ describe('entry repository', () => {
       ]);
     });
 
-    it('should list only the account entries, oldest first', () => {
+    it("should list only the account's entries, oldest first", () => {
       // Given
       const { entries } = newRepository();
       entries.save(entryOf(1, '2026-06-08', 1270));
@@ -139,7 +139,7 @@ describe('entry repository', () => {
   });
 
   describe('newestDateOf', () => {
-    it('should give the date of the account newest entry', () => {
+    it("should give the date of the account's newest entry", () => {
       // Given
       const { entries } = newRepository();
       entries.save(entryOf(1, '2026-06-01'));
@@ -174,7 +174,7 @@ describe('entry repository', () => {
   });
 
   describe('removeOn', () => {
-    it('should delete only the account entry on that date', () => {
+    it("should delete only the account's entry on that date", () => {
       // Given
       const { entries } = newRepository();
       entries.save(entryOf(1, '2026-06-01'));

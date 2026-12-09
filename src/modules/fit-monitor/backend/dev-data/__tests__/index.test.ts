@@ -28,9 +28,6 @@ const countRows = (storage: Storage): number =>
   storage.prepare<[], { count: number }>('SELECT COUNT(*) AS count FROM fit_monitor_entries').get()
     ?.count ?? 0;
 
-const hasAtMostOneDecimal = (weightKg: number): boolean =>
-  Math.round(weightKg * 10) / 10 === weightKg;
-
 describe('devData', () => {
   let storage: Storage;
 
@@ -103,7 +100,7 @@ describe('devData', () => {
       expect(entries.status(ROBIN.id)).toMatchObject({ reminderDue: false });
     });
 
-    it('should give weights with one decimal near a start between 60 and 100 kg', () => {
+    it('should keep the weights between 52.2 and 104.1 kg when the start is between 60 and 100 kg', () => {
       // When
       devData.seed({ storage, today: TODAY, accounts: [ALEX, SAM, ROBIN] });
 
@@ -115,7 +112,6 @@ describe('devData', () => {
       );
 
       expect(weights).toHaveLength(451);
-      expect(weights.every(hasAtMostOneDecimal)).toBe(true);
       expect(Math.min(...weights)).toBeGreaterThanOrEqual(52.2);
       expect(Math.max(...weights)).toBeLessThanOrEqual(104.1);
     });

@@ -126,6 +126,19 @@ describe('entries routes', () => {
       });
     });
 
+    it('should read an account id with a leading zero as that number', async () => {
+      // Given
+      const { as } = await start();
+      const alex = await as('Alex');
+
+      // When
+      const response = await alex.get('?account=01');
+
+      // Then
+      expect(response.status).toBe(200);
+      expect((response.body as EntriesBody).user.id).toBe(1);
+    });
+
     it('should answer 404 when the account is unknown', async () => {
       // Given
       const { as } = await start();
