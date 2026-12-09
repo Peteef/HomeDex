@@ -1,0 +1,50 @@
+import type { CurrentUser } from '#platform/backend';
+import type { ShownUser } from '../../../shared/api.ts';
+import type { EntriesService } from '../entries/index.ts';
+import { userNotShown } from './errors.ts';
+
+const SERIES_COLOUR_COUNT = 6;
+
+export interface UsersService {
+  shown(viewerId: number): ShownUser[];
+  requireShown(viewerId: number, accountId: number): ShownUser;
+}
+
+export interface UsersServiceOptions {
+  accounts: () => CurrentUser[];
+  entries: Pick<EntriesService, 'accountIdsWithEntries'>;
+}
+
+// The place among all active accounts, not only the shown ones, so a user keeps the colour when
+// others add or delete entries.
+const colourAt = (accountIndex: number): number => (accountIndex % SERIES_COLOUR_COUNT) + 1;
+
+export const usersService = ({ accounts, entries }: UsersServiceOptions): UsersService => {
+  const shown = (viewerId: number): ShownUser[] => {
+    const withEntries = new Set(entries.accountIdsWithEntries());
+
+    return accounts()
+      .map(({ id, username }, index) => ({
+        id,
+        username,
+        isYou: id === viewerId,
+        colour: colourAt(index),
+      }))
+      .filter((user) => user.isYou || withEntries.has(user.id));
+  };
+
+  const requireShown = (viewerId: number, accountId: number): ShownUser => {
+    const user = shown(viewerId).find(({ id }) => id === accountId);
+
+    if (user === undefined) {
+      throw userNotShown(accountId);
+    }
+
+    return user;
+  };
+
+  return {
+    shown,
+    requireShown,
+  };
+};
