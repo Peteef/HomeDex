@@ -56,6 +56,13 @@ describe('useNotice', () => {
 
     act(() => {
       result.current.show('Entry deleted.');
+    });
+
+    act(() => {
+      vi.advanceTimersByTime(4_000);
+    });
+
+    act(() => {
       result.current.pause();
     });
 
@@ -140,6 +147,13 @@ describe('useNotice', () => {
 
     act(() => {
       result.current.show('First entry deleted.');
+    });
+
+    act(() => {
+      vi.advanceTimersByTime(4_000);
+    });
+
+    act(() => {
       result.current.pause();
     });
 
