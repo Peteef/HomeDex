@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SCENE_LAYERS, sceneLayersFor } from '../sceneLayers.ts';
+import { isModuleScene, SCENE_LAYERS, sceneLayersFor } from '../sceneLayers.ts';
 
 describe('sceneLayers', () => {
   describe('SCENE_LAYERS', () => {
@@ -70,6 +70,18 @@ describe('sceneLayers', () => {
 
       // Then
       expect(layers).toEqual([{ src: '/media/modules/recipes/scene/day/background.webp' }]);
+    });
+  });
+
+  describe('isModuleScene', () => {
+    it("should say yes when given a module's scene", () => {
+      // When / Then
+      expect(isModuleScene('/media/modules/notes/scene/night/background.webp')).toBe(true);
+    });
+
+    it('should say no when given a layer of the normal scene', () => {
+      // When / Then
+      expect(isModuleScene('/media/scene/day/background.webp')).toBe(false);
     });
   });
 });
