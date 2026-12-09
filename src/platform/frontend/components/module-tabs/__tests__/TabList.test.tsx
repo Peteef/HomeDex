@@ -63,6 +63,16 @@ describe('TabList', () => {
     expect(screen.getByRole('link', { name: 'Log' })).not.toHaveAttribute('aria-current');
   });
 
+  it('should give each tab a minimum width and height of 44 pt', () => {
+    // When
+    renderAt('/m/sample');
+
+    // Then
+    screen.getAllByRole('link').forEach((link) => {
+      expect(link).toHaveClass('min-w-11', 'min-h-11');
+    });
+  });
+
   it('should show the count after the label and say it to screen readers when the tab is not active', () => {
     // When
     renderAt('/m/sample', 12);
