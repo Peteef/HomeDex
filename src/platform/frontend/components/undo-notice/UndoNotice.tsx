@@ -13,7 +13,7 @@ export interface UndoNoticeProps {
 
 // The live region stays in the page while it is empty, so screen readers announce each message.
 // It is portaled to the body because a panel's backdrop blur would pin a fixed element to the
-// panel. Its bottom offset matches the Plant Assistant's tab bar for now.
+// panel. Its bottom offset matches the current module tab bar's height.
 export const UndoNotice = ({
   message,
   canUndo,
