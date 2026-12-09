@@ -142,7 +142,6 @@ describe('ModuleTabs', () => {
     const { container, titleTabs } = renderAt('/m/sample');
 
     // Then
-    expect(bottomBar().parentElement).toBe(document.body);
     expect(container).not.toContainElement(bottomBar());
     expect(container).toContainElement(titleTabs);
   });

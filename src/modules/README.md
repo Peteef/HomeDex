@@ -115,7 +115,7 @@ export const ModuleLayout = () => {
       <ModuleTabs
         label={text.views}
         tabs={[
-          { to: manifest.route, label: text.list, icon: List },
+          { to: manifest.route, label: text.items, icon: List },
           { to: `${manifest.route}/history`, label: text.history, icon: History },
         ]}
       />
@@ -130,12 +130,12 @@ export const ModuleLayout = () => {
 import { Route, Routes } from 'react-router';
 import { ModuleLayout } from './ModuleLayout.tsx';
 import { HistoryPage } from './pages/history/HistoryPage.tsx';
-import { ListPage } from './pages/list/ListPage.tsx';
+import { ItemsPage } from './pages/items/ItemsPage.tsx';
 
 const ShoppingList = () => (
   <Routes>
     <Route element={<ModuleLayout />}>
-      <Route index element={<ListPage />} />
+      <Route index element={<ItemsPage />} />
       <Route path="history" element={<HistoryPage />} />
     </Route>
   </Routes>
