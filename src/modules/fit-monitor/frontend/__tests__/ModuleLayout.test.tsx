@@ -46,7 +46,6 @@ describe('ModuleLayout', () => {
     const container = openLayout();
 
     // Then
-    // The phone tab bar is portaled to document.body, outside the container.
     const [chart, entries] = screen
       .getAllByRole('link')
       .filter((link) => !container.contains(link));

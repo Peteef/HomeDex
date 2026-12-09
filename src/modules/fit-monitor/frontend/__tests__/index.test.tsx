@@ -16,8 +16,7 @@ const openAt = (path: string) =>
 
 const viewHeading = () => screen.getByRole('heading', { level: 2 }).textContent;
 
-// Both tab forms are in the document; CSS shows one of them. The phone tab bar is portaled to
-// document.body, so within(container) finds only the desktop tabs.
+// Both tab forms are in the document; CSS shows one of them.
 const tabLinks = (name: string) => screen.getAllByRole('link', { name });
 
 describe('fit monitor module page', () => {
@@ -39,6 +38,8 @@ describe('fit monitor module page', () => {
     const container = openAt('/m/fit-monitor');
 
     // When
+    // The phone tab bar is portaled to document.body, so within(container) finds only the desktop
+    // tabs.
     fireEvent.click(within(container).getByRole('link', { name: 'Entries' }));
 
     // Then
