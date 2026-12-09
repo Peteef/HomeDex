@@ -200,6 +200,7 @@ describe('App', () => {
         'LoadFailed',
         'LoadingStatus',
         'ModulePage',
+        'ModuleTabs',
         'Panel',
         'TextInput',
         'UndoNotice',
