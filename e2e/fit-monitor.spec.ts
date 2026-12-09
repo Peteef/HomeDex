@@ -6,6 +6,8 @@ import { E2E_GREETING, fixClock, LATE_EVENING, MORNING, signIn } from './session
 
 const isPhone = (testInfo: TestInfo): boolean => testInfo.project.use.isMobile === true;
 
+const MIN_TOUCH_TARGET = 44;
+
 const title = (page: Page) => page.getByRole('heading', { level: 1, name: 'Fit Monitor' });
 const viewHeading = (page: Page) => page.getByRole('heading', { level: 2 });
 const tabs = (page: Page) => page.getByRole('navigation', { name: 'Views' });
@@ -63,7 +65,7 @@ test.describe('fit monitor', () => {
     expect(Math.round((barBox?.y ?? 0) + (barBox?.height ?? 0))).toBe(viewport?.height);
   });
 
-  test('should switch tabs and keep the tab in the address', async ({ page }) => {
+  test('should switch tabs and show the tab in the address', async ({ page }) => {
     // Given
     await page.goto(FIT_MONITOR_PATH);
     await expect(viewHeading(page)).toHaveText(['Chart']);
@@ -76,11 +78,26 @@ test.describe('fit monitor', () => {
     await expect(page).toHaveURL(FIT_MONITOR_ENTRIES_PATH);
     await expect(viewHeading(page)).toHaveText(['Entries']);
     await expect(tab(page, 'Entries')).toHaveAttribute('aria-current', 'page');
+  });
+
+  test('should keep the tab when the page reloads', async ({ page }) => {
+    // Given
+    await page.goto(FIT_MONITOR_ENTRIES_PATH);
+    await expect(viewHeading(page)).toHaveText(['Entries']);
 
     // When
     await page.reload();
 
     // Then
+    await expect(page).toHaveURL(FIT_MONITOR_ENTRIES_PATH);
+    await expect(viewHeading(page)).toHaveText(['Entries']);
+    await expect(tab(page, 'Entries')).toHaveAttribute('aria-current', 'page');
+  });
+
+  test('should return to the previous tab when going back', async ({ page }) => {
+    // Given
+    await page.goto(FIT_MONITOR_PATH);
+    await tab(page, 'Entries').click();
     await expect(viewHeading(page)).toHaveText(['Entries']);
 
     // When
@@ -90,6 +107,28 @@ test.describe('fit monitor', () => {
     await expect(page).toHaveURL(FIT_MONITOR_PATH);
     await expect(viewHeading(page)).toHaveText(['Chart']);
     await expect(tab(page, 'Chart')).toHaveAttribute('aria-current', 'page');
+  });
+
+  test('should make the tabs and the back link at least 44 pt large', async ({ page }) => {
+    // Given
+    await page.goto(FIT_MONITOR_PATH);
+    await expect(tabs(page).getByRole('link')).toHaveText(['Chart', 'Entries']);
+
+    // When
+    const small = await page.evaluate((min) => {
+      const controls = document.querySelectorAll('a, button');
+      return [...controls]
+        .map((element) => ({
+          name: element.outerHTML.slice(0, 80),
+          box: element.getBoundingClientRect(),
+        }))
+        .filter(({ box }) => box.width > 1 && box.height > 1)
+        .filter(({ box }) => box.width < min || box.height < min)
+        .map(({ name }) => name);
+    }, MIN_TOUCH_TARGET);
+
+    // Then
+    expect(small).toEqual([]);
   });
 
   for (const [time, at] of [
