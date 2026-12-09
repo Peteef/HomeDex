@@ -371,6 +371,20 @@ describe('entriesService', () => {
       expect(entries.status(ALEX)).toMatchObject({ daysSinceLastEntry: 3 });
     });
 
+    it('should count no days when the last entry is after today', () => {
+      // Given
+      const { entries, moveTo } = newService();
+      entries.save(ALEX, '2026-06-08', { weightKg: 80, note: null });
+      moveTo('2026-06-01');
+
+      // When / Then
+      expect(entries.status(ALEX)).toEqual({
+        lastEntryOn: '2026-06-08',
+        daysSinceLastEntry: 0,
+        reminderDue: false,
+      });
+    });
+
     it('should not be due when only another account has an old entry', () => {
       // Given
       const { entries } = newService();
