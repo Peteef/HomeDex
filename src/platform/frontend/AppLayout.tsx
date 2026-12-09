@@ -6,7 +6,7 @@ import { MODULE_PAGES } from './features/modules/index.ts';
 import { useTimeOfDay } from './features/time-of-day/index.ts';
 import { applyTheme } from './lib/theme/index.ts';
 import { MODULE_PAGE_PATTERN } from './routes.ts';
-import { isModuleScene, sceneLayersFor } from './sceneLayers.ts';
+import { sceneLayersFor } from './sceneLayers.ts';
 
 export const AppLayout = () => {
   const { theme } = useTimeOfDay();
@@ -20,10 +20,6 @@ export const AppLayout = () => {
   const layers = sceneLayersFor(theme, failedSources, moduleId);
 
   const rememberFailure = (layer: SceneLayer) => {
-    if (!isModuleScene(layer.src)) {
-      return;
-    }
-
     setFailedSources((sources) => new Set([...sources, layer.src]));
   };
 

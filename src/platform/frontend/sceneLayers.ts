@@ -13,10 +13,6 @@ export const SCENE_LAYERS: Record<Theme, SceneLayer[]> = {
   night: [{ src: `${SCENE_MEDIA_PATH}/night/${SCENE_BACKGROUND_FILE}` }],
 };
 
-const NORMAL_SCENE_SOURCES = new Set(
-  Object.values(SCENE_LAYERS).flatMap((layers) => layers.map((layer) => layer.src)),
-);
-
 const moduleBackground = (moduleId: string, theme: Theme): SceneLayer => ({
   src: moduleArtUrl(moduleId, `${MODULE_SCENE_FOLDER}/${theme}/${SCENE_BACKGROUND_FILE}`),
 });
@@ -35,5 +31,3 @@ export const sceneLayersFor = (
   const background = moduleBackground(moduleId, theme);
   return failedSources.has(background.src) ? SCENE_LAYERS[theme] : [background];
 };
-
-export const isModuleScene = (src: string): boolean => !NORMAL_SCENE_SOURCES.has(src);
