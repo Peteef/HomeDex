@@ -109,14 +109,14 @@ test.describe('fit monitor', () => {
     await expect(tab(page, 'Chart')).toHaveAttribute('aria-current', 'page');
   });
 
-  test('should make the tabs and the back link at least 44 pt large', async ({ page }) => {
+  test('should make every control at least 44 pt large', async ({ page }) => {
     // Given
     await page.goto(FIT_MONITOR_PATH);
     await expect(tabs(page).getByRole('link')).toHaveText(['Chart', 'Entries']);
 
     // When
     const small = await page.evaluate((min) => {
-      const controls = document.querySelectorAll('a, button');
+      const controls = document.querySelectorAll('a, button, input, select, textarea');
       return [...controls]
         .map((element) => ({
           name: element.outerHTML.slice(0, 80),
