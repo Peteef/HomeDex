@@ -95,12 +95,46 @@ describe('entry repository', () => {
       expect(timesOf(storage, id)).toEqual({ created_at: 1_000, updated_at: 2_000 });
     });
 
-    it('should refuse a weight out of range', () => {
+    it.each([199, 3001])('should refuse the weight when it is %d tenths', (weightTenths) => {
       // Given
       const { entries } = newRepository();
 
       // When / Then
-      expect(() => entries.save(entryOf(1, '2026-06-08', 3001))).toThrow(/CHECK constraint/);
+      expect(() => entries.save(entryOf(1, '2026-06-08', weightTenths))).toThrow(
+        /CHECK constraint/,
+      );
+    });
+
+    it.each([200, 3000])('should store the weight when it is %d tenths', (weightTenths) => {
+      // Given
+      const { entries } = newRepository();
+
+      // When
+      entries.save(entryOf(1, '2026-06-08', weightTenths));
+
+      // Then
+      expect(entries.listOf(1)).toMatchObject([{ weightTenths }]);
+    });
+
+    it.each([0, 201])('should refuse the note when it has %d characters', (length) => {
+      // Given
+      const { entries } = newRepository();
+
+      // When / Then
+      expect(() => entries.save(entryOf(1, '2026-06-08', 1277, 'a'.repeat(length)))).toThrow(
+        /CHECK constraint/,
+      );
+    });
+
+    it('should store the note when it has 200 characters', () => {
+      // Given
+      const { entries } = newRepository();
+
+      // When
+      entries.save(entryOf(1, '2026-06-08', 1277, 'a'.repeat(200)));
+
+      // Then
+      expect(entries.listOf(1)).toMatchObject([{ note: 'a'.repeat(200) }]);
     });
   });
 
