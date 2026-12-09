@@ -9,7 +9,7 @@ updates:
     labels: ['release:patch', 'dependencies']
     commit-message:
       prefix: '[Dependabot]'
-    # New versions wait before a pull request opens (docs/dependency-updates.md). Security updates
+    # New versions wait before a pull request opens (docs/dependabot.md). Security updates
     # do not wait.
     cooldown:
       default-days: 3

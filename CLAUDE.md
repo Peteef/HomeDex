@@ -31,7 +31,7 @@ Before opening a pull request:
 
 - `src/modules/README.md`: the module guide. Read it before any module work; everything in this file applies to modules too.
 - `docs/releases.md`: release labels, versions and the release notes format.
-- `docs/dependency-updates.md`: which Dependabot pull requests an agent may merge, and how it checks them.
+- `docs/dependabot.md`: which Dependabot pull requests an agent may merge, and how it checks them.
 - `README.md`: running, configuring and developing HomeDex, for humans; it lists the dev parameters and the accounts CLI.
 - `/init-epic <draft PRD>` (`.claude/skills/init-epic/`): turns a draft into an agreed PRD, an epic branch with its draft PR, and a plan of one task per PR. Planning docs live outside the repository; the owner provides them.
 - `/implement-epic <plan overview>` (`.claude/skills/implement-epic/`): runs that plan as an orchestrator: one executor session per task, independent review agents before the owner's review, and a merge only after the owner accepts.
@@ -43,7 +43,7 @@ The current stack, not a limit: when a task needs something it lacks, look for a
 - TypeScript strict with `erasableSyntaxOnly`, on the Node.js LTS in `.nvmrc`. The backend runs `.ts` directly through Node's type stripping, with no build step, so relative imports end in `.ts` (the typecheck enforces the rest). Calendar dates use the built-in `Temporal`, in server code only, since not every browser has it.
 - Frontend: React, Vite, React Router, TanStack Query, Tailwind CSS 4, `lucide-react`, `i18next` with `react-i18next`. Backend: Express. `zod` validates config, requests and manifests. Storage: SQLite (`better-sqlite3`) behind a thin storage layer. Tooling: Prettier, ESLint, Vitest, Playwright, Husky with lint-staged, GitHub Actions.
 - One npm package; modules are folders. `dependencies` holds only what the server imports at run time; libraries only the browser bundle uses are `devDependencies`, so the Docker image stays small.
-- Dependabot opens the version bumps; the comments in `.github/dependabot.yml` say which ones go by hand and what moves with them. A daily cloud task merges the safe ones and gives the rest to the owner (`docs/dependency-updates.md`).
+- Dependabot opens the version bumps; the comments in `.github/dependabot.yml` say which ones go by hand and what moves with them. A daily scheduled task merges the safe ones and gives the rest to the owner (`docs/dependabot.md`).
 
 ## Structure
 
@@ -126,7 +126,7 @@ assets/                scene art, loaded at runtime from ASSETS_DIR
 
 ## Git and pull requests
 
-- Every change is a pull request from a branch. **Never commit or push to `master`, and never merge** unless the owner asks or `docs/dependency-updates.md` allows it: the owner reviews and merges, and agents use the owner's account. Required checks: `verify`, `e2e`, `secrets`, `docker`, `release-notes`.
+- Every change is a pull request from a branch. **Never commit or push to `master`, and never merge** unless the owner asks or `docs/dependabot.md` allows it: the owner reviews and merges, and agents use the owner's account. Required checks: `verify`, `e2e`, `secrets`, `docker`, `release-notes`.
 - Branches: `<type>/<short-kebab-description>` with `feature/`, `fix/`, `chore/`, `docs/`, `refactor/`, `test/`, `ci/` or `epic/`. An `epic/` branch builds up a bigger feature: its PRs target it, and its own PR into `master` lists them.
 - Always rebase, never back-merge: a branch catches up with its base (`master` or an epic) by `git rebase` and `git push --force-with-lease`.
 - The pre-commit hook formats and lints the staged files; never skip it with `--no-verify`.
