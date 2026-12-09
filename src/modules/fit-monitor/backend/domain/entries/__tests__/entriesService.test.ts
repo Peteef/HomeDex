@@ -81,7 +81,7 @@ describe('entriesService', () => {
       ]);
     });
 
-    it('should list only the account own entries', () => {
+    it("should list only the account's own entries", () => {
       // Given
       const { entries } = newService();
       entries.save(ALEX, '2026-06-01', { weightKg: 80, note: null });
@@ -122,7 +122,7 @@ describe('entriesService', () => {
       entries.save(ALEX, TODAY, { weightKg: 80, note: null });
 
       // Then
-      expect(entries.list(ALEX).map(({ date }) => date)).toEqual([TODAY]);
+      expect(entries.list(ALEX).map(({ date }) => date)).toEqual(['2026-06-08']);
     });
 
     it('should replace weight and note when the date has an entry', () => {
@@ -393,7 +393,7 @@ describe('entriesService', () => {
 
       // When / Then
       expect(entries.status(ALEX)).toEqual({
-        lastEntryOn: TODAY,
+        lastEntryOn: '2026-06-08',
         daysSinceLastEntry: 0,
         reminderDue: false,
       });

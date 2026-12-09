@@ -1,3 +1,4 @@
+-- entry_on is a calendar day as YYYY-MM-DD text; created_at and updated_at are Unix milliseconds.
 -- account_id has no foreign key, because a module reads no platform tables.
 CREATE TABLE fit_monitor_entries (
   id INTEGER PRIMARY KEY,
