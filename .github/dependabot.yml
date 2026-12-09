@@ -49,11 +49,9 @@ updates:
     labels: ['release:patch', 'dependencies']
     commit-message:
       prefix: '[Dependabot]'
+    # Takes no semver levels, so every update waits as long as a minor.
     cooldown:
-      default-days: 3
-      semver-major-days: 7
-      semver-minor-days: 7
-      semver-patch-days: 3
+      default-days: 7
     groups:
       actions:
         patterns: ['*']

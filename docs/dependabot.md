@@ -4,7 +4,7 @@ An agent may merge a Dependabot pull request without the owner's request only wh
 
 ## Before a pull request opens
 
-The `cooldown` in `.github/dependabot.yml` makes a new version wait before Dependabot opens a pull request for it: 7 days for a minor or major, 3 days for a patch or a new image digest. Most compromised releases are found and removed in that time. Security updates do not wait.
+The `cooldown` in `.github/dependabot.yml` makes a new version wait before Dependabot opens a pull request for it: 7 days for a minor or major, 3 days for a patch or a new image digest, and 7 days for any GitHub Actions update. Most compromised releases are found and removed in that time. Security updates do not wait.
 
 ## What an agent merges
 
