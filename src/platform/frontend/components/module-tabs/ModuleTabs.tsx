@@ -7,8 +7,8 @@ export interface ModuleTabsProps {
   tabs: ModuleTab[];
 }
 
-// Both forms render, and CSS shows one of them, so the page never jumps when it loads or when a
-// window crosses the breakpoint. The hidden one is display: none, out of the accessibility tree.
+// Both forms render and CSS shows one, so the breakpoint lives only in Tailwind (lg), not in a
+// JavaScript media query. The hidden one is display: none, out of the accessibility tree.
 export const ModuleTabs = ({ label, tabs }: ModuleTabsProps) => (
   <>
     <TitleTabs label={label} tabs={tabs} />

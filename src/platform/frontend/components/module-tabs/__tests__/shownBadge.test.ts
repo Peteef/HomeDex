@@ -30,6 +30,14 @@ describe('shownBadge', () => {
     expect(badge).toBeNull();
   });
 
+  it('should return null when the count is below 0', () => {
+    // When
+    const badge = shownBadge({ ...TAB, badge: { count: -1, label: '-1 new' } }, false);
+
+    // Then
+    expect(badge).toBeNull();
+  });
+
   it('should return null when the tab has no badge', () => {
     // When
     const badge = shownBadge(TAB, false);
