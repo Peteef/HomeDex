@@ -104,7 +104,7 @@ assets/                scene and module art, loaded at runtime from ASSETS_DIR
 
 ## UI and text
 
-- Functional elements sit in a translucent panel over a layered background scene. Text contrast is at least 4.5:1 on any background, and touch targets are at least 44 pt.
+- Functional elements sit in a translucent panel over a layered background scene. Text contrast is at least 4.5:1 on any background, and touch targets are at least 44 pt, from a minimum width and height (`min-h-11 min-w-11`), never from text and padding alone, because the font differs per device.
 - Colors, radii and fonts come from the `@theme` tokens in `index.css` (system fonts only), never raw values such as `bg-white`, so every component follows every theme.
 - The `@theme` tokens are the day theme. Another theme is a `:root[data-theme='<name>']` block in `index.css` that overrides some of them, its name in `Theme` (`lib/theme`) and its art in `sceneLayers.ts`. The time-of-day schedule picks the theme, and the contrast test checks each block.
 - Scene and module art load only from `ASSETS_DIR`; PWA icons live in `public/`. Animation is optional and respects reduced motion.
