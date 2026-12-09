@@ -33,9 +33,8 @@ export const isEntryDate = (text: string): boolean => {
   );
 };
 
-// For a weight read from text, the tenths are already an exact whole number. The tolerance absorbs
-// the one or two ulp of error a weight carries from earlier arithmetic (0.1 * 3 * 100 is
-// 30.000000000000004).
+// For a weight read from text, the tenths are already an exact whole number. The tolerance lets
+// some weights that are 1 ulp off pass, such as 0.1 * 3 * 100 (30.000000000000004), but not all.
 const hasAtMostOneDecimal = (weightKg: number): boolean => {
   const tenths = weightKg * 10;
   return Math.abs(tenths - Math.round(tenths)) <= Number.EPSILON * Math.abs(tenths);
