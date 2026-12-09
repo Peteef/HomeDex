@@ -41,15 +41,14 @@ export interface BottomTabBarProps {
 }
 
 // The bar follows the whole page, footer included, in the document: it sticks to the bottom of
-// the screen, and at the end of the page it sits below the footer instead of covering it. Its
-// height above the safe area is the tab-bar spacing token, which the undo notice clears.
+// the screen, and at the end of the page it sits below the footer instead of covering it.
 export const BottomTabBar = ({ label, tabs }: BottomTabBarProps) =>
   createPortal(
     <nav
       aria-label={label}
-      className="bg-dex-glass border-dex-rim sticky bottom-0 z-10 border-t px-[max(0.75rem,env(safe-area-inset-right))] pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden"
+      className="bg-dex-glass border-dex-rim sticky bottom-0 z-10 border-t px-[max(0.75rem,env(safe-area-inset-right))] pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur-md lg:hidden"
     >
-      <ul className="h-tab-bar mx-auto flex max-w-md gap-2 py-2">
+      <ul className="h-tab-bar mx-auto flex max-w-md gap-2 pt-2">
         {tabs.map((tab) => (
           <li key={tab.to} className="flex-1">
             <NavLink to={tab.to} end className={tabClasses}>

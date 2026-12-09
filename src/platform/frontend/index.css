@@ -45,8 +45,8 @@
 
   --radius-panel: 1.5rem;
 
-  /* The phone tab bar's height above the safe area: the undo notice keeps clear of it. */
-  --spacing-tab-bar: 4.5rem;
+  /* The phone tab bar's height above its bottom padding: the undo notice keeps clear of it. */
+  --spacing-tab-bar: 4rem;
 
   --shadow-panel: 0 10px 40px rgb(43 33 24 / 0.25);
 

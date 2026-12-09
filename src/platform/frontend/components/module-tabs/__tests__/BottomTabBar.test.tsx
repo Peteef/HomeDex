@@ -60,6 +60,15 @@ describe('BottomTabBar', () => {
     expect(screen.getByRole('link', { name: 'Samples' })).not.toHaveAttribute('aria-current');
   });
 
+  it('should mark only the root tab as current when the root route is open', () => {
+    // When
+    renderAt('/m/sample');
+
+    // Then
+    expect(screen.getByRole('link', { name: 'Samples' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('link', { name: 'Log' })).not.toHaveAttribute('aria-current');
+  });
+
   it('should show the count on the icon and say it to screen readers when the tab is not current', () => {
     // When
     renderAt('/m/sample', 4);
@@ -92,5 +101,6 @@ describe('BottomTabBar', () => {
 
     // Then
     expect(screen.getByRole('navigation')).toHaveClass('lg:hidden');
+    expect(screen.getByRole('navigation')).not.toHaveClass('hidden');
   });
 });

@@ -11,6 +11,18 @@ describe('CountPill', () => {
     expect(container).toHaveTextContent(/^7$/);
   });
 
+  it.each([
+    [99, '99'],
+    [100, '99+'],
+    [1234, '99+'],
+  ])('should show %i as %s', (count, shown) => {
+    // When
+    const { container } = render(<CountPill count={count} />);
+
+    // Then
+    expect(container.textContent).toBe(shown);
+  });
+
   it('should hide the count from screen readers', () => {
     // When
     const { container } = render(<CountPill count={7} />);
