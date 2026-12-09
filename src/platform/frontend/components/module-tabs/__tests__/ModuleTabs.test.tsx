@@ -128,7 +128,7 @@ describe('ModuleTabs', () => {
     });
   });
 
-  it('should show the short label in the bottom bar when given', () => {
+  it('should show the short label in the phone tab bar when given', () => {
     // When
     const { desktopTabs } = renderAt('/m/sample');
 
@@ -137,7 +137,7 @@ describe('ModuleTabs', () => {
     expect(linkTexts(desktopTabs)).toEqual(['All samples', 'Log']);
   });
 
-  it('should render the bottom bar into the document body', () => {
+  it('should render the phone tab bar into the document body', () => {
     // When
     const { container, desktopTabs } = renderAt('/m/sample');
 
@@ -146,7 +146,7 @@ describe('ModuleTabs', () => {
     expect(container).toContainElement(desktopTabs);
   });
 
-  it('should hide the bottom bar from desktop widths and the top tabs from phone widths', () => {
+  it('should hide the phone tab bar at desktop widths and the desktop tabs at phone widths', () => {
     // When
     const { desktopTabs } = renderAt('/m/sample');
 
