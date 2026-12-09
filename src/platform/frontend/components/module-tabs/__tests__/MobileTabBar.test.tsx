@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { ChartLine, List } from 'lucide-react';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
-import { PhoneTabBar } from '../PhoneTabBar.tsx';
+import { MobileTabBar } from '../MobileTabBar.tsx';
 import type { ModuleTab } from '../types.ts';
 
 const tabsWithLogCount = (count: number): ModuleTab[] => [
@@ -18,11 +18,11 @@ const tabsWithLogCount = (count: number): ModuleTab[] => [
 const renderAt = (path: string, logCount = 0) =>
   render(
     <MemoryRouter initialEntries={[path]}>
-      <PhoneTabBar label="Views" tabs={tabsWithLogCount(logCount)} />
+      <MobileTabBar label="Views" tabs={tabsWithLogCount(logCount)} />
     </MemoryRouter>,
   );
 
-describe('PhoneTabBar', () => {
+describe('MobileTabBar', () => {
   it('should name the navigation with its label', () => {
     // When
     renderAt('/m/sample');
