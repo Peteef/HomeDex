@@ -1,5 +1,5 @@
-import { PhoneTabBar } from './PhoneTabBar.tsx';
 import { DesktopTabs } from './DesktopTabs.tsx';
+import { PhoneTabBar } from './PhoneTabBar.tsx';
 import type { ModuleTab } from './types.ts';
 
 export interface ModuleTabsProps {
