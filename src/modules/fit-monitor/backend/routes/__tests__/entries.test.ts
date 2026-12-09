@@ -230,7 +230,7 @@ describe('entries routes', () => {
       ]);
     });
 
-    it('should write to the signed-in account when another account is named', async () => {
+    it("should write to the signed-in account when another account's entries are open", async () => {
       // Given
       const { as } = await start();
       const alex = await as('Alex');
