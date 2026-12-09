@@ -33,14 +33,14 @@ const tabContent = (tab: ModuleTab, isActive: boolean) => {
   );
 };
 
-export interface PhoneTabBarProps {
+export interface MobileTabBarProps {
   label: string;
   tabs: ModuleTab[];
 }
 
 // The bar follows the whole page, footer included, in the document: it sticks to the bottom of
 // the screen, and at the end of the page it sits below the footer instead of covering it.
-export const PhoneTabBar = ({ label, tabs }: PhoneTabBarProps) =>
+export const MobileTabBar = ({ label, tabs }: MobileTabBarProps) =>
   createPortal(
     <nav
       aria-label={label}

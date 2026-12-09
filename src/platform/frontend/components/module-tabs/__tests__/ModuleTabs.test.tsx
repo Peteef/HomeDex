@@ -26,17 +26,17 @@ const renderAt = (path: string, logCount = 0) => {
 
   return {
     container,
-    desktopTabs: within(container).getByRole('navigation', { name: 'Views' }),
+    tabList: within(container).getByRole('navigation', { name: 'Views' }),
   };
 };
 
-const phoneTabBar = (): HTMLElement => {
+const mobileTabBar = (): HTMLElement => {
   const tabBar = screen
     .getAllByRole('navigation', { name: 'Views' })
     .find((navigation) => navigation.parentElement === document.body);
 
   if (tabBar === undefined) {
-    throw new Error('The phone tab bar is not in the document body.');
+    throw new Error('The mobile tab bar is not in the document body.');
   }
 
   return tabBar;
@@ -96,14 +96,14 @@ describe('ModuleTabs', () => {
 
   it('should show a badge with its screen-reader label when the count is above 0 and the tab is not active', () => {
     // When
-    const { desktopTabs } = renderAt('/m/sample', 3);
+    const { tabList } = renderAt('/m/sample', 3);
 
     // Then
-    expect(within(desktopTabs).getByRole('link', { name: 'Log, 3 new' })).toHaveTextContent(
+    expect(within(tabList).getByRole('link', { name: 'Log, 3 new' })).toHaveTextContent(
       /^Log3, 3 new$/,
     );
 
-    expect(within(phoneTabBar()).getByRole('link', { name: 'Log, 3 new' })).toHaveTextContent(
+    expect(within(mobileTabBar()).getByRole('link', { name: 'Log, 3 new' })).toHaveTextContent(
       /^3Log, 3 new$/,
     );
   });
@@ -128,31 +128,31 @@ describe('ModuleTabs', () => {
     });
   });
 
-  it('should show the short label in the phone tab bar when given', () => {
+  it('should show the short label in the mobile tab bar when given', () => {
     // When
-    const { desktopTabs } = renderAt('/m/sample');
+    const { tabList } = renderAt('/m/sample');
 
     // Then
-    expect(linkTexts(phoneTabBar())).toEqual(['Samples', 'Log']);
-    expect(linkTexts(desktopTabs)).toEqual(['All samples', 'Log']);
+    expect(linkTexts(mobileTabBar())).toEqual(['Samples', 'Log']);
+    expect(linkTexts(tabList)).toEqual(['All samples', 'Log']);
   });
 
-  it('should render the phone tab bar into the document body', () => {
+  it('should render the mobile tab bar into the document body', () => {
     // When
-    const { container, desktopTabs } = renderAt('/m/sample');
+    const { container, tabList } = renderAt('/m/sample');
 
     // Then
-    expect(container).not.toContainElement(phoneTabBar());
-    expect(container).toContainElement(desktopTabs);
+    expect(container).not.toContainElement(mobileTabBar());
+    expect(container).toContainElement(tabList);
   });
 
-  it('should hide the phone tab bar at desktop widths and the desktop tabs at phone widths', () => {
+  it('should hide the mobile tab bar at desktop widths and the tab list at phone widths', () => {
     // When
-    const { desktopTabs } = renderAt('/m/sample');
+    const { tabList } = renderAt('/m/sample');
 
     // Then
-    expect(phoneTabBar()).toHaveClass('lg:hidden');
-    expect(phoneTabBar()).not.toHaveClass('hidden');
-    expect(desktopTabs).toHaveClass('hidden', 'lg:block');
+    expect(mobileTabBar()).toHaveClass('lg:hidden');
+    expect(mobileTabBar()).not.toHaveClass('hidden');
+    expect(tabList).toHaveClass('hidden', 'lg:block');
   });
 });

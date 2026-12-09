@@ -30,12 +30,12 @@ const tabContent = (tab: ModuleTab, isActive: boolean) => {
   );
 };
 
-export interface DesktopTabsProps {
+export interface TabListProps {
   label: string;
   tabs: ModuleTab[];
 }
 
-export const DesktopTabs = ({ label, tabs }: DesktopTabsProps) => (
+export const TabList = ({ label, tabs }: TabListProps) => (
   <nav aria-label={label} className="hidden lg:block">
     <ul className="border-dex-line flex gap-6 border-b">
       {tabs.map((tab) => (

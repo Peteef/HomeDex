@@ -1,5 +1,5 @@
-import { DesktopTabs } from './DesktopTabs.tsx';
-import { PhoneTabBar } from './PhoneTabBar.tsx';
+import { MobileTabBar } from './MobileTabBar.tsx';
+import { TabList } from './TabList.tsx';
 import type { ModuleTab } from './types.ts';
 
 export interface ModuleTabsProps {
@@ -11,7 +11,7 @@ export interface ModuleTabsProps {
 // JavaScript media query. The hidden one is display: none, out of the accessibility tree.
 export const ModuleTabs = ({ label, tabs }: ModuleTabsProps) => (
   <>
-    <DesktopTabs label={label} tabs={tabs} />
-    <PhoneTabBar label={label} tabs={tabs} />
+    <TabList label={label} tabs={tabs} />
+    <MobileTabBar label={label} tabs={tabs} />
   </>
 );
