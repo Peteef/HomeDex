@@ -3,91 +3,86 @@ import { entriesService, entryRepository } from '../domain/entries/index.ts';
 import type { EntriesService } from '../domain/entries/index.ts';
 
 const TENTHS_PER_KG = 10;
-const WOBBLE_STEP = 2.3;
-const NOTE_EVERY_DAYS = 10;
+const START_MIN_KG = 60;
+const START_MAX_KG = 100;
+const TREND_MIN_KG_PER_DAY = -0.02;
+const TREND_MAX_KG_PER_DAY = 0.01;
+const WOBBLE_KG = 0.5;
+const NOTE_CHANCE = 0.1;
 const NOTES = ['Leg day', 'Birthday cake', 'Long walk', 'Late dinner', 'Rest day'];
 
-interface MockSeries {
+interface MockPattern {
   count: number;
   stepDays: number;
   newestDaysAgo: number;
-  firstKg: number;
-  lastKg: number;
-  wobbleKg: number;
-  hasNotes: boolean;
 }
 
-// One series per account, in account order. The first one ends more than a week ago, so its
-// account is due for a reminder.
-const MOCK_SERIES: readonly MockSeries[] = [
-  {
-    count: 365,
-    stepDays: 1,
-    newestDaysAgo: 8,
-    firstKg: 96,
-    lastKg: 88,
-    wobbleKg: 0.6,
-    hasNotes: true,
-  },
-  {
-    count: 26,
-    stepDays: 7,
-    newestDaysAgo: 0,
-    firstKg: 64,
-    lastKg: 64,
-    wobbleKg: 0.4,
-    hasNotes: false,
-  },
-  {
-    count: 60,
-    stepDays: 1,
-    newestDaysAgo: 1,
-    firstKg: 77.5,
-    lastKg: 78.5,
-    wobbleKg: 0.3,
-    hasNotes: false,
-  },
+interface MockDay {
+  date: string;
+  daysFromFirst: number;
+}
+
+// The accounts take these in turn, in account id order. The first one ends more than a week ago,
+// so its account is due for a reminder. Weights are random, so the chart looks like real data.
+const MOCK_PATTERNS: readonly [MockPattern, ...MockPattern[]] = [
+  { count: 365, stepDays: 1, newestDaysAgo: 8 },
+  { count: 26, stepDays: 7, newestDaysAgo: 0 },
+  { count: 60, stepDays: 1, newestDaysAgo: 1 },
 ];
 
-const dateOf = (series: MockSeries, day: number, today: string): string =>
-  Temporal.PlainDate.from(today)
-    .subtract({ days: series.newestDaysAgo + (series.count - 1 - day) * series.stepDays })
-    .toString();
+const randomBetween = (min: number, max: number): number => min + Math.random() * (max - min);
 
-const weightOf = (series: MockSeries, day: number): number => {
-  const trendKg = series.firstKg + ((series.lastKg - series.firstKg) * day) / (series.count - 1);
-  const wobbleKg = series.wobbleKg * Math.sin(day * WOBBLE_STEP);
-  return Math.round((trendKg + wobbleKg) * TENTHS_PER_KG) / TENTHS_PER_KG;
+const toOneDecimal = (kg: number): number => Math.round(kg * TENTHS_PER_KG) / TENTHS_PER_KG;
+
+const mockDays = ({ count, stepDays, newestDaysAgo }: MockPattern, today: string): MockDay[] => {
+  const oldestDaysAgo = newestDaysAgo + (count - 1) * stepDays;
+  const oldest = Temporal.PlainDate.from(today).subtract({ days: oldestDaysAgo });
+
+  return Array.from({ length: count }, (_, index) => ({
+    date: oldest.add({ days: index * stepDays }).toString(),
+    daysFromFirst: index * stepDays,
+  }));
 };
 
-const noteOf = (series: MockSeries, day: number): string | null => {
-  if (!series.hasNotes || day % NOTE_EVERY_DAYS !== 0) {
+const randomNote = (): string | null => {
+  if (Math.random() >= NOTE_CHANCE) {
     return null;
   }
 
-  return NOTES[(day / NOTE_EVERY_DAYS) % NOTES.length] ?? null;
+  return NOTES[Math.floor(Math.random() * NOTES.length)] ?? null;
 };
 
-const seedSeries = (
+// A date that already has an entry is skipped, so its id never becomes a mock id and wipe keeps
+// it.
+const seedAccount = (
   entries: EntriesService,
   accountId: number,
-  series: MockSeries,
+  pattern: MockPattern,
   today: string,
-): number[] =>
-  Array.from({ length: series.count }, (_, day) =>
-    entries.save(accountId, dateOf(series, day, today), {
-      weightKg: weightOf(series, day),
-      note: noteOf(series, day),
-    }),
-  );
+): number[] => {
+  const taken = new Set(entries.list(accountId).map(({ date }) => date));
+  const startKg = randomBetween(START_MIN_KG, START_MAX_KG);
+  const trendKgPerDay = randomBetween(TREND_MIN_KG_PER_DAY, TREND_MAX_KG_PER_DAY);
+
+  const weightOn = (daysFromFirst: number): number =>
+    toOneDecimal(startKg + trendKgPerDay * daysFromFirst + randomBetween(-WOBBLE_KG, WOBBLE_KG));
+
+  return mockDays(pattern, today)
+    .filter(({ date }) => !taken.has(date))
+    .map(({ date, daysFromFirst }) =>
+      entries.save(accountId, date, { weightKg: weightOn(daysFromFirst), note: randomNote() }),
+    );
+};
+
+const patternAt = (index: number): MockPattern =>
+  MOCK_PATTERNS[index % MOCK_PATTERNS.length] ?? MOCK_PATTERNS[0];
 
 const seed = ({ storage, today, accounts }: DevDataContext): number[] => {
   const entries = entriesService(storage, { today: () => today });
 
-  return MOCK_SERIES.flatMap((series, index) => {
-    const account = accounts[index];
-    return account === undefined ? [] : seedSeries(entries, account.id, series, today);
-  });
+  return accounts
+    .toSorted((first, second) => first.id - second.id)
+    .flatMap(({ id }, index) => seedAccount(entries, id, patternAt(index), today));
 };
 
 const wipe = (storage: Storage, ids: readonly number[]): void => {
