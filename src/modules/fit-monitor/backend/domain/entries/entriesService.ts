@@ -5,7 +5,7 @@ import { entryInputSchema, isEntryDate } from '../../../shared/entryInput.ts';
 import { REMINDER_AFTER_DAYS } from '../../../shared/limits.ts';
 import { invalidEntry } from './errors.ts';
 import { entryRepository } from './internal/entryRepository.ts';
-import type { StoredEntry } from './internal/entryRepository.ts';
+import type { AccountEntry, StoredEntry } from './internal/entryRepository.ts';
 
 const TENTHS_PER_KG = 10;
 
@@ -19,6 +19,7 @@ export interface EntriesService {
   remove(accountId: number, date: string): void;
   status(accountId: number): EntryStatus;
   accountIdsHavingEntries(): number[];
+  storedOf(accountIds: number[]): AccountEntry[];
 }
 
 export interface EntriesServiceOptions {
@@ -107,11 +108,14 @@ export const entriesService = (db: Storage, { today }: EntriesServiceOptions): E
 
   const accountIdsHavingEntries = (): number[] => entries.accountIdsHavingEntries();
 
+  const storedOf = (accountIds: number[]): AccountEntry[] => entries.listOfAccounts(accountIds);
+
   return {
     list,
     save,
     remove,
     status,
     accountIdsHavingEntries,
+    storedOf,
   };
 };

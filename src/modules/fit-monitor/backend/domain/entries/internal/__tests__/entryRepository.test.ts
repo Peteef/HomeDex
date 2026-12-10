@@ -138,6 +138,36 @@ describe('entry repository', () => {
     });
   });
 
+  describe('listOfAccounts', () => {
+    it("should list the accounts' entries oldest first when they are given", () => {
+      // Given
+      const { entries } = newRepository();
+      entries.save(entryOf(2, '2026-06-08', 640, 'Leg day'));
+      entries.save(entryOf(1, '2026-06-08', 1270));
+      entries.save(entryOf(3, '2026-06-02', 700));
+      entries.save(entryOf(1, '2026-06-01', 1290));
+
+      // When
+      const listed = entries.listOfAccounts([1, 2]);
+
+      // Then
+      expect(listed).toEqual([
+        { accountId: 1, entryOn: '2026-06-01', weightTenths: 1290, note: null },
+        { accountId: 1, entryOn: '2026-06-08', weightTenths: 1270, note: null },
+        { accountId: 2, entryOn: '2026-06-08', weightTenths: 640, note: 'Leg day' },
+      ]);
+    });
+
+    it('should list nothing when no account is given', () => {
+      // Given
+      const { entries } = newRepository();
+      entries.save(entryOf(1, '2026-06-08'));
+
+      // When / Then
+      expect(entries.listOfAccounts([])).toEqual([]);
+    });
+  });
+
   describe('newestDateOf', () => {
     it("should give the date of the account's newest entry", () => {
       // Given
