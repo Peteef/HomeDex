@@ -27,6 +27,17 @@ describe('statsOf', () => {
     expect(stats?.changePercent).toBeCloseTo(-14.2636, 4);
   });
 
+  it.each([
+    [858, 7.25],
+    [742, -7.25],
+  ])('should give the exact percent when 800 tenths change to %s', (latest, percent) => {
+    // Given
+    const entries = entriesOf(['2026-06-01', 800], ['2026-06-08', latest]);
+
+    // When / Then
+    expect(statsOf(entries)?.changePercent).toBe(percent);
+  });
+
   it('should give an average of −3.0 kg per month for a steady loss of 0.1 kg a day', () => {
     // Given
     const entries = entriesOf(
@@ -64,6 +75,14 @@ describe('statsOf', () => {
     // Then
     expect(stats?.averagePerMonthTenths).toBeNull();
     expect(stats?.changeTenths).toBe(0);
+  });
+
+  it('should give no average when two entries share one date', () => {
+    // Given
+    const entries = entriesOf(['2026-06-01', 1000], ['2026-06-01', 990]);
+
+    // When / Then
+    expect(statsOf(entries)?.averagePerMonthTenths).toBeNull();
   });
 
   it('should pick the earliest date when two lows tie', () => {
