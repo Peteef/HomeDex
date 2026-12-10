@@ -162,6 +162,58 @@ describe('app', () => {
       expect(response.headers['cache-control']).not.toContain('immutable');
     });
 
+    describe('with module art in the assets folder', () => {
+      let moduleAssetsDir: string;
+
+      beforeAll(() => {
+        moduleAssetsDir = fs.mkdtempSync(path.join(os.tmpdir(), 'homedex-assets-'));
+        fs.mkdirSync(path.join(moduleAssetsDir, 'modules', 'shopping-list'), { recursive: true });
+
+        fs.writeFileSync(
+          path.join(moduleAssetsDir, 'modules', 'shopping-list', 'banner.webp'),
+          'fake art',
+        );
+      });
+
+      afterAll(() => {
+        fs.rmSync(moduleAssetsDir, { recursive: true, force: true });
+      });
+
+      const appWithModuleArt = () =>
+        createApp({
+          config: loadConfig({ NODE_ENV: 'production' }),
+          storage: createTestDatabase(),
+          modules: [],
+          webDir,
+          assetsDir: moduleAssetsDir,
+        });
+
+      it("should serve a module's art file when it exists in the assets folder", async () => {
+        // Given
+        const production = appWithModuleArt();
+
+        // When
+        const response = await request(production).get('/media/modules/shopping-list/banner.webp');
+
+        // Then
+        expect(response.status).toBe(200);
+        expect(response.headers['content-type']).toBe('image/webp');
+        expect(response.body).toEqual(Buffer.from('fake art'));
+      });
+
+      it("should answer 404 when a module's art file is missing", async () => {
+        // Given
+        const production = appWithModuleArt();
+
+        // When
+        const response = await request(production).get('/media/modules/shopping-list/gone.webp');
+
+        // Then
+        expect(response.status).toBe(404);
+        expect(response.text).not.toContain('fake app');
+      });
+    });
+
     describe('when the app folder sits under a dot folder', () => {
       let tempDir: string;
       let dottedWebDir: string;

@@ -1,5 +1,5 @@
 import { fireEvent, render } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { Scene } from '../Scene.tsx';
 import type { SceneLayer } from '../Scene.tsx';
 
@@ -8,10 +8,20 @@ const LAYERS: SceneLayer[] = [
   { src: '/media/sprite.svg', className: 'opacity-80' },
 ];
 
+const imageOf = (container: HTMLElement, src: string): HTMLImageElement => {
+  const image = container.querySelector<HTMLImageElement>(`img[src="${src}"]`);
+
+  if (!image) {
+    throw new Error(`The scene did not draw ${src}`);
+  }
+
+  return image;
+};
+
 describe('Scene', () => {
   it('should draw the layers in the given order', () => {
     // When
-    const { container } = render(<Scene layers={LAYERS} />);
+    const { container } = render(<Scene layers={LAYERS} onLayerError={vi.fn()} />);
 
     // Then
     const sources = [...container.querySelectorAll('img')].map((img) => img.getAttribute('src'));
@@ -20,7 +30,7 @@ describe('Scene', () => {
 
   it('should hide the whole scene from screen readers', () => {
     // When
-    const { container } = render(<Scene layers={LAYERS} />);
+    const { container } = render(<Scene layers={LAYERS} onLayerError={vi.fn()} />);
 
     // Then
     expect(container.firstElementChild).toHaveAttribute('aria-hidden', 'true');
@@ -29,7 +39,7 @@ describe('Scene', () => {
 
   it('should add the class names of a layer to its image', () => {
     // When
-    const { container } = render(<Scene layers={LAYERS} />);
+    const { container } = render(<Scene layers={LAYERS} onLayerError={vi.fn()} />);
 
     // Then
     expect(container.querySelector('img[src="/media/sprite.svg"]')).toHaveClass('opacity-80');
@@ -38,7 +48,7 @@ describe('Scene', () => {
 
   it('should not pan any layer while the last one is still loading', () => {
     // Given
-    const { container } = render(<Scene layers={LAYERS} />);
+    const { container } = render(<Scene layers={LAYERS} onLayerError={vi.fn()} />);
     const images = [...container.querySelectorAll('img')];
 
     // When
@@ -54,7 +64,7 @@ describe('Scene', () => {
 
   it('should pan every layer on a touch device that allows motion when all have loaded', () => {
     // Given
-    const { container } = render(<Scene layers={LAYERS} />);
+    const { container } = render(<Scene layers={LAYERS} onLayerError={vi.fn()} />);
     const images = [...container.querySelectorAll('img')];
 
     // When
@@ -71,9 +81,24 @@ describe('Scene', () => {
 
   it('should draw nothing when there are no layers', () => {
     // When
-    const { container } = render(<Scene layers={[]} />);
+    const { container } = render(<Scene layers={[]} onLayerError={vi.fn()} />);
 
     // Then
     expect(container.querySelectorAll('img')).toHaveLength(0);
+  });
+
+  it('should report a layer that fails to load', () => {
+    // Given
+    const onLayerError = vi.fn();
+    const { container } = render(<Scene layers={LAYERS} onLayerError={onLayerError} />);
+
+    // When
+    fireEvent.error(imageOf(container, '/media/sprite.svg'));
+
+    // Then
+    expect(onLayerError).toHaveBeenCalledExactlyOnceWith({
+      src: '/media/sprite.svg',
+      className: 'opacity-80',
+    });
   });
 });

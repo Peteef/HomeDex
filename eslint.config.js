@@ -9,11 +9,14 @@ import i18next from 'eslint-plugin-i18next';
 import { defineConfig } from 'eslint/config';
 import tseslint from 'typescript-eslint';
 import ts from 'typescript';
+import { readFileSync } from 'node:fs';
+import { builtinModules } from 'node:module';
 
 // Platform never imports modules. A module imports only its own files and the platform public
 // APIs (#platform/*), never another module. Inside a module, the layers mirror the platform:
 // frontend/ has pages, components and features, backend/ has domain and routes. The manifest uses
 // only #platform/shared, the frontend #platform/frontend and the backend #platform/backend.
+// shared/ holds what both sides of one module import; it uses only #platform/shared.
 const SAME_MODULE = '{{ from.captured.id }}';
 const SAME_NAME = '{{ from.captured.name }}';
 
@@ -30,6 +33,7 @@ const MODULE_ELEMENTS = [
   { type: 'module-domain', pattern: 'src/modules/*/backend/domain/*', capture: ['id', 'name'] },
   { type: 'module-routes', pattern: 'src/modules/*/backend/routes', capture: ['id'] },
   { type: 'module-backend', pattern: 'src/modules/*/backend', capture: ['id'] },
+  { type: 'module-shared', pattern: 'src/modules/*/shared', capture: ['id'] },
   { type: 'module', pattern: 'src/modules/*', capture: ['id'] },
 ];
 
@@ -57,6 +61,7 @@ const entrypointOf = (type, folder) => ({
 });
 
 const component = inModule('module-component');
+const shared = inModule('module-shared');
 const featureEntrypoint = entrypointOf('module-feature', 'frontend/features');
 
 // The module's useText hook, which every part of its frontend may use, like lib/i18n in the platform.
@@ -72,13 +77,14 @@ const backendApis = [platformApi('backend'), platformApi('shared'), platformTest
 
 // For each element type of a module, what it may import.
 const MODULE_POLICIES = {
-  'module-component': [component, text, ...frontendApis],
-  'module-locales': [inModule('module-locales'), ...frontendApis],
+  'module-component': [component, text, shared, ...frontendApis],
+  'module-locales': [inModule('module-locales'), shared, ...frontendApis],
   'module-feature': [
     sameElement('module-feature'),
     featureEntrypoint,
     component,
     text,
+    shared,
     ...frontendApis,
   ],
   'module-page': [
@@ -87,6 +93,7 @@ const MODULE_POLICIES = {
     featureEntrypoint,
     text,
     manifest,
+    shared,
     ...frontendApis,
   ],
   'module-frontend': [
@@ -96,17 +103,20 @@ const MODULE_POLICIES = {
     featureEntrypoint,
     text,
     manifest,
+    shared,
     ...frontendApis,
   ],
-  'module-domain': [sameElement('module-domain'), domainEntrypoint, ...backendApis],
-  'module-routes': [inModule('module-routes'), domainEntrypoint, ...backendApis],
+  'module-domain': [sameElement('module-domain'), domainEntrypoint, shared, ...backendApis],
+  'module-routes': [inModule('module-routes'), domainEntrypoint, shared, ...backendApis],
   'module-backend': [
     inModule('module-backend'),
     inModule('module-routes'),
     domainEntrypoint,
     manifest,
+    shared,
     ...backendApis,
   ],
+  'module-shared': [platformApi('shared')],
   // The manifest, and anything else at a module's root.
   module: [platformApi('shared')],
 };
@@ -213,7 +223,7 @@ export const domainRules = [
 // components import none of the rest, libs import no features or pages, features import no pages.
 const FRONTEND_DIR = 'src/platform/frontend';
 const FRONTEND_FEATURES = ['auth', 'modules', 'tiles', 'time-of-day'];
-const FRONTEND_LIBS = ['dev', 'http', 'i18n', 'live-query', 'theme', 'version'];
+const FRONTEND_LIBS = ['dev', 'http', 'i18n', 'live-query', 'media', 'notice', 'theme', 'version'];
 
 const SKELETON = [
   '**/App.tsx',
@@ -322,33 +332,93 @@ export const sharedRules = {
 
 // tsconfig types Temporal for every file, but not every browser ships it yet. The UI gets its
 // dates from the API and formats them with Intl, so only server code may use it.
+const noTemporal = {
+  name: 'Temporal',
+  message: 'Temporal is for server code only: not every browser has it.',
+};
+
 /** @type {import('eslint').Linter.Config} */
 export const temporalRules = {
   files: [
     'src/platform/frontend/**/*.{ts,tsx}',
     'src/platform/shared/**/*.ts',
     'src/modules/*/frontend/**/*.{ts,tsx}',
+    'src/modules/*/shared/**/*.{ts,tsx}',
   ],
-  rules: {
-    'no-restricted-globals': [
-      'error',
-      { name: 'Temporal', message: 'Temporal is for server code only: not every browser has it.' },
-    ],
-  },
+  rules: { 'no-restricted-globals': ['error', noTemporal] },
 };
 
 // The platform's test kits (#platform/<side>/testing) live in __tests__ and are left out of the
 // Docker image, so a module may import them only from its own tests.
+const noTestKit = {
+  regex: '^#platform/[^/]+/testing$',
+  message: "A platform test kit is only for a module's tests.",
+};
+
 /** @type {import('eslint').Linter.Config} */
 export const moduleTestKitRules = {
   files: ['src/modules/**/*.{ts,tsx}'],
   ignores: ['**/__tests__/**'],
-  rules: restrictImports([
-    {
-      regex: '^#platform/[^/]+/testing$',
-      message: "A platform test kit is only for a module's tests.",
-    },
-  ]),
+  rules: restrictImports([noTestKit]),
+};
+
+// Both the browser and the server load a module's shared/ code, so it may use only what both
+// have: no package that one side lacks (the production image installs no devDependencies, and the
+// browser cannot load the server's own dependencies), no Node built-ins, no globals of one side
+// only, no Temporal. Its tests run only in Node and are left out. This block comes after
+// temporalRules and moduleTestKitRules and replaces their settings for these files, so it repeats
+// them.
+const BROWSER_AND_SERVER_DEPENDENCIES = ['zod'];
+const NODE_PREFIX = 'node:';
+
+const SHARED_CODE_MESSAGE =
+  "A module's shared code runs in the browser and on the server: it may use only what both have.";
+
+const packageJson = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'));
+
+const oneSidedModules = [
+  ...Object.keys(packageJson.devDependencies),
+  ...Object.keys(packageJson.dependencies).filter(
+    (name) => !BROWSER_AND_SERVER_DEPENDENCIES.includes(name),
+  ),
+  ...builtinModules.filter((name) => !name.startsWith(NODE_PREFIX)),
+];
+
+// The globals package lists these for Node too, but on Node localStorage is undefined without
+// --localstorage-file, and sessionStorage is one in-memory store for the whole server process, not
+// one per browser tab.
+const BROWSER_STORAGE_GLOBALS = ['localStorage', 'sessionStorage', 'Storage'];
+
+const oneSidedGlobals = [
+  ...Object.keys(globals.browser).filter((name) => !(name in globals.node)),
+  ...Object.keys(globals.node).filter((name) => !(name in globals.browser)),
+  ...BROWSER_STORAGE_GLOBALS,
+];
+
+const restrictedForSharedCode = (name) => ({
+  name,
+  message: SHARED_CODE_MESSAGE,
+});
+
+/** @type {import('eslint').Linter.Config} */
+export const moduleSharedRules = {
+  files: ['src/modules/*/shared/**/*.{ts,tsx}'],
+  ignores: ['**/__tests__/**'],
+  rules: {
+    'no-restricted-imports': [
+      'error',
+      {
+        patterns: [
+          {
+            regex: `^(${NODE_PREFIX}|(${oneSidedModules.map(RegExp.escape).join('|')})(/|$))`,
+            message: SHARED_CODE_MESSAGE,
+          },
+          noTestKit,
+        ],
+      },
+    ],
+    'no-restricted-globals': ['error', noTemporal, ...oneSidedGlobals.map(restrictedForSharedCode)],
+  },
 };
 
 // A returned object with several properties is written one property per line, as in
@@ -624,6 +694,7 @@ export default defineConfig(
   sharedRules,
   temporalRules,
   moduleTestKitRules,
+  moduleSharedRules,
   { files: ['*.js', '*.ts'], languageOptions: { globals: globals.node } },
   { files: ['*.js'], extends: [tseslint.configs.disableTypeChecked] },
   prettier,

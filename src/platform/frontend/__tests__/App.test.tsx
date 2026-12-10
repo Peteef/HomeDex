@@ -191,6 +191,7 @@ describe('App', () => {
       // Then
       expect(Object.keys(api).sort()).toEqual([
         'ApiError',
+        'AssetImage',
         'Button',
         'Dialog',
         'ICON_NAMES',
@@ -199,16 +200,21 @@ describe('App', () => {
         'LoadFailed',
         'LoadingStatus',
         'ModulePage',
+        'ModuleTabs',
         'Panel',
         'TextInput',
+        'UndoNotice',
+        'assetUrl',
         'del',
         'getJson',
+        'moduleArtUrl',
         'post',
         'postForJson',
         'put',
         'textHook',
         'useCurrentUser',
         'useLiveQuery',
+        'useNotice',
       ]);
     });
   });

@@ -20,6 +20,7 @@ export const ICON_NAMES = [
   'work',
   'star',
   'plant',
+  'weight',
 ] as const;
 
 export type IconName = (typeof ICON_NAMES)[number];

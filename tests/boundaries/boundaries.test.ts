@@ -6,6 +6,7 @@ import {
   boundaryRules,
   domainRules,
   frontendRules,
+  moduleSharedRules,
   moduleTestKitRules,
   sharedRules,
   styleRules,
@@ -36,6 +37,7 @@ const options: ESLint.Options = {
     sharedRules,
     temporalRules,
     moduleTestKitRules,
+    moduleSharedRules,
     styleRules,
   ],
 };
@@ -140,6 +142,109 @@ describe('lint rules', () => {
     });
   });
 
+  describe('module shared folder', () => {
+    const alpha = 'src/modules/alpha';
+    const shared = `${alpha}/shared`;
+
+    it("should allow shared code to import the module's other shared files and #platform/shared", async () => {
+      // When / Then
+      expect(await violationsOf(`${shared}/ok-own-files.ts`)).toEqual([]);
+    });
+
+    it.each([
+      `${alpha}/frontend/ok-shared.ts`,
+      `${alpha}/frontend/pages/list/ok-shared.ts`,
+      `${alpha}/frontend/components/row/ok-shared.ts`,
+      `${alpha}/frontend/features/items/ok-shared.ts`,
+      `${alpha}/frontend/locales/ok-shared.ts`,
+    ])("should allow a module's frontend to import its own shared folder: %s", async (file) => {
+      // When / Then
+      expect(await violationsOf(file)).toEqual([]);
+    });
+
+    it.each([
+      `${alpha}/backend/ok-shared.ts`,
+      `${alpha}/backend/domain/notes/ok-shared.ts`,
+      `${alpha}/backend/routes/ok-shared.ts`,
+    ])("should allow a module's backend domain and routes to import it: %s", async (file) => {
+      // When / Then
+      expect(await violationsOf(file)).toEqual([]);
+    });
+
+    it.each([`${shared}/bad-frontend.ts`, `${shared}/bad-backend.ts`])(
+      "should reject shared code that imports the module's frontend or backend: %s",
+      async (file) => {
+        // When / Then
+        expect(await violationsOf(file)).toContain('boundaries/dependencies');
+      },
+    );
+
+    it.each([`${shared}/bad-frontend-api.ts`, `${shared}/bad-backend-api.ts`])(
+      'should reject shared code that imports #platform/frontend or #platform/backend: %s',
+      async (file) => {
+        // When / Then
+        expect(await violationsOf(file)).toContain('boundaries/dependencies');
+      },
+    );
+
+    it.each([
+      `${shared}/bad-other-shared.ts`,
+      `${alpha}/frontend/bad-other-shared.ts`,
+      `${alpha}/backend/domain/notes/bad-other-shared.ts`,
+    ])("should reject another module's shared folder: %s", async (file) => {
+      // When / Then
+      expect(await violationsOf(file)).toContain('boundaries/dependencies');
+    });
+
+    it("should reject the shared folder in the module's root files, such as the manifest", async () => {
+      // When / Then
+      expect(await violationsOf(`${alpha}/bad-shared.ts`)).toContain('boundaries/dependencies');
+    });
+
+    it('should allow shared code to import a package such as zod', async () => {
+      // When / Then
+      expect(await violationsOf(`${shared}/ok-package.ts`)).toEqual([]);
+    });
+
+    it.each([
+      `${shared}/bad-react.ts`,
+      `${shared}/bad-react-dom.ts`,
+      `${shared}/bad-dev-dependency.ts`,
+      `${shared}/bad-server-dependency.ts`,
+      `${shared}/bad-component.tsx`,
+    ])('should reject a package that one side lacks in shared code: %s', async (file) => {
+      // When / Then
+      expect(await violationsOf(file)).toContain('no-restricted-imports');
+    });
+
+    it.each([`${shared}/bad-node-prefixed.ts`, `${shared}/bad-node-bare.ts`])(
+      'should reject Node built-ins in shared code: %s',
+      async (file) => {
+        // When / Then
+        expect(await violationsOf(file)).toContain('no-restricted-imports');
+      },
+    );
+
+    it.each([
+      `${shared}/bad-document.ts`,
+      `${shared}/bad-process.ts`,
+      `${shared}/bad-local-storage.ts`,
+    ])('should reject globals of one side only in shared code: %s', async (file) => {
+      // When / Then
+      expect(await violationsOf(file)).toContain('no-restricted-globals');
+    });
+
+    it('should allow test tooling in the tests of shared code', async () => {
+      // When / Then
+      expect(await violationsOf(`${shared}/__tests__/ok-test-tooling.ts`)).toEqual([]);
+    });
+
+    it('should allow globals both the browser and Node have in shared code', async () => {
+      // When / Then
+      expect(await violationsOf(`${shared}/ok-common-globals.ts`)).toEqual([]);
+    });
+  });
+
   describe('domains', () => {
     const backend = 'src/platform/backend';
 
@@ -223,6 +328,8 @@ describe('lint rules', () => {
       'src/platform/frontend/pages/home/bad-temporal.ts',
       'src/platform/shared/bad-temporal.ts',
       'src/modules/alpha/frontend/bad-temporal.ts',
+      'src/modules/alpha/shared/bad-temporal.ts',
+      'src/modules/alpha/shared/__tests__/bad-temporal.ts',
     ])('should reject %s', async (file) => {
       // When / Then
       expect(await violationsOf(file)).toContain('no-restricted-globals');
