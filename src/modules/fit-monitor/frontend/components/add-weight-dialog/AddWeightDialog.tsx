@@ -1,4 +1,4 @@
-import { Button, Dialog, TextInput } from '#platform/frontend';
+import { Button, Dialog, LoadFailed, TextInput } from '#platform/frontend';
 import { definedProps, lookup } from '#platform/shared';
 import type { SubmitEvent } from 'react';
 import { useText } from '../../locales/index.ts';
@@ -25,14 +25,19 @@ export interface DateLimits {
   max?: string;
 }
 
+// Whether your entries have loaded, which the replace warning and today need.
+export type DateCheck = 'pending' | 'failed' | 'done';
+
 export interface AddWeightDialogProps {
   open: boolean;
   values: AddWeightValues;
   errors: AddWeightErrors;
   dateLimits: DateLimits;
+  dateCheck: DateCheck;
   replacedWeight: string | null;
   saving: boolean;
   onChange: (field: AddWeightField, value: string) => void;
+  onRetryDateCheck: () => void;
   onSave: () => void;
   onClose: () => void;
 }
@@ -42,15 +47,19 @@ export const AddWeightDialog = ({
   values,
   errors,
   dateLimits,
+  dateCheck,
   replacedWeight,
   saving,
   onChange,
+  onRetryDateCheck,
   onSave,
   onClose,
 }: AddWeightDialogProps) => {
   const text = useText('components.addWeightDialog');
   const actions = useText('common.actions');
   const errorTexts = useText('common.errors');
+
+  const checked = dateCheck === 'done';
 
   const submit = (event: SubmitEvent<HTMLFormElement>): void => {
     event.preventDefault();
@@ -64,12 +73,16 @@ export const AddWeightDialog = ({
           label={text.date}
           type="date"
           value={values.date}
+          disabled={!checked}
           {...dateLimits}
           {...definedProps({ error: lookup(text.errors, errors.date) })}
           onChange={(event) => {
             onChange('date', event.target.value);
           }}
         />
+        {dateCheck === 'failed' && (
+          <LoadFailed message={text.checkFailed} onRetry={onRetryDateCheck} />
+        )}
         {replacedWeight !== null && (
           <p
             role="status"
@@ -84,7 +97,7 @@ export const AddWeightDialog = ({
             {errorTexts[errors.save]}
           </p>
         )}
-        <Button type="submit" disabled={saving}>
+        <Button type="submit" disabled={saving || !checked}>
           {saving ? actions.saving : actions.save}
         </Button>
       </form>

@@ -13,7 +13,7 @@ export default {
       weightInvalid: 'Enter a weight such as 72.5.',
       weightOutOfRange: 'Enter a weight from 20 to 300 kg.',
       noteTooLong: 'Use at most 200 characters.',
-      saveFailed: "Couldn't save the weight. Try again.",
+      saveFailed: "Couldn't save the entry. Try again.",
     },
   },
   components: {
@@ -21,6 +21,7 @@ export default {
       title: 'Add weight',
       date: 'Date',
       replaces: 'You already have {{weight}} on this date. Saving replaces it.',
+      checkFailed: "Couldn't check this date.",
       errors: {
         dateInvalid: 'Choose a date.',
         dateInFuture: "The date can't be after today.",
@@ -79,7 +80,7 @@ export default {
       title: 'Edit entry',
       delete: 'Delete',
     },
-    deleteEntryNotice: {
+    entriesNotice: {
       deleted: 'Entry of {{date}} deleted.',
       deleteFailed: "Couldn't delete the entry. Try again.",
       undoFailed: "Couldn't restore the entry.",

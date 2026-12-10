@@ -8,13 +8,14 @@ import {
   useDeleteEntryWithUndo,
   useEntries,
   useSaveEntry,
+  useSavingDates,
   useUsers,
 } from '../../features/entries/index.ts';
 import type { EntryValues } from '../../features/entries/index.ts';
 import { useText } from '../../locales/index.ts';
-import { DeleteEntryNotice } from './components/DeleteEntryNotice.tsx';
 import { EmptyEntries } from './components/EmptyEntries.tsx';
 import { EmptyOwnEntries } from './components/EmptyOwnEntries.tsx';
+import { EntriesNotice } from './components/EntriesNotice.tsx';
 import { EntryTable } from './components/EntryTable.tsx';
 import { MobileEditEntrySheet } from './components/MobileEditEntrySheet.tsx';
 import { MobileEntryList } from './components/MobileEntryList.tsx';
@@ -30,12 +31,20 @@ export const EntriesPage = () => {
   const users = useUsers();
   const [pickedId, setPickedId] = useState<number | null>(null);
 
-  // A picked user who is no longer shown, such as an archived account, falls back to you.
-  const pickedIsShown = users.data?.users.some(({ id }) => id === pickedId) === true;
-  const accountId = pickedIsShown ? pickedId : null;
+  // A picked user who is no longer shown, such as an archived account, falls back to you, and
+  // stays so when a later refresh shows them again.
+  const pickedGone =
+    pickedId !== null && users.data?.users.some(({ id }) => id === pickedId) !== true;
+
+  if (pickedGone) {
+    setPickedId(null);
+  }
+
+  const accountId = pickedGone ? null : pickedId;
 
   const entries = useEntries(accountId);
   const save = useSaveEntry();
+  const savingDates = useSavingDates();
   const editor = useEditEntryForm();
   const deletion = useDeleteEntryWithUndo();
 
@@ -71,7 +80,13 @@ export const EntriesPage = () => {
           <MobileEntryList entries={own} onOpen={editor.open} />
         </div>
         <div className="hidden lg:block">
-          <EntryTable entries={own} onSave={saveValues} onDelete={deleteEntry} />
+          <EntryTable
+            entries={own}
+            savingDates={savingDates}
+            onSave={saveValues}
+            onDelete={deleteEntry}
+            onLostSaveFailure={deletion.showSaveFailed}
+          />
         </div>
       </>
     );
@@ -135,7 +150,7 @@ export const EntriesPage = () => {
           onClose={editor.close}
         />
       )}
-      <DeleteEntryNotice
+      <EntriesNotice
         notice={deletion.notice}
         canUndo={deletion.canUndo}
         undoing={deletion.undoing}

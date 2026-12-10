@@ -7,6 +7,7 @@ const LABEL = 'Weight on Tue, Dec 8, 2026';
 
 const renderCell = (
   onSave: (weightKg: number) => Promise<void> = vi.fn(() => Promise.resolve()),
+  blocked = false,
 ) => {
   render(
     <EditableCell
@@ -15,7 +16,9 @@ const renderCell = (
       initialText="112.4"
       inputMode="decimal"
       read={readWeight}
+      blocked={blocked}
       onSave={onSave}
+      onLostSaveFailure={vi.fn()}
     />,
   );
 
@@ -124,7 +127,7 @@ describe('EditableCell', () => {
 
     // Then
     await waitFor(() => {
-      expect(input()).toHaveAccessibleDescription("Couldn't save the weight. Try again.");
+      expect(input()).toHaveAccessibleDescription("Couldn't save the entry. Try again.");
     });
 
     expect(input()).toHaveValue('111.9');
@@ -141,5 +144,31 @@ describe('EditableCell', () => {
     // Then
     expect(input()).toHaveAttribute('readonly');
     expect(input()).toHaveAttribute('aria-busy', 'true');
+  });
+
+  it('should keep saving when Escape is pressed during the save', () => {
+    // Given
+    renderCell(() => new Promise<void>(vi.fn()));
+    startEditing('111.9');
+    fireEvent.keyDown(input(), { key: 'Enter' });
+
+    // When
+    fireEvent.keyDown(input(), { key: 'Escape' });
+
+    // Then
+    expect(input()).toHaveValue('111.9');
+    expect(input()).toHaveAttribute('aria-busy', 'true');
+  });
+
+  it('should not open while the row saves', () => {
+    // Given
+    renderCell(vi.fn(), true);
+
+    // When
+    fireEvent.click(cellButton());
+
+    // Then
+    expect(cellButton()).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
   });
 });

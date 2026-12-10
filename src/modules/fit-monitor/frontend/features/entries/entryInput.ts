@@ -5,14 +5,12 @@ import type {
   WeightError,
 } from '../../components/entry-fields/EntryFields.tsx';
 import { definedProps } from '#platform/shared';
+import type { z } from 'zod';
 import { entryInputSchema, parseWeight } from '../../../shared/entryInput.ts';
 
 export type Reading<Value, Error> = { value: Value } | { error: Error };
 
-interface EntryInput {
-  weightKg: number;
-  note: string | null;
-}
+type EntryInput = z.output<typeof entryInputSchema>;
 
 type EntryFieldsReading = { input: EntryInput } | { errors: EntryFieldErrors };
 

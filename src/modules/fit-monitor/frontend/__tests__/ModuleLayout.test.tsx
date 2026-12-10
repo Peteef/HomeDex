@@ -1,4 +1,4 @@
-import { fakeApi, ok, withProviders } from '#platform/frontend/testing';
+import { fakeApi, ok, status, withProviders } from '#platform/frontend/testing';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { Route, Routes } from 'react-router';
 import { describe, expect, it } from 'vitest';
@@ -151,10 +151,14 @@ describe('ModuleLayout', () => {
     expect(api.callsTo(ROUTES.putNewest)[0]?.body).toEqual({ weightKg: 112.1, note: null });
   });
 
-  it('should keep the dialog open with the error when a value is invalid', () => {
+  it('should keep the dialog open with the error when a value is invalid', async () => {
     // Given
     openLayout();
     const dialog = openDialog();
+
+    await waitFor(() => {
+      expect(within(dialog).getByRole('button', { name: 'Save' })).toBeEnabled();
+    });
 
     // When
     fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
@@ -176,5 +180,17 @@ describe('ModuleLayout', () => {
     // Then
     expect(screen.queryByLabelText('Date')).not.toBeInTheDocument();
     expect(api.calls.filter(({ method }) => method !== 'GET')).toHaveLength(0);
+  });
+
+  it('should say the date cannot be checked when your entries fail to load', async () => {
+    // Given
+    openLayout({ [ROUTES.ownEntries]: status(500) });
+
+    // When
+    const dialog = openDialog();
+
+    // Then
+    expect(await within(dialog).findByText("Couldn't check this date.")).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: 'Save' })).toBeDisabled();
   });
 });

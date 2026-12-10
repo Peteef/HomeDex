@@ -1,15 +1,23 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { NEWEST, OLDEST } from '../../../../../shared/__tests__/fixtures.ts';
 import type { Entry } from '../../../../../shared/api.ts';
 import { EditableNoteCell } from '../EditableNoteCell.tsx';
 
-const renderCell = (entry: Entry, onSave = vi.fn(() => Promise.resolve())) => {
+const renderCell = (
+  entry: Entry,
+  onSave: (note: string | null) => Promise<void> = vi.fn(() => Promise.resolve()),
+) => {
   render(
     <table>
       <tbody>
         <tr>
-          <EditableNoteCell entry={entry} onSave={onSave} />
+          <EditableNoteCell
+            entry={entry}
+            blocked={false}
+            onSave={onSave}
+            onLostSaveFailure={vi.fn()}
+          />
         </tr>
       </tbody>
     </table>,
@@ -78,5 +86,23 @@ describe('EditableNoteCell', () => {
     // Then
     expect(onSave).not.toHaveBeenCalled();
     expect(input).toHaveAccessibleDescription('Use at most 200 characters.');
+  });
+
+  it('should keep the note with the failure when the save fails', async () => {
+    // Given
+    renderCell(NEWEST, () => Promise.reject(new Error('fake')));
+    fireEvent.click(screen.getByRole('button'));
+    const input = screen.getByRole('textbox', { name: 'Note on Tue, Dec 8, 2026' });
+    fireEvent.change(input, { target: { value: 'Gym' } });
+
+    // When
+    fireEvent.keyDown(input, { key: 'Enter' });
+
+    // Then
+    await waitFor(() => {
+      expect(input).toHaveAccessibleDescription("Couldn't save the entry. Try again.");
+    });
+
+    expect(input).toHaveValue('Gym');
   });
 });

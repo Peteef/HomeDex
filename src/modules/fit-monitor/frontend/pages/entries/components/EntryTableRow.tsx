@@ -7,11 +7,19 @@ import { EditableWeightCell } from './EditableWeightCell.tsx';
 
 export interface EntryTableRowProps {
   entry: Entry;
+  saving: boolean;
   onSave: (values: EntryValues) => Promise<void>;
   onDelete: (entry: Entry) => void;
+  onLostSaveFailure: () => void;
 }
 
-export const EntryTableRow = ({ entry, onSave, onDelete }: EntryTableRowProps) => {
+export const EntryTableRow = ({
+  entry,
+  saving,
+  onSave,
+  onDelete,
+  onLostSaveFailure,
+}: EntryTableRowProps) => {
   const { formatChange, formatDate } = useFormat();
   const { date, weightKg, note } = entry;
 
@@ -22,14 +30,18 @@ export const EntryTableRow = ({ entry, onSave, onDelete }: EntryTableRowProps) =
       </th>
       <EditableWeightCell
         entry={entry}
+        blocked={saving}
         onSave={(changed) => onSave({ date, weightKg: changed, note })}
+        onLostSaveFailure={onLostSaveFailure}
       />
       <td className="text-dex-ink-muted px-4 py-1 font-bold whitespace-nowrap tabular-nums">
         {formatChange(entry.changeKg)}
       </td>
       <EditableNoteCell
         entry={entry}
+        blocked={saving}
         onSave={(changed) => onSave({ date, weightKg, note: changed })}
+        onLostSaveFailure={onLostSaveFailure}
       />
       <td className="w-14 p-1">
         <DeleteEntryButton

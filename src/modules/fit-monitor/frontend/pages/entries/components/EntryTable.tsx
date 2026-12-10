@@ -6,11 +6,19 @@ import { EntryTableRow } from './EntryTableRow.tsx';
 
 export interface EntryTableProps {
   entries: Entry[];
+  savingDates: string[];
   onSave: (values: EntryValues) => Promise<void>;
   onDelete: (entry: Entry) => void;
+  onLostSaveFailure: () => void;
 }
 
-export const EntryTable = ({ entries, onSave, onDelete }: EntryTableProps) => {
+export const EntryTable = ({
+  entries,
+  savingDates,
+  onSave,
+  onDelete,
+  onLostSaveFailure,
+}: EntryTableProps) => {
   const text = useText('entries.entryTable');
 
   return (
@@ -22,7 +30,14 @@ export const EntryTable = ({ entries, onSave, onDelete }: EntryTableProps) => {
       </EntryTableHead>
       <tbody>
         {entries.map((entry) => (
-          <EntryTableRow key={entry.date} entry={entry} onSave={onSave} onDelete={onDelete} />
+          <EntryTableRow
+            key={entry.date}
+            entry={entry}
+            saving={savingDates.includes(entry.date)}
+            onSave={onSave}
+            onDelete={onDelete}
+            onLostSaveFailure={onLostSaveFailure}
+          />
         ))}
       </tbody>
     </table>

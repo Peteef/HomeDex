@@ -1,7 +1,8 @@
 import { fakeApi, ok, withProviders } from '#platform/frontend/testing';
+import type { FakeResponse } from '#platform/frontend/testing';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   ALEX,
   NEWEST,
@@ -12,7 +13,13 @@ import {
   TODAY,
 } from '../../../../shared/__tests__/fixtures.ts';
 import { useStatus } from '../../status/index.ts';
-import { useDeleteEntry, useEntries, useSaveEntry, useUsers } from '../entriesQueries.ts';
+import {
+  useDeleteEntry,
+  useEntries,
+  useSaveEntry,
+  useSavingDates,
+  useUsers,
+} from '../entriesQueries.ts';
 
 const wrapper = ({ children }: { children: ReactNode }) => withProviders(children);
 
@@ -135,6 +142,78 @@ describe('entries queries', () => {
       expect(api.callsTo(ROUTES.deleteNewest)).toHaveLength(1);
       expect(api.callsTo(ROUTES.ownEntries)).toHaveLength(2);
       expect(api.callsTo(ROUTES.status)).toHaveLength(2);
+    });
+  });
+
+  describe('useSavingDates', () => {
+    it('should give the dates with a save under way until the refresh after it ends', async () => {
+      // Given
+      let finishSave: () => void = vi.fn();
+      let finishRefresh: () => void = vi.fn();
+      let refreshes = 0;
+
+      fakeApi({
+        [ROUTES.ownEntries]: () => {
+          refreshes += 1;
+
+          return refreshes === 1
+            ? ok({ today: TODAY, user: ALEX, entries: [NEWEST] })
+            : new Promise<FakeResponse>((resolve) => {
+                finishRefresh = () => {
+                  resolve(ok({ today: TODAY, user: ALEX, entries: [NEWEST] }));
+                };
+              });
+        },
+        [ROUTES.putNewest]: () =>
+          new Promise<FakeResponse>((resolve) => {
+            finishSave = () => {
+              resolve({ status: 204 });
+            };
+          }),
+      });
+
+      const { result } = renderHook(
+        () => ({
+          entries: useEntries(null),
+          save: useSaveEntry(),
+          saving: useSavingDates(),
+        }),
+        { wrapper },
+      );
+
+      await waitFor(() => {
+        expect(result.current.entries.data).toBeDefined();
+      });
+
+      expect(result.current.saving).toEqual([]);
+
+      // When
+      act(() => {
+        result.current.save.mutate({ date: '2026-12-08', weightKg: 112, note: null });
+      });
+
+      // Then
+      await waitFor(() => {
+        expect(result.current.saving).toEqual(['2026-12-08']);
+      });
+
+      // When
+      finishSave();
+
+      // Then
+      await waitFor(() => {
+        expect(refreshes).toBe(2);
+      });
+
+      expect(result.current.saving).toEqual(['2026-12-08']);
+
+      // When
+      finishRefresh();
+
+      // Then
+      await waitFor(() => {
+        expect(result.current.saving).toEqual([]);
+      });
     });
   });
 });
