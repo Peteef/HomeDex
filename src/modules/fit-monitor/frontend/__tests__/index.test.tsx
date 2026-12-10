@@ -1,11 +1,14 @@
-import { withProviders } from '#platform/frontend/testing';
+import { fakeApi, withProviders } from '#platform/frontend/testing';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { Route, Routes } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import FitMonitor from '../index.tsx';
 
-const openAt = (path: string) =>
-  render(
+// The pages load their data; an unknown route answers 404, which these tests ignore.
+const openAt = (path: string) => {
+  fakeApi({});
+
+  return render(
     withProviders(
       <Routes>
         <Route path="/m/fit-monitor/*" element={<FitMonitor />} />
@@ -13,6 +16,7 @@ const openAt = (path: string) =>
       { path },
     ),
   ).container;
+};
 
 const viewHeading = () => screen.getByRole('heading', { level: 2 }).textContent;
 

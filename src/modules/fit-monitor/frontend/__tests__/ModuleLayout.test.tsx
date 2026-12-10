@@ -1,20 +1,53 @@
-import { withProviders } from '#platform/frontend/testing';
-import { render, screen, within } from '@testing-library/react';
+import { fakeApi, ok, withProviders } from '#platform/frontend/testing';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { Route, Routes } from 'react-router';
 import { describe, expect, it } from 'vitest';
+import { useOpenAddWeight } from '../features/add-weight/index.ts';
 import { ModuleLayout } from '../ModuleLayout.tsx';
+import { ALEX, NEWEST, ROUTES, STATUS, TODAY } from '../../shared/__tests__/fixtures.ts';
 
-const openLayout = () =>
-  render(
+const Page = () => {
+  const openAddWeight = useOpenAddWeight();
+
+  return (
+    <>
+      <p>Page content</p>
+      <button type="button" onClick={openAddWeight}>
+        Open the dialog
+      </button>
+    </>
+  );
+};
+
+const loadedRoutes = {
+  [ROUTES.status]: ok(STATUS),
+  [ROUTES.ownEntries]: ok({ today: TODAY, user: ALEX, entries: [NEWEST] }),
+};
+
+const openLayout = (routes: Parameters<typeof fakeApi>[0] = {}) => {
+  const api = fakeApi({ ...loadedRoutes, ...routes });
+
+  const { container } = render(
     withProviders(
       <Routes>
         <Route path="/m/fit-monitor" element={<ModuleLayout />}>
-          <Route index element={<p>Page content</p>} />
+          <Route index element={<Page />} />
         </Route>
       </Routes>,
       { path: '/m/fit-monitor' },
     ),
-  ).container;
+  );
+
+  return {
+    api,
+    container,
+  };
+};
+
+const openDialog = () => {
+  fireEvent.click(screen.getByRole('button', { name: 'Open the dialog' }));
+  return screen.getByRole('dialog', { name: 'Add weight' });
+};
 
 const linkTargets = (navigation: HTMLElement) =>
   within(navigation)
@@ -43,7 +76,7 @@ describe('ModuleLayout', () => {
 
   it('should show the tab icons in the phone tab bar', () => {
     // When
-    const container = openLayout();
+    const { container } = openLayout();
 
     // Then
     const [chart, entries] = screen
@@ -58,7 +91,7 @@ describe('ModuleLayout', () => {
 
   it('should show the page under the tabs', () => {
     // When
-    const container = openLayout();
+    const { container } = openLayout();
 
     // Then
     // The phone tab bar is portaled to document.body, so within(container) finds only the desktop
@@ -66,5 +99,82 @@ describe('ModuleLayout', () => {
     const tabList = within(container).getByRole('navigation', { name: 'Views' });
     const page = screen.getByText('Page content');
     expect(tabList.compareDocumentPosition(page)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
+  it('should open the add weight dialog on today for a page', async () => {
+    // Given
+    openLayout();
+
+    // When
+    openDialog();
+
+    // Then
+    await waitFor(() => {
+      expect(screen.getByLabelText('Date')).toHaveValue('2026-12-08');
+    });
+  });
+
+  it('should warn with the weight of your entry on that date', async () => {
+    // Given
+    openLayout();
+
+    // When
+    openDialog();
+
+    // Then
+    expect(await screen.findByText(/^You already have/)).toHaveTextContent(
+      'You already have 112.4 kg on this date. Saving replaces it.',
+    );
+  });
+
+  it('should save the weight and close the dialog', async () => {
+    // Given
+    const { api } = openLayout({ [ROUTES.putNewest]: { status: 204 } });
+    const dialog = openDialog();
+
+    await waitFor(() => {
+      expect(screen.getByLabelText('Date')).toHaveValue('2026-12-08');
+    });
+
+    fireEvent.change(within(dialog).getByRole('textbox', { name: 'Weight' }), {
+      target: { value: '112,1' },
+    });
+
+    // When
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
+
+    // Then
+    await waitFor(() => {
+      expect(screen.queryByLabelText('Date')).not.toBeInTheDocument();
+    });
+
+    expect(api.callsTo(ROUTES.putNewest)[0]?.body).toEqual({ weightKg: 112.1, note: null });
+  });
+
+  it('should keep the dialog open with the error when a value is invalid', () => {
+    // Given
+    openLayout();
+    const dialog = openDialog();
+
+    // When
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
+
+    // Then
+    expect(within(dialog).getByRole('textbox', { name: 'Weight' })).toHaveAccessibleDescription(
+      'Enter a weight such as 72.5.',
+    );
+  });
+
+  it('should close the dialog without saving', () => {
+    // Given
+    const { api } = openLayout();
+    const dialog = openDialog();
+
+    // When
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Close' }));
+
+    // Then
+    expect(screen.queryByLabelText('Date')).not.toBeInTheDocument();
+    expect(api.calls.filter(({ method }) => method !== 'GET')).toHaveLength(0);
   });
 });
