@@ -115,6 +115,21 @@ describe('chart routes', () => {
       expect(response.body).toEqual({ error: 'The period is not one of 1M, 3M, 6M, 1Y, All' });
     });
 
+    it.each(['?period[]=1Y', '?Period=1Y'])(
+      'should refuse another query key with 400 when the query is %s',
+      async (query) => {
+        // Given
+        const { get } = await start();
+
+        // When
+        const response = await get(query);
+
+        // Then
+        expect(response.status).toBe(400);
+        expect(response.body).toEqual({ error: 'Invalid period' });
+      },
+    );
+
     it('should refuse a repeated period with 400', async () => {
       // Given
       const { get } = await start();
