@@ -191,6 +191,68 @@ describe('chartService', () => {
       expect(alex?.stats?.first).toEqual({ date: '2026-06-03', weightKg: 79 });
     });
 
+    it("should keep each user's entries, trend and stats apart when two users weigh in", () => {
+      // Given
+      const { chart, add } = newService();
+      add(ALEX.id, '2026-06-20', 80);
+      add(SAM.id, '2026-06-21', 60);
+      add(ALEX.id, '2026-06-22', 79);
+      add(SAM.id, '2026-06-23', 61);
+
+      // When
+      const [alex, sam] = chart.chart(ALEX.id, '1M').users;
+
+      // Then
+      expect(alex?.entries).toEqual([
+        { date: '2026-06-20', weightKg: 80, note: null, changeKg: null },
+        { date: '2026-06-22', weightKg: 79, note: null, changeKg: -1 },
+      ]);
+
+      expect(sam?.entries).toEqual([
+        { date: '2026-06-21', weightKg: 60, note: null, changeKg: null },
+        { date: '2026-06-23', weightKg: 61, note: null, changeKg: 1 },
+      ]);
+
+      expect(alex?.trend).toEqual([
+        { date: '2026-06-20', weightKg: 80 },
+        { date: '2026-06-22', weightKg: 79.5 },
+      ]);
+
+      expect(sam?.trend).toEqual([
+        { date: '2026-06-21', weightKg: 60 },
+        { date: '2026-06-23', weightKg: 60.5 },
+      ]);
+
+      expect(alex?.stats).toMatchObject({
+        first: { date: '2026-06-20', weightKg: 80 },
+        latest: { date: '2026-06-22', weightKg: 79 },
+      });
+
+      expect(sam?.stats).toMatchObject({
+        first: { date: '2026-06-21', weightKg: 60 },
+        latest: { date: '2026-06-23', weightKg: 61 },
+      });
+    });
+
+    it.each([
+      [85.8, 7.3],
+      [74.2, -7.3],
+    ])(
+      'should round the percent half away from zero when 80 kg change to %s kg',
+      (latest, percent) => {
+        // Given
+        const { chart, add } = newService();
+        add(ALEX.id, '2026-06-20', 80);
+        add(ALEX.id, '2026-06-27', latest);
+
+        // When
+        const [alex] = chart.chart(ALEX.id, '1M').users;
+
+        // Then
+        expect(alex?.stats?.changePercent).toBe(percent);
+      },
+    );
+
     it('should round to one decimal', () => {
       // Given
       const { chart, add } = newService();
@@ -225,7 +287,13 @@ describe('chartService', () => {
       const [alex] = chart.chart(ALEX.id, '1M').users;
 
       // Then
-      expect(alex).toMatchObject({ lastEntryOn: '2026-07-02', daysSinceLastEntry: 0, stats: null });
+      expect(alex).toMatchObject({
+        entries: [],
+        trend: [],
+        stats: null,
+        lastEntryOn: '2026-07-02',
+        daysSinceLastEntry: 0,
+      });
     });
 
     it('should refuse an unknown period', () => {
