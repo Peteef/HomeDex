@@ -26,7 +26,7 @@ const DATE_FORMAT: Intl.DateTimeFormatOptions = {
 const NO_CHANGE = '—';
 const MINUS_SIGN = '−';
 
-export interface Format {
+interface Format {
   formatWeight: (weightKg: number) => string;
   formatWeightNumber: (weightKg: number) => string;
   formatChange: (changeKg: number | null) => string;
