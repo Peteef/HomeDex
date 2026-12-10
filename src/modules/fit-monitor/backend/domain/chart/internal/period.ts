@@ -24,7 +24,8 @@ export const periodRange = (
   earliest: Temporal.PlainDate | null,
 ): PeriodRange => {
   if (period === 'All') {
-    // When today moves back, every entry can be after it.
+    // When today moves back, every entry can be after it: start at today, so `from` is never after
+    // `to`.
     return {
       from: earlierOf(earliest ?? today, today),
       to: today,
