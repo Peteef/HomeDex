@@ -14,8 +14,16 @@ export interface StoredEntry {
   note: string | null;
 }
 
+export interface AccountEntry {
+  accountId: number;
+  entryOn: string;
+  weightTenths: number;
+  note: string | null;
+}
+
 export interface EntryRepository {
   listOf(accountId: number): StoredEntry[];
+  listOfAccounts(accountIds: number[]): AccountEntry[];
   newestDateOf(accountId: number): string | null;
   accountIdsHavingEntries(): number[];
   save(entry: NewEntry): number;
@@ -30,8 +38,22 @@ interface EntryRow {
   note: string | null;
 }
 
+interface AccountEntryRow {
+  account_id: number;
+  entry_on: string;
+  weight_tenths: number;
+  note: string | null;
+}
+
 const toEntry = (row: EntryRow): StoredEntry => ({
   id: row.id,
+  entryOn: row.entry_on,
+  weightTenths: row.weight_tenths,
+  note: row.note,
+});
+
+const toAccountEntry = (row: AccountEntryRow): AccountEntry => ({
+  accountId: row.account_id,
   entryOn: row.entry_on,
   weightTenths: row.weight_tenths,
   note: row.note,
@@ -41,6 +63,12 @@ export const entryRepository = (db: Storage): EntryRepository => {
   const selectOf = db.prepare<[number], EntryRow>(
     `SELECT id, entry_on, weight_tenths, note FROM fit_monitor_entries
      WHERE account_id = ? ORDER BY entry_on`,
+  );
+
+  // The ids go in as one JSON array, so one prepared statement serves any number of accounts.
+  const selectOfAccounts = db.prepare<[string], AccountEntryRow>(
+    `SELECT account_id, entry_on, weight_tenths, note FROM fit_monitor_entries
+     WHERE account_id IN (SELECT value FROM json_each(?)) ORDER BY entry_on, account_id`,
   );
 
   const selectNewestDate = db.prepare<[number], { entry_on: string | null }>(
@@ -69,6 +97,9 @@ export const entryRepository = (db: Storage): EntryRepository => {
 
   const listOf = (accountId: number): StoredEntry[] => selectOf.all(accountId).map(toEntry);
 
+  const listOfAccounts = (accountIds: number[]): AccountEntry[] =>
+    selectOfAccounts.all(JSON.stringify(accountIds)).map(toAccountEntry);
+
   const newestDateOf = (accountId: number): string | null =>
     selectNewestDate.get(accountId)?.entry_on ?? null;
 
@@ -90,6 +121,7 @@ export const entryRepository = (db: Storage): EntryRepository => {
 
   return {
     listOf,
+    listOfAccounts,
     newestDateOf,
     accountIdsHavingEntries,
     save,

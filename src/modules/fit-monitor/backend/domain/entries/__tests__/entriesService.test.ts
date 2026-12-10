@@ -422,4 +422,34 @@ describe('entriesService', () => {
       expect(entries.accountIdsHavingEntries()).toEqual([]);
     });
   });
+
+  describe('storedOf', () => {
+    it("should list the accounts' entries oldest first in tenths", () => {
+      // Given
+      const { entries } = newService();
+      entries.save(SAM, '2026-06-02', { weightKg: 64.2, note: 'Leg day' });
+      entries.save(ALEX, '2026-06-01', { weightKg: 127.7, note: null });
+      entries.save(ALEX, '2026-06-03', { weightKg: 127.1, note: null });
+
+      // When
+      const stored = entries.storedOf([ALEX, SAM]);
+
+      // Then
+      expect(stored).toEqual([
+        { accountId: ALEX, entryOn: '2026-06-01', weightTenths: 1277, note: null },
+        { accountId: SAM, entryOn: '2026-06-02', weightTenths: 642, note: 'Leg day' },
+        { accountId: ALEX, entryOn: '2026-06-03', weightTenths: 1271, note: null },
+      ]);
+    });
+
+    it('should leave out the accounts that are not given', () => {
+      // Given
+      const { entries } = newService();
+      entries.save(ALEX, '2026-06-01', { weightKg: 80, note: null });
+      entries.save(SAM, '2026-06-02', { weightKg: 60, note: null });
+
+      // When / Then
+      expect(entries.storedOf([SAM]).map(({ accountId }) => accountId)).toEqual([SAM]);
+    });
+  });
 });

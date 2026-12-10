@@ -1,0 +1,241 @@
+import path from 'node:path';
+import { moduleTestStorage } from '#platform/backend/testing';
+import { describe, expect, it } from 'vitest';
+import { entriesService } from '../../entries/index.ts';
+import { usersService } from '../../users/index.ts';
+import { chartService } from '../chartService.ts';
+import { ChartError } from '../errors.ts';
+
+const MODULE_DIR = path.resolve(import.meta.dirname, '../../../..');
+const TODAY = '2026-07-02';
+const ALEX = { id: 1, username: 'Alex' };
+const SAM = { id: 2, username: 'Sam' };
+const ROBIN = { id: 3, username: 'Robin' };
+
+const newService = ({ today = TODAY, accounts = [ALEX, SAM, ROBIN] } = {}) => {
+  let day = today;
+  const storage = moduleTestStorage(MODULE_DIR);
+  const entries = entriesService(storage, { today: () => day });
+  const users = usersService({ accounts: () => accounts, entries });
+
+  const add = (accountId: number, date: string, weightKg: number, note: string | null = null) => {
+    entries.save(accountId, date, { weightKg, note });
+  };
+
+  const moveTo = (next: string) => {
+    day = next;
+  };
+
+  return {
+    chart: chartService({ today: () => day, users, entries }),
+    add,
+    moveTo,
+  };
+};
+
+describe('chartService', () => {
+  describe('chart', () => {
+    it('should include every shown user', () => {
+      // Given
+      const { chart, add } = newService();
+      add(SAM.id, '2026-07-01', 64.2);
+
+      // When
+      const answer = chart.chart(ROBIN.id, '1M');
+
+      // Then
+      expect(answer.users).toMatchObject([
+        { id: 2, username: 'Sam', isYou: false, colour: 2 },
+        { id: 3, username: 'Robin', isYou: true, colour: 3 },
+      ]);
+    });
+
+    it('should answer today and the period range', () => {
+      // Given
+      const { chart } = newService();
+
+      // When
+      const answer = chart.chart(ALEX.id, '3M');
+
+      // Then
+      expect(answer.today).toBe('2026-07-02');
+      expect(answer.period).toEqual({ key: '3M', from: '2026-04-02', to: '2026-07-02' });
+    });
+
+    it('should start All at the earliest entry of any shown user', () => {
+      // Given
+      const { chart, add } = newService();
+      add(ALEX.id, '2026-03-01', 80);
+      add(SAM.id, '2025-11-20', 64);
+
+      // When
+      const answer = chart.chart(ALEX.id, 'All');
+
+      // Then
+      expect(answer.period).toEqual({ key: 'All', from: '2025-11-20', to: '2026-07-02' });
+    });
+
+    it('should leave out the entries of an account that is not shown', () => {
+      // Given
+      const { chart, add } = newService({ accounts: [ALEX, SAM] });
+      add(ROBIN.id, '2025-01-01', 70);
+      add(ALEX.id, '2026-03-01', 80);
+
+      // When
+      const answer = chart.chart(ALEX.id, 'All');
+
+      // Then
+      expect(answer.period.from).toBe('2026-03-01');
+      expect(answer.users.map(({ id }) => id)).toEqual([1]);
+    });
+
+    it('should give the entries, trend and stats of the period', () => {
+      // Given
+      const { chart, add } = newService({ today: '2026-12-08' });
+      add(ALEX.id, '2026-12-01', 100, 'Leg day');
+      add(ALEX.id, '2026-12-08', 99);
+
+      // When
+      const [alex] = chart.chart(ALEX.id, '1M').users;
+
+      // Then
+      expect(alex).toEqual({
+        id: 1,
+        username: 'Alex',
+        isYou: true,
+        colour: 1,
+        partnerSlot: null,
+        entries: [
+          { date: '2026-12-01', weightKg: 100, note: 'Leg day', changeKg: null },
+          { date: '2026-12-08', weightKg: 99, note: null, changeKg: -1 },
+        ],
+        trend: [
+          { date: '2026-12-01', weightKg: 100 },
+          { date: '2026-12-08', weightKg: 99.5 },
+        ],
+        stats: {
+          latest: { date: '2026-12-08', weightKg: 99 },
+          first: { date: '2026-12-01', weightKg: 100 },
+          changeKg: -1,
+          changePercent: -1,
+          averagePerMonthKg: -4.3,
+          lowest: { date: '2026-12-08', weightKg: 99 },
+          highest: { date: '2026-12-01', weightKg: 100 },
+        },
+        lastEntryOn: '2026-12-08',
+        daysSinceLastEntry: 0,
+      });
+    });
+
+    it('should give a user without entries in the period null stats and their last weigh-in', () => {
+      // Given
+      const { chart, add } = newService();
+      add(ALEX.id, '2026-05-20', 80);
+
+      // When
+      const [alex] = chart.chart(ALEX.id, '1M').users;
+
+      // Then
+      expect(alex).toMatchObject({
+        entries: [],
+        trend: [],
+        stats: null,
+        lastEntryOn: '2026-05-20',
+        daysSinceLastEntry: 43,
+      });
+    });
+
+    it('should give a user without any entries no last weigh-in', () => {
+      // Given
+      const { chart } = newService();
+
+      // When
+      const [alex] = chart.chart(ALEX.id, '1M').users;
+
+      // Then
+      expect(alex).toMatchObject({
+        entries: [],
+        trend: [],
+        stats: null,
+        lastEntryOn: null,
+        daysSinceLastEntry: null,
+      });
+    });
+
+    it('should give each entry its change against the previous entry when that one is before the period', () => {
+      // Given
+      const { chart, add } = newService();
+      add(ALEX.id, '2026-05-30', 81.2);
+      add(ALEX.id, '2026-06-05', 80.4);
+
+      // When
+      const [alex] = chart.chart(ALEX.id, '1M').users;
+
+      // Then
+      expect(alex?.entries).toEqual([
+        { date: '2026-06-05', weightKg: 80.4, note: null, changeKg: -0.8 },
+      ]);
+    });
+
+    it('should base the trend on entries before the period', () => {
+      // Given
+      const { chart, add } = newService();
+      add(ALEX.id, '2026-06-01', 80);
+      add(ALEX.id, '2026-06-03', 79);
+
+      // When
+      const [alex] = chart.chart(ALEX.id, '1M').users;
+
+      // Then
+      expect(alex?.trend).toEqual([{ date: '2026-06-03', weightKg: 79.5 }]);
+      expect(alex?.stats?.first).toEqual({ date: '2026-06-03', weightKg: 79 });
+    });
+
+    it('should round to one decimal', () => {
+      // Given
+      const { chart, add } = newService();
+      add(ALEX.id, '2026-06-30', 100.1);
+      add(ALEX.id, '2026-07-01', 100.2);
+      add(ALEX.id, '2026-07-02', 100.6);
+
+      // When
+      const [alex] = chart.chart(ALEX.id, '1M').users;
+
+      // Then
+      expect(alex?.trend).toEqual([
+        { date: '2026-06-30', weightKg: 100.1 },
+        { date: '2026-07-01', weightKg: 100.2 },
+        { date: '2026-07-02', weightKg: 100.3 },
+      ]);
+
+      expect(alex?.stats).toMatchObject({
+        changeKg: 0.5,
+        changePercent: 0.5,
+        averagePerMonthKg: 7.6,
+      });
+    });
+
+    it('should count no days since the last entry when it is after today', () => {
+      // Given
+      const { chart, add, moveTo } = newService();
+      add(ALEX.id, '2026-07-02', 80);
+      moveTo('2026-06-30');
+
+      // When
+      const [alex] = chart.chart(ALEX.id, '1M').users;
+
+      // Then
+      expect(alex).toMatchObject({ lastEntryOn: '2026-07-02', daysSinceLastEntry: 0, stats: null });
+    });
+
+    it('should refuse an unknown period', () => {
+      // Given
+      const { chart } = newService();
+
+      // When / Then
+      expect(() => chart.chart(ALEX.id, '2W')).toThrow(
+        new ChartError('invalid', 'The period is not one of 1M, 3M, 6M, 1Y, All'),
+      );
+    });
+  });
+});
