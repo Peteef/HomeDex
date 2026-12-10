@@ -104,7 +104,6 @@ describe('chartService', () => {
         username: 'Alex',
         isYou: true,
         colour: 1,
-        partnerSlot: null,
         entries: [
           { date: '2026-12-01', weightKg: 100, note: 'Leg day', changeKg: null },
           { date: '2026-12-08', weightKg: 99, note: null, changeKg: -1 },

@@ -63,7 +63,6 @@ export const chartService = ({ today, users, entries }: ChartServiceOptions): Ch
 
     return {
       ...user,
-      partnerSlot: null,
       // The changes come before the period filter, so the period's first entry compares with the
       // entry before it.
       entries: withChanges(stored).filter(({ date }) => isInPeriod(date, range)),

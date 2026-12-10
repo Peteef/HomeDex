@@ -78,7 +78,6 @@ describe('chart routes', () => {
             username: 'Alex',
             isYou: true,
             colour: 1,
-            partnerSlot: null,
             entries: [
               { date: '2026-01-02', weightKg: 129, note: null, changeKg: null },
               { date: '2026-07-02', weightKg: 110.6, note: null, changeKg: -18.4 },
