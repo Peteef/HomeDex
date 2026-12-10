@@ -400,7 +400,7 @@ describe('entriesService', () => {
     });
   });
 
-  describe('accountIdsWithEntries', () => {
+  describe('accountIdsHavingEntries', () => {
     it('should list the accounts that have entries', () => {
       // Given
       const { entries } = newService();
@@ -409,7 +409,7 @@ describe('entriesService', () => {
       entries.save(SAM, '2026-06-02', { weightKg: 60, note: null });
 
       // When / Then
-      expect(entries.accountIdsWithEntries()).toEqual([ALEX, SAM]);
+      expect(entries.accountIdsHavingEntries()).toEqual([ALEX, SAM]);
     });
 
     it('should leave out an account whose last entry was removed', () => {
@@ -419,7 +419,7 @@ describe('entriesService', () => {
       entries.remove(ALEX, '2026-06-01');
 
       // When / Then
-      expect(entries.accountIdsWithEntries()).toEqual([]);
+      expect(entries.accountIdsHavingEntries()).toEqual([]);
     });
   });
 });

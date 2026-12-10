@@ -18,7 +18,7 @@ export interface EntriesService {
   save(accountId: number, date: string, input: EntryInput): number;
   remove(accountId: number, date: string): void;
   status(accountId: number): EntryStatus;
-  accountIdsWithEntries(): number[];
+  accountIdsHavingEntries(): number[];
 }
 
 export interface EntriesServiceOptions {
@@ -105,13 +105,13 @@ export const entriesService = (db: Storage, { today }: EntriesServiceOptions): E
     };
   };
 
-  const accountIdsWithEntries = (): number[] => entries.accountIds();
+  const accountIdsHavingEntries = (): number[] => entries.accountIdsHavingEntries();
 
   return {
     list,
     save,
     remove,
     status,
-    accountIdsWithEntries,
+    accountIdsHavingEntries,
   };
 };

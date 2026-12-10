@@ -160,7 +160,7 @@ describe('entry repository', () => {
     });
   });
 
-  describe('accountIds', () => {
+  describe('accountIdsHavingEntries', () => {
     it('should list each account with entries once, by id', () => {
       // Given
       const { entries } = newRepository();
@@ -169,7 +169,7 @@ describe('entry repository', () => {
       entries.save(entryOf(3, '2026-06-02'));
 
       // When / Then
-      expect(entries.accountIds()).toEqual([1, 3]);
+      expect(entries.accountIdsHavingEntries()).toEqual([1, 3]);
     });
   });
 

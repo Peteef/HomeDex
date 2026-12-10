@@ -12,7 +12,7 @@ const accountsOf =
     accounts;
 
 const withEntriesOf = (...accountIds: number[]) => ({
-  accountIdsWithEntries: () => accountIds,
+  accountIdsHavingEntries: () => accountIds,
 });
 
 const manyAccounts = (count: number) =>

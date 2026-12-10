@@ -12,14 +12,14 @@ export interface UsersService {
 
 export interface UsersServiceOptions {
   accounts: () => CurrentUser[];
-  entries: Pick<EntriesService, 'accountIdsWithEntries'>;
+  entries: Pick<EntriesService, 'accountIdsHavingEntries'>;
 }
 
 const colourAt = (accountIndex: number): number => (accountIndex % SERIES_COLOUR_COUNT) + 1;
 
 export const usersService = ({ accounts, entries }: UsersServiceOptions): UsersService => {
   const shown = (viewerId: number): ShownUser[] => {
-    const withEntries = new Set(entries.accountIdsWithEntries());
+    const withEntries = new Set(entries.accountIdsHavingEntries());
 
     // Colours are numbered before the filter, by the place among all active accounts, so a user
     // keeps the colour when others add or delete entries.
