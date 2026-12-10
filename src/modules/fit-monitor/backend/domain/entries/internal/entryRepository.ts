@@ -17,7 +17,7 @@ export interface StoredEntry {
 export interface EntryRepository {
   listOf(accountId: number): StoredEntry[];
   newestDateOf(accountId: number): string | null;
-  accountIds(): number[];
+  accountIdsHavingEntries(): number[];
   save(entry: NewEntry): number;
   removeOn(accountId: number, entryOn: string): void;
   remove(id: number): void;
@@ -47,7 +47,7 @@ export const entryRepository = (db: Storage): EntryRepository => {
     'SELECT MAX(entry_on) AS entry_on FROM fit_monitor_entries WHERE account_id = ?',
   );
 
-  const selectAccountIds = db.prepare<[], { account_id: number }>(
+  const selectAccountIdsHavingEntries = db.prepare<[], { account_id: number }>(
     'SELECT DISTINCT account_id FROM fit_monitor_entries ORDER BY account_id',
   );
 
@@ -72,7 +72,8 @@ export const entryRepository = (db: Storage): EntryRepository => {
   const newestDateOf = (accountId: number): string | null =>
     selectNewestDate.get(accountId)?.entry_on ?? null;
 
-  const accountIds = (): number[] => selectAccountIds.all().map(({ account_id }) => account_id);
+  const accountIdsHavingEntries = (): number[] =>
+    selectAccountIdsHavingEntries.all().map(({ account_id }) => account_id);
 
   const save = (entry: NewEntry): number => {
     const { id } = upsertEntry.get({ ...entry, now: Date.now() }) as { id: number };
@@ -90,7 +91,7 @@ export const entryRepository = (db: Storage): EntryRepository => {
   return {
     listOf,
     newestDateOf,
-    accountIds,
+    accountIdsHavingEntries,
     save,
     removeOn,
     remove,
