@@ -1,8 +1,7 @@
 import type { DevDataContext, ModuleDevData, Storage } from '#platform/backend';
-import { entriesService, entryRepository } from '../domain/entries/index.ts';
+import { entriesService, entryRepository, TENTHS_PER_KG } from '../domain/entries/index.ts';
 import type { EntriesService } from '../domain/entries/index.ts';
 
-const TENTHS_PER_KG = 10;
 const START_MIN_KG = 60;
 const START_MAX_KG = 100;
 const TREND_MIN_KG_PER_DAY = -0.02;

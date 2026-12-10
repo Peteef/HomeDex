@@ -1,13 +1,7 @@
-import type {
-  ChartAnswer,
-  ChartUser,
-  DatedWeight,
-  Entry,
-  ShownUser,
-  Stats,
-} from '../../../shared/api.ts';
+import type { ChartAnswer, ChartUser, DatedWeight, ShownUser, Stats } from '../../../shared/api.ts';
 import { isPeriod, PERIODS } from '../../../shared/periods.ts';
 import type { Period } from '../../../shared/periods.ts';
+import { withChanges } from '../entries/index.ts';
 import type { AccountEntry, EntriesService } from '../entries/index.ts';
 import type { UsersService } from '../users/index.ts';
 import { invalidChart } from './errors.ts';
@@ -50,19 +44,6 @@ const toStats = (stats: StatsInTenths): Stats => ({
   highest: toDatedWeight(stats.highest),
 });
 
-const withChanges = (stored: AccountEntry[]): Entry[] =>
-  stored.map((entry, index) => {
-    const previous = stored[index - 1];
-
-    return {
-      date: entry.entryOn,
-      weightKg: roundedKg(entry.weightTenths),
-      note: entry.note,
-      changeKg:
-        previous === undefined ? null : roundedKg(entry.weightTenths - previous.weightTenths),
-    };
-  });
-
 const isInPeriod = (date: string, { from, to }: PeriodRange): boolean =>
   isWithin(Temporal.PlainDate.from(date), from, to);
 
@@ -83,6 +64,8 @@ export const chartService = ({ today, users, entries }: ChartServiceOptions): Ch
     return {
       ...user,
       partnerSlot: null,
+      // The changes come before the period filter, so the period's first entry compares with the
+      // entry before it.
       entries: withChanges(stored).filter(({ date }) => isInPeriod(date, range)),
       trend: trendOf(weighIns, range.from, range.to).map(toDatedWeight),
       stats: stats === null ? null : toStats(stats),
