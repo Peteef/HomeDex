@@ -114,4 +114,18 @@ describe('useFormat', () => {
       expect(result.current.formatDate('2026-12-08')).toBe('wt., 8 gru 2026');
     });
   });
+
+  it('should share one set of formatters per language', async () => {
+    // Given
+    const first = renderHook(useFormat).result.current;
+
+    // When
+    const second = renderHook(useFormat).result.current;
+    await inPolish();
+    const polish = renderHook(useFormat).result.current;
+
+    // Then
+    expect(second).toBe(first);
+    expect(polish).not.toBe(first);
+  });
 });

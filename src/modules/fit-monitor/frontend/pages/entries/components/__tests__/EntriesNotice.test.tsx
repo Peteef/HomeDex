@@ -7,6 +7,7 @@ import { EntriesNotice } from '../EntriesNotice.tsx';
 const DELETED: EntryNotice = {
   kind: 'deleted',
   entry: { date: '2026-12-08', weightKg: 112.4, note: null },
+  listedBefore: 0,
 };
 
 const renderNotice = (notice: EntryNotice | null, canUndo = false) => {
