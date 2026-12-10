@@ -3,6 +3,10 @@ import type { ModuleTab } from '#platform/frontend';
 import { ChartLine, List } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { Outlet } from 'react-router';
+import { AddWeightDialog } from './components/add-weight-dialog/AddWeightDialog.tsx';
+import { useAddWeightForm } from './features/add-weight/index.ts';
+import type { AddWeightContext } from './features/add-weight/index.ts';
+import { useFormat } from './features/format/index.ts';
 import { useText } from './locales/index.ts';
 import { VIEW_PATHS, VIEWS } from './views.ts';
 import type { View } from './views.ts';
@@ -14,6 +18,9 @@ const VIEW_ICONS: Record<View, LucideIcon> = {
 
 export const ModuleLayout = () => {
   const text = useText('layout');
+  const addWeight = useAddWeightForm();
+  const { formatWeight } = useFormat();
+  const context: AddWeightContext = { openAddWeight: addWeight.open };
 
   const tabs = VIEWS.map((view): ModuleTab => ({
     to: VIEW_PATHS[view],
@@ -21,10 +28,24 @@ export const ModuleLayout = () => {
     icon: VIEW_ICONS[view],
   }));
 
+  const replacedWeight =
+    addWeight.replacedWeightKg === null ? null : formatWeight(addWeight.replacedWeightKg);
+
   return (
     <ModulePage title={text.title} wide>
       <ModuleTabs label={text.tabs.label} tabs={tabs} />
-      <Outlet />
+      <Outlet context={context} />
+      <AddWeightDialog
+        open={addWeight.isOpen}
+        values={addWeight.values}
+        errors={addWeight.errors}
+        dateLimits={addWeight.dateLimits}
+        replacedWeight={replacedWeight}
+        saving={addWeight.saving}
+        onChange={addWeight.change}
+        onSave={addWeight.save}
+        onClose={addWeight.close}
+      />
     </ModulePage>
   );
 };
