@@ -5,9 +5,8 @@ import { entryInputSchema, isEntryDate } from '../../../shared/entryInput.ts';
 import { REMINDER_AFTER_DAYS } from '../../../shared/limits.ts';
 import { invalidEntry } from './errors.ts';
 import { entryRepository } from './internal/entryRepository.ts';
-import type { AccountEntry, StoredEntry } from './internal/entryRepository.ts';
-
-const TENTHS_PER_KG = 10;
+import type { AccountEntry } from './internal/entryRepository.ts';
+import { toTenths, withChanges } from './internal/weights.ts';
 
 export type EntryInput = z.input<typeof entryInputSchema>;
 
@@ -32,27 +31,11 @@ const NO_ENTRY_STATUS: EntryStatus = {
   reminderDue: false,
 };
 
-const toTenths = (weightKg: number): number => Math.round(weightKg * TENTHS_PER_KG);
-
-const toKg = (tenths: number): number => tenths / TENTHS_PER_KG;
-
 const isAfter = (date: string, other: string): boolean =>
   Temporal.PlainDate.compare(date, other) > 0;
 
 const daysFrom = (from: string, to: string): number =>
   Temporal.PlainDate.from(from).until(to, { largestUnit: 'day' }).days;
-
-const withChanges = (stored: StoredEntry[]): Entry[] =>
-  stored.map((entry, index) => {
-    const previous = stored[index - 1];
-
-    return {
-      date: entry.entryOn,
-      weightKg: toKg(entry.weightTenths),
-      note: entry.note,
-      changeKg: previous === undefined ? null : toKg(entry.weightTenths - previous.weightTenths),
-    };
-  });
 
 export const entriesService = (db: Storage, { today }: EntriesServiceOptions): EntriesService => {
   const entries = entryRepository(db);
