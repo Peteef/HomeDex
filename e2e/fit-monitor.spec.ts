@@ -143,30 +143,26 @@ test.describe('fit monitor', () => {
     ['day', MORNING],
     ['night', LATE_EVENING],
   ] as const) {
-    for (const [view, path] of [
-      ['Chart', FIT_MONITOR_PATH],
-      ['Entries', FIT_MONITOR_ENTRIES_PATH],
-    ] as const) {
-      test(`should have no accessibility or colour contrast violations on ${view} by ${time}`, async ({
-        page,
-      }, testInfo) => {
-        // Given
-        await fixClock(page, at);
-        await page.goto(path);
-        await expect(viewHeading(page)).toHaveText([view]);
+    // Entries has its own checks below, with fixed entries.
+    test(`should have no accessibility or colour contrast violations on Chart by ${time}`, async ({
+      page,
+    }, testInfo) => {
+      // Given
+      await fixClock(page, at);
+      await page.goto(FIT_MONITOR_PATH);
+      await expect(viewHeading(page)).toHaveText(['Chart']);
 
-        // When
-        const results = await new AxeBuilder({ page }).analyze();
+      // When
+      const results = await new AxeBuilder({ page }).analyze();
 
-        // Then
-        expect(results.violations).toEqual([]);
+      // Then
+      expect(results.violations).toEqual([]);
 
-        await testInfo.attach(`fit monitor ${view} by ${time}.png`, {
-          body: await page.screenshot({ fullPage: true }),
-          contentType: 'image/png',
-        });
+      await testInfo.attach(`fit monitor Chart by ${time}.png`, {
+        body: await page.screenshot({ fullPage: true }),
+        contentType: 'image/png',
       });
-    }
+    });
   }
 });
 
@@ -334,6 +330,10 @@ test.describe('fit monitor entries', () => {
       await entriesTable(page)
         .getByRole('button', { name: /^Weight on Tue, Dec 8, 2026/ })
         .click();
+
+      await expect(
+        entriesTable(page).getByRole('textbox', { name: 'Weight on Tue, Dec 8, 2026' }),
+      ).toBeFocused();
     }
 
     const whileEditing = await smallControls(page);
@@ -364,6 +364,27 @@ test.describe('fit monitor entries', () => {
       expect(results.violations).toEqual([]);
 
       await testInfo.attach(`your entries by ${time}.png`, {
+        body: await page.screenshot({ fullPage: true }),
+        contentType: 'image/png',
+      });
+    });
+
+    test(`should have no accessibility or colour contrast violations in another user's entries by ${time}`, async ({
+      page,
+    }, testInfo) => {
+      // Given
+      await fixClock(page, at);
+      await openSampleEntries(page);
+      await picker(page).selectOption({ label: E2E_SECOND_USER.username });
+      await expect(page.getByText('Morning').locator('visible=true')).toBeVisible();
+
+      // When
+      const results = await new AxeBuilder({ page }).analyze();
+
+      // Then
+      expect(results.violations).toEqual([]);
+
+      await testInfo.attach(`another user's entries by ${time}.png`, {
         body: await page.screenshot({ fullPage: true }),
         contentType: 'image/png',
       });
@@ -453,8 +474,9 @@ test.describe('fit monitor entries', () => {
     });
   }
 
-  // Against the real API on one phone and one desktop, one test at a time, so no other test
-  // changes the entries meanwhile. Each test writes only the date it owns.
+  // Against the real API on one phone and one desktop. Serial mode orders the tests only inside one
+  // project, and both projects run at once on the same user: the tests stay apart because each
+  // writes only the date and the weights it owns (ownedEntry).
   test.describe('fit monitor against the real API', () => {
     test.describe.configure({ mode: 'serial' });
 
@@ -573,6 +595,8 @@ test.describe('fit monitor entries', () => {
       // Then
       await expect(sheet).toBeHidden();
       await expect(entryRow(page, testInfo, owned.otherWeight)).toContainText('Rest day');
+      await page.reload();
+      await expect(entryRow(page, testInfo, owned.otherWeight)).toContainText('Rest day');
 
       await deleteEntry(page, owned.date);
     });
@@ -629,7 +653,9 @@ test.describe('fit monitor entries', () => {
 
         // Then
         await expect(dialog).toBeHidden();
-        await expect(entryRow(page, testInfo, polishWeight)).toHaveCount(1);
+        const row = entryRow(page, testInfo, polishWeight);
+        await expect(row).toContainText(polishWeight);
+        await expect(row).not.toContainText(owned.weight);
 
         await deleteEntry(page, owned.date);
       });
