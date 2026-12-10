@@ -95,6 +95,16 @@ describe('MobileTabBar', () => {
     expect(screen.getByRole('navigation').parentElement).toBe(document.body);
   });
 
+  it('should take its border, tab row and bottom padding from the tab bar tokens', () => {
+    // When
+    renderAt('/m/sample');
+
+    // Then
+    const navigation = screen.getByRole('navigation');
+    expect(navigation).toHaveClass('border-t-(length:--spacing-tab-bar-rim)', 'pb-tab-bar-inset');
+    expect(navigation.firstElementChild).toHaveClass('h-tab-bar');
+  });
+
   it('should be hidden at desktop widths', () => {
     // When
     renderAt('/m/sample');
