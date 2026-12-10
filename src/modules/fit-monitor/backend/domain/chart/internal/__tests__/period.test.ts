@@ -41,11 +41,19 @@ describe('period', () => {
       });
     });
 
-    it('should start on 29 February when 1Y ends on a leap day', () => {
+    it('should start on 28 February when 1Y ends on a leap day', () => {
       // When / Then
       expect(rangeOf('1Y', date('2028-02-29'), null)).toEqual({
         from: '2027-02-28',
         to: '2028-02-29',
+      });
+    });
+
+    it('should start on 29 February when 1M ends on 31 March of a leap year', () => {
+      // When / Then
+      expect(rangeOf('1M', date('2028-03-31'), null)).toEqual({
+        from: '2028-02-29',
+        to: '2028-03-31',
       });
     });
 
