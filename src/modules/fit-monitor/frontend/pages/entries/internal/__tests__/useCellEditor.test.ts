@@ -3,8 +3,10 @@ import { describe, expect, it, vi } from 'vitest';
 import { readWeight } from '../../../../features/entries/index.ts';
 import { useCellEditor } from '../useCellEditor.ts';
 
-const renderEditor = (save: (weightKg: number) => Promise<void>) =>
-  renderHook(() => useCellEditor({ read: readWeight, save })).result;
+const renderEditor = (
+  save: (weightKg: number) => Promise<void>,
+  onLostSaveFailure: () => void = vi.fn(),
+) => renderHook(() => useCellEditor({ read: readWeight, save, onLostSaveFailure })).result;
 
 const editWeight = (save: (weightKg: number) => Promise<void>, text: string) => {
   const result = renderEditor(save);
@@ -222,5 +224,86 @@ describe('useCellEditor', () => {
 
     // Then
     expect(save).not.toHaveBeenCalled();
+  });
+
+  it('should keep saving when cancelled during the save', () => {
+    // Given
+    const result = editWeight(() => new Promise<void>(vi.fn()), '73');
+
+    act(() => {
+      result.current.commit();
+    });
+
+    // When
+    act(() => {
+      result.current.cancel();
+    });
+
+    // Then
+    expect(result.current.edit).toEqual({ initial: '72.5', text: '73', saving: true });
+  });
+
+  it('should report a failure when the cell left the page during the save', async () => {
+    // Given
+    let fail: (error: Error) => void = vi.fn();
+    const onLostSaveFailure = vi.fn();
+
+    const { result, unmount } = renderHook(() =>
+      useCellEditor({
+        read: readWeight,
+        save: () =>
+          new Promise<void>((_resolve, reject) => {
+            fail = reject;
+          }),
+        onLostSaveFailure,
+      }),
+    );
+
+    act(() => {
+      result.current.start('72.5');
+    });
+
+    act(() => {
+      result.current.change('73');
+    });
+
+    act(() => {
+      result.current.commit();
+    });
+
+    // When
+    unmount();
+    fail(new Error('fake'));
+
+    // Then
+    await waitFor(() => {
+      expect(onLostSaveFailure).toHaveBeenCalledOnce();
+    });
+  });
+
+  it('should not report a failure the cell shows', async () => {
+    // Given
+    const onLostSaveFailure = vi.fn();
+    const result = renderEditor(() => Promise.reject(new Error('fake')), onLostSaveFailure);
+
+    act(() => {
+      result.current.start('72.5');
+    });
+
+    act(() => {
+      result.current.change('73');
+    });
+
+    // When
+    act(() => {
+      result.current.commit();
+    });
+
+    // Then
+    await waitFor(() => {
+      expect(result.current.edit?.error).toBe('saveFailed');
+    });
+
+    expect(onLostSaveFailure).not.toHaveBeenCalled();
   });
 });

@@ -1,16 +1,30 @@
 import { useNotice } from '#platform/frontend';
 import type { Entry } from '../../../shared/api.ts';
-import { useDeleteEntry, useSaveEntry } from './entriesQueries.ts';
+import { useDeleteEntry, useEntries, useSaveEntry } from './entriesQueries.ts';
 import type { EntryValues } from './types.ts';
 
-export type DeleteNotice =
-  { kind: 'deleted'; entry: EntryValues } | { kind: 'deleteFailed' } | { kind: 'undoFailed' };
+export type EntryNotice =
+  | { kind: 'deleted'; entry: EntryValues }
+  | { kind: 'deleteFailed' }
+  | { kind: 'undoFailed' }
+  | { kind: 'saveFailed' };
 
 export const useDeleteEntryWithUndo = () => {
+  const ownEntries = useEntries(null);
   const remove = useDeleteEntry();
   const restore = useSaveEntry();
-  const notices = useNotice<DeleteNotice>();
-  const { notice } = notices;
+  const notices = useNotice<EntryNotice>();
+
+  // A new entry on the deleted date, from any form or device, closes the notice, so Undo cannot
+  // overwrite it. The restore's own entry does not count: its success closes the notice anyway.
+  const deletedDate = notices.notice?.kind === 'deleted' ? notices.notice.entry.date : null;
+
+  const dateTakenAgain =
+    deletedDate !== null &&
+    !restore.isPending &&
+    ownEntries.data?.entries.some(({ date }) => date === deletedDate) === true;
+
+  const notice = dateTakenAgain ? null : notices.notice;
 
   const showDeleted = ({ date, weightKg, note }: Entry): void => {
     notices.show({ kind: 'deleted', entry: { date, weightKg, note } });
@@ -30,6 +44,10 @@ export const useDeleteEntryWithUndo = () => {
     notices.show({ kind: 'undoFailed' });
   };
 
+  const showSaveFailed = (): void => {
+    notices.show({ kind: 'saveFailed' });
+  };
+
   const undo = (): void => {
     if (notice?.kind !== 'deleted') {
       return;
@@ -40,6 +58,7 @@ export const useDeleteEntryWithUndo = () => {
 
   return {
     delete: deleteEntry,
+    showSaveFailed,
     notice,
     canUndo: notice?.kind === 'deleted',
     undoing: restore.isPending,

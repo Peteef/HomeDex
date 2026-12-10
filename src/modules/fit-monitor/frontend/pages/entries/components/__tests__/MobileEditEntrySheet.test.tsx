@@ -83,12 +83,13 @@ describe('MobileEditEntrySheet', () => {
     expect(onClose).toHaveBeenCalledOnce();
   });
 
-  it('should show that it saves and refuse a second save meanwhile', () => {
+  it('should show that it saves and refuse a second save or a delete meanwhile', () => {
     // When
     renderSheet({ saving: true });
 
     // Then
     expect(screen.getByRole('button', { name: 'Saving…' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Delete' })).toBeDisabled();
   });
 
   it('should show the errors and the failed save', () => {
@@ -100,7 +101,7 @@ describe('MobileEditEntrySheet', () => {
       'Enter a weight from 20 to 300 kg.',
     );
 
-    expect(screen.getByText("Couldn't save the weight. Try again.")).toHaveAttribute(
+    expect(screen.getByText("Couldn't save the entry. Try again.")).toHaveAttribute(
       'role',
       'alert',
     );

@@ -3,13 +3,17 @@ import { describe, expect, it, vi } from 'vitest';
 import { NEWEST } from '../../../../../shared/__tests__/fixtures.ts';
 import { EntryTableRow } from '../EntryTableRow.tsx';
 
-const renderRow = () => {
-  const handlers = { onSave: vi.fn(() => Promise.resolve()), onDelete: vi.fn() };
+const renderRow = (saving = false) => {
+  const handlers = {
+    onSave: vi.fn(() => Promise.resolve()),
+    onDelete: vi.fn(),
+    onLostSaveFailure: vi.fn(),
+  };
 
   render(
     <table>
       <tbody>
-        <EntryTableRow entry={NEWEST} {...handlers} />
+        <EntryTableRow entry={NEWEST} saving={saving} {...handlers} />
       </tbody>
     </table>,
   );
@@ -84,5 +88,19 @@ describe('EntryTableRow', () => {
 
     // Then
     expect(onDelete).toHaveBeenCalledWith(NEWEST);
+  });
+
+  it('should block both cells while a save for the entry runs', () => {
+    // When
+    renderRow(true);
+
+    // Then
+    expect(
+      screen.getByRole('button', { name: 'Weight on Tue, Dec 8, 2026: 112.4 kg' }),
+    ).toHaveAttribute('aria-disabled', 'true');
+
+    expect(
+      screen.getByRole('button', { name: 'Note on Tue, Dec 8, 2026: After the run' }),
+    ).toHaveAttribute('aria-disabled', 'true');
   });
 });

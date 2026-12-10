@@ -1,7 +1,8 @@
 import { fakeApi, ok, status, withProviders } from '#platform/frontend/testing';
+import type { FakeResponse } from '#platform/frontend/testing';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   ALEX,
   NEWEST,
@@ -22,6 +23,10 @@ const loadedRoutes = {
 const openForm = async (routes: Parameters<typeof fakeApi>[0] = {}) => {
   const api = fakeApi({ ...loadedRoutes, ...routes });
   const { result } = renderHook(useAddWeightForm, { wrapper });
+
+  await waitFor(() => {
+    expect(result.current.dateCheck).toBe('done');
+  });
 
   await waitFor(() => {
     expect(result.current.values.date).toBe(TODAY);
@@ -276,5 +281,141 @@ describe('useAddWeightForm', () => {
     // Then
     expect(result.current.values).toEqual({ date: '2026-12-08', weight: '', note: '' });
     expect(result.current.errors).toEqual({});
+  });
+
+  it('should refuse to save while your entries load', () => {
+    // Given
+    const api = fakeApi({
+      [ROUTES.status]: ok(STATUS),
+      [ROUTES.ownEntries]: () => new Promise<FakeResponse>(vi.fn()),
+      [ROUTES.putNewest]: { status: 204 },
+    });
+
+    const { result } = renderHook(useAddWeightForm, { wrapper });
+
+    act(() => {
+      result.current.open();
+    });
+
+    act(() => {
+      result.current.change('date', TODAY);
+      result.current.change('weight', '80');
+    });
+
+    // When
+    act(() => {
+      result.current.save();
+    });
+
+    // Then
+    expect(result.current.dateCheck).toBe('pending');
+    expect(result.current.isOpen).toBe(true);
+    expect(api.callsTo(ROUTES.putNewest)).toHaveLength(0);
+  });
+
+  it('should fail the date check and try again when your entries fail to load', async () => {
+    // Given
+    let answer = status(500);
+
+    fakeApi({
+      [ROUTES.status]: ok(STATUS),
+      [ROUTES.ownEntries]: () => answer,
+    });
+
+    const { result } = renderHook(useAddWeightForm, { wrapper });
+
+    await waitFor(() => {
+      expect(result.current.dateCheck).toBe('failed');
+    });
+
+    // When
+    answer = ok({ today: TODAY, user: ALEX, entries: [] });
+
+    act(() => {
+      result.current.retryDateCheck();
+    });
+
+    // Then
+    await waitFor(() => {
+      expect(result.current.dateCheck).toBe('done');
+    });
+  });
+
+  it('should take today from your entries when the status fails', async () => {
+    // Given
+    fakeApi({
+      [ROUTES.status]: status(500),
+      [ROUTES.ownEntries]: ok({ today: '2026-12-07', user: ALEX, entries: [] }),
+    });
+
+    const { result } = renderHook(useAddWeightForm, { wrapper });
+
+    // When
+    act(() => {
+      result.current.open();
+    });
+
+    // Then
+    await waitFor(() => {
+      expect(result.current.values.date).toBe('2026-12-07');
+    });
+
+    expect(result.current.dateLimits).toEqual({ max: '2026-12-07' });
+  });
+
+  it('should stay open when closed during a save', async () => {
+    // Given
+    const { result } = await openForm({
+      [ROUTES.putNewest]: () => new Promise<FakeResponse>(vi.fn()),
+    });
+
+    act(() => {
+      result.current.change('weight', '80');
+    });
+
+    act(() => {
+      result.current.save();
+    });
+
+    await waitFor(() => {
+      expect(result.current.saving).toBe(true);
+    });
+
+    // When
+    act(() => {
+      result.current.close();
+    });
+
+    // Then
+    expect(result.current.isOpen).toBe(true);
+  });
+
+  it('should drop an old save failure when the next save finds a field error', async () => {
+    // Given
+    const { result } = await openForm({ [ROUTES.putNewest]: status(500) });
+
+    act(() => {
+      result.current.change('weight', '80');
+    });
+
+    act(() => {
+      result.current.save();
+    });
+
+    await waitFor(() => {
+      expect(result.current.errors).toEqual({ save: 'saveFailed' });
+    });
+
+    act(() => {
+      result.current.change('weight', '1000');
+    });
+
+    // When
+    act(() => {
+      result.current.save();
+    });
+
+    // Then
+    expect(result.current.errors).toEqual({ weight: 'weightOutOfRange' });
   });
 });

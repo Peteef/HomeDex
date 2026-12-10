@@ -58,7 +58,7 @@ export const MobileEditEntrySheet = ({
         <Button type="submit" disabled={saving}>
           {saving ? actions.saving : actions.save}
         </Button>
-        <Button variant="secondary" onClick={onDelete}>
+        <Button variant="secondary" disabled={saving} onClick={onDelete}>
           {text.delete}
         </Button>
       </form>

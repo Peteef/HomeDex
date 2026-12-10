@@ -16,7 +16,7 @@ export default {
       weightInvalid: 'Wpisz wagę, na przykład 72,5.',
       weightOutOfRange: 'Wpisz wagę od 20 do 300 kg.',
       noteTooLong: 'Notatka może mieć najwyżej 200 znaków.',
-      saveFailed: 'Nie udało się zapisać wagi. Spróbuj ponownie.',
+      saveFailed: 'Nie udało się zapisać wpisu. Spróbuj ponownie.',
     },
   },
   components: {
@@ -24,6 +24,7 @@ export default {
       title: 'Dodaj wagę',
       date: 'Data',
       replaces: 'Masz już wagę {{weight}} z tego dnia. Zapisanie ją zastąpi.',
+      checkFailed: 'Nie udało się sprawdzić tej daty.',
       errors: {
         dateInvalid: 'Wybierz datę.',
         dateInFuture: 'Data nie może być późniejsza niż dzisiaj.',
@@ -82,7 +83,7 @@ export default {
       title: 'Edytuj wpis',
       delete: 'Usuń',
     },
-    deleteEntryNotice: {
+    entriesNotice: {
       deleted: 'Usunięto wpis z dnia {{date}}.',
       deleteFailed: 'Nie udało się usunąć wpisu. Spróbuj ponownie.',
       undoFailed: 'Nie udało się przywrócić wpisu.',

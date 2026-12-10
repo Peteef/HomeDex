@@ -4,13 +4,15 @@ import { NEWEST, OLDEST } from '../../../../../shared/__tests__/fixtures.ts';
 import { EntryTable } from '../EntryTable.tsx';
 
 describe('EntryTable', () => {
-  it('should show a row per entry in the given order and a delete column', () => {
+  it('should show a row per entry in the given order, a delete column and the saving rows blocked', () => {
     // When
     render(
       <EntryTable
         entries={[NEWEST, OLDEST]}
+        savingDates={['2026-12-01']}
         onSave={vi.fn(() => Promise.resolve())}
         onDelete={vi.fn()}
+        onLostSaveFailure={vi.fn()}
       />,
     );
 
@@ -29,5 +31,9 @@ describe('EntryTable', () => {
     ]);
 
     expect(screen.getAllByRole('button', { name: /^Delete the entry of/ })).toHaveLength(2);
+
+    expect(
+      screen.getAllByRole('button', { name: /^Weight on/ }).map((cell) => cell.ariaDisabled),
+    ).toEqual(['false', 'true']);
   });
 });

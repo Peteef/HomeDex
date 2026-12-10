@@ -6,10 +6,17 @@ import { EditableCell } from './EditableCell.tsx';
 
 export interface EditableWeightCellProps {
   entry: Entry;
+  blocked: boolean;
   onSave: (weightKg: number) => Promise<void>;
+  onLostSaveFailure: () => void;
 }
 
-export const EditableWeightCell = ({ entry, onSave }: EditableWeightCellProps) => {
+export const EditableWeightCell = ({
+  entry,
+  blocked,
+  onSave,
+  onLostSaveFailure,
+}: EditableWeightCellProps) => {
   const text = useText('entries.editableWeightCell');
   const { formatDate, formatWeight, formatWeightNumber } = useFormat();
 
@@ -21,7 +28,9 @@ export const EditableWeightCell = ({ entry, onSave }: EditableWeightCellProps) =
         initialText={formatWeightNumber(entry.weightKg)}
         inputMode="decimal"
         read={readWeight}
+        blocked={blocked}
         onSave={onSave}
+        onLostSaveFailure={onLostSaveFailure}
       />
     </td>
   );
