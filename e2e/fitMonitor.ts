@@ -44,20 +44,33 @@ const entriesOf = (url: URL) =>
     : { today: TODAY, user: SAMPLE_USERS[0], entries: SAMPLE_ENTRIES };
 
 // Fixed entries for the screen checks: every project shares one server and one user, so the real
-// entries would change under parallel tests. Writes succeed and change nothing.
+// entries would change under parallel tests. A delete removes the entry from this page's list, so
+// its undo notice stays, and other writes change nothing.
 export const stubEntries = async (page: Page): Promise<void> => {
+  let deletedDates: string[] = [];
+
   const answer = (route: Route) => {
-    if (route.request().method() !== 'GET') {
+    const url = new URL(route.request().url());
+    const method = route.request().method();
+
+    if (method === 'DELETE') {
+      deletedDates = [...deletedDates, url.pathname.split('/').at(-1) ?? ''];
+    }
+
+    if (method !== 'GET') {
       return route.fulfill({ status: 204 });
     }
 
-    const url = new URL(route.request().url());
     const resource = url.pathname.slice(API_PATH.length);
+    const shown = entriesOf(url);
 
     const bodies: Record<string, unknown> = {
       '/status': STATUS,
       '/users': { users: SAMPLE_USERS },
-      '/entries': entriesOf(url),
+      '/entries': {
+        ...shown,
+        entries: shown.entries.filter(({ date }) => !deletedDates.includes(date)),
+      },
     };
 
     return route.fulfill({ json: bodies[resource] ?? {} });
