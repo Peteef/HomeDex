@@ -3,7 +3,7 @@ import type { StoredEntry } from './entryRepository.ts';
 
 export const TENTHS_PER_KG = 10;
 
-export type WeighedEntry = Pick<StoredEntry, 'entryOn' | 'weightTenths' | 'note'>;
+type WeighedEntry = Pick<StoredEntry, 'entryOn' | 'weightTenths' | 'note'>;
 
 export const toTenths = (weightKg: number): number => Math.round(weightKg * TENTHS_PER_KG);
 
