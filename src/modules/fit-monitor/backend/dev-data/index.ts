@@ -1,5 +1,5 @@
 import type { DevDataContext, ModuleDevData, Storage } from '#platform/backend';
-import { entriesService, entryRepository, TENTHS_PER_KG } from '../domain/entries/index.ts';
+import { entriesService, entryRepository, toKg, toTenths } from '../domain/entries/index.ts';
 import type { EntriesService } from '../domain/entries/index.ts';
 
 const START_MIN_KG = 60;
@@ -31,7 +31,7 @@ const MOCK_PATTERNS: readonly [MockPattern, ...MockPattern[]] = [
 
 const randomBetween = (min: number, max: number): number => min + Math.random() * (max - min);
 
-const toOneDecimal = (kg: number): number => Math.round(kg * TENTHS_PER_KG) / TENTHS_PER_KG;
+const toOneDecimal = (kg: number): number => toKg(toTenths(kg));
 
 const mockDays = ({ count, stepDays, newestDaysAgo }: MockPattern, today: string): MockDay[] => {
   const oldestDaysAgo = newestDaysAgo + (count - 1) * stepDays;
