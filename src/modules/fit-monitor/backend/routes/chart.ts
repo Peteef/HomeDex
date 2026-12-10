@@ -10,7 +10,7 @@ import type { ChartService } from '../domain/chart/index.ts';
 
 const INVALID_PERIOD_RESPONSE = { error: 'Invalid period' };
 
-const chartQuerySchema = z.object({ period: z.string().optional() }).strict();
+const chartQuerySchema = z.strictObject({ period: z.string().optional() });
 
 export interface ChartRoutesOptions {
   chart: ChartService;
