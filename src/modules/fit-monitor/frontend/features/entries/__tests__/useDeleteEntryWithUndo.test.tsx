@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { ALEX, NEWEST, OLDEST, ROUTES, TODAY } from '../../../../shared/__tests__/fixtures.ts';
 import type { Entry } from '../../../../shared/api.ts';
-import { useDeleteEntryWithUndo } from '../index.ts';
+import { useDeleteEntryWithUndo, useEntries } from '../index.ts';
 
 const wrapper = ({ children }: { children: ReactNode }) => withProviders(children);
 
@@ -45,6 +45,7 @@ describe('useDeleteEntryWithUndo', () => {
     expect(result.current.notice).toEqual({
       kind: 'deleted',
       entry: { date: '2026-12-08', weightKg: 112.4, note: 'After the run' },
+      listedBefore: expect.any(Number) as number,
     });
 
     expect(result.current.canUndo).toBe(true);
@@ -160,6 +161,7 @@ describe('useDeleteEntryWithUndo', () => {
     expect(result.current.notice).toEqual({
       kind: 'deleted',
       entry: { date: '2026-12-01', weightKg: 112.8, note: null },
+      listedBefore: expect.any(Number) as number,
     });
   });
 
@@ -208,6 +210,18 @@ describe('useDeleteEntryWithUndo', () => {
 
     expect(result.current.canUndo).toBe(false);
     expect(api.callsTo(ROUTES.putNewest)).toHaveLength(0);
+
+    // When
+    const loadsBefore = api.callsTo(ROUTES.ownEntries).length;
+    entries = [];
+    window.dispatchEvent(new Event('focus'));
+
+    // Then
+    await waitFor(() => {
+      expect(api.callsTo(ROUTES.ownEntries).length).toBeGreaterThan(loadsBefore);
+    });
+
+    expect(result.current.notice).toBeNull();
   });
 
   it('should show that a save failed', () => {
@@ -222,5 +236,88 @@ describe('useDeleteEntryWithUndo', () => {
     // Then
     expect(result.current.notice).toEqual({ kind: 'saveFailed' });
     expect(result.current.canUndo).toBe(false);
+  });
+
+  it('should keep the notice when the refresh after the delete fails', async () => {
+    // Given
+    let refreshFails = false;
+
+    fakeApi({
+      [ROUTES.ownEntries]: () =>
+        refreshFails ? status(500) : ok({ today: TODAY, user: ALEX, entries: [NEWEST] }),
+      [ROUTES.deleteNewest]: () => {
+        refreshFails = true;
+        return { status: 204 };
+      },
+    });
+
+    const { result: hooks } = renderHook(
+      () => ({
+        deletion: useDeleteEntryWithUndo(),
+        entries: useEntries(null),
+      }),
+      { wrapper },
+    );
+
+    await waitFor(() => {
+      expect(hooks.current.entries.data).toBeDefined();
+    });
+
+    // When
+    await act(() => hooks.current.deletion.delete(NEWEST));
+
+    // Then
+    expect(hooks.current.entries.isError).toBe(true);
+    expect(hooks.current.deletion.canUndo).toBe(true);
+
+    expect(hooks.current.deletion.notice).toEqual({
+      kind: 'deleted',
+      entry: { date: '2026-12-08', weightKg: 112.4, note: 'After the run' },
+      listedBefore: expect.any(Number) as number,
+    });
+  });
+
+  it('should keep the notice while the refresh after a restore runs, then close it', async () => {
+    // Given
+    let entries: Entry[] = [];
+    let finishRefresh: () => void = vi.fn();
+
+    const { result } = renderDeletion({
+      [ROUTES.ownEntries]: () =>
+        entries.length === 0
+          ? ok({ today: TODAY, user: ALEX, entries })
+          : new Promise<FakeResponse>((resolve) => {
+              finishRefresh = () => {
+                resolve(ok({ today: TODAY, user: ALEX, entries }));
+              };
+            }),
+      [ROUTES.deleteNewest]: { status: 204 },
+      [ROUTES.putNewest]: () => {
+        entries = [NEWEST];
+        return { status: 204 };
+      },
+    });
+
+    await act(() => result.current.delete(NEWEST));
+
+    // When
+    act(() => {
+      result.current.undo();
+    });
+
+    // Then
+    await waitFor(() => {
+      expect(result.current.undoing).toBe(true);
+    });
+
+    expect(result.current.notice?.kind).toBe('deleted');
+
+    // When
+    finishRefresh();
+
+    // Then
+    await waitFor(() => {
+      expect(result.current.notice).toBeNull();
+    });
   });
 });
