@@ -1,8 +1,9 @@
 import { fakeApi, status, withProviders } from '#platform/frontend/testing';
+import type { FakeResponse } from '#platform/frontend/testing';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import i18next from 'i18next';
 import type { ReactNode } from 'react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { NEWEST, OLDEST, ROUTES } from '../../../../../shared/__tests__/fixtures.ts';
 import { useEditEntryForm } from '../useEditEntryForm.ts';
 
@@ -145,5 +146,53 @@ describe('useEditEntryForm', () => {
     // Then
     expect(result.current.form).toBeNull();
     expect(api.calls).toHaveLength(0);
+  });
+
+  it('should stay open when closed during a save', async () => {
+    // Given
+    const { result } = openNewest({
+      [ROUTES.putNewest]: () => new Promise<FakeResponse>(vi.fn()),
+    });
+
+    act(() => {
+      result.current.save();
+    });
+
+    await waitFor(() => {
+      expect(result.current.saving).toBe(true);
+    });
+
+    // When
+    act(() => {
+      result.current.close();
+    });
+
+    // Then
+    expect(result.current.form).not.toBeNull();
+  });
+
+  it('should drop an old save failure when the next save finds a field error', async () => {
+    // Given
+    const { result } = openNewest({ [ROUTES.putNewest]: status(500) });
+
+    act(() => {
+      result.current.save();
+    });
+
+    await waitFor(() => {
+      expect(result.current.errors).toEqual({ save: 'saveFailed' });
+    });
+
+    act(() => {
+      result.current.change('weight', 'heavy');
+    });
+
+    // When
+    act(() => {
+      result.current.save();
+    });
+
+    // Then
+    expect(result.current.errors).toEqual({ weight: 'weightInvalid' });
   });
 });

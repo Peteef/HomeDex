@@ -1,23 +1,23 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import i18next from 'i18next';
 import { describe, expect, it, vi } from 'vitest';
-import type { DeleteNotice } from '../../../../features/entries/index.ts';
-import { DeleteEntryNotice } from '../DeleteEntryNotice.tsx';
+import type { EntryNotice } from '../../../../features/entries/index.ts';
+import { EntriesNotice } from '../EntriesNotice.tsx';
 
-const DELETED: DeleteNotice = {
+const DELETED: EntryNotice = {
   kind: 'deleted',
   entry: { date: '2026-12-08', weightKg: 112.4, note: null },
 };
 
-const renderNotice = (notice: DeleteNotice | null, canUndo = false) => {
+const renderNotice = (notice: EntryNotice | null, canUndo = false) => {
   const handlers = { onUndo: vi.fn(), onPause: vi.fn(), onResume: vi.fn() };
 
-  render(<DeleteEntryNotice notice={notice} canUndo={canUndo} undoing={false} {...handlers} />);
+  render(<EntriesNotice notice={notice} canUndo={canUndo} undoing={false} {...handlers} />);
 
   return handlers;
 };
 
-describe('DeleteEntryNotice', () => {
+describe('EntriesNotice', () => {
   it('should show nothing without a notice', () => {
     // When
     renderNotice(null);
@@ -64,5 +64,14 @@ describe('DeleteEntryNotice', () => {
 
     // Then
     expect(screen.getByRole('status')).toHaveTextContent('Usunięto wpis z dnia wt., 8 gru 2026.');
+  });
+
+  it('should say a save failed', () => {
+    // When
+    renderNotice({ kind: 'saveFailed' });
+
+    // Then
+    expect(screen.getByRole('status')).toHaveTextContent("Couldn't save the entry. Try again.");
+    expect(screen.queryByRole('button', { name: 'Undo' })).not.toBeInTheDocument();
   });
 });

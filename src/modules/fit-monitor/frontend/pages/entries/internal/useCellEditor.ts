@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Reading } from '../../../features/entries/index.ts';
 
 export interface CellEdit<Error> {
@@ -11,14 +11,28 @@ export interface CellEdit<Error> {
 export interface CellEditorOptions<Value, Error> {
   read: (text: string) => Reading<Value, Error>;
   save: (value: Value) => Promise<void>;
+  onLostSaveFailure: () => void;
 }
 
 // A browser may report a blur when the input leaves the page. The ref, not the rendered state,
 // tells whether a commit may still start a save, so such a blur and a second commit while saving
 // do nothing.
-export const useCellEditor = <Value, Error>({ read, save }: CellEditorOptions<Value, Error>) => {
+export const useCellEditor = <Value, Error>({
+  read,
+  save,
+  onLostSaveFailure,
+}: CellEditorOptions<Value, Error>) => {
   const [edit, setEdit] = useState<CellEdit<Error> | null>(null);
   const open = useRef(false);
+  const mounted = useRef(false);
+
+  useEffect(() => {
+    mounted.current = true;
+
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
 
   const start = (text: string): void => {
     open.current = true;
@@ -34,7 +48,13 @@ export const useCellEditor = <Value, Error>({ read, save }: CellEditorOptions<Va
     setEdit(null);
   };
 
+  // A cell that left the page, such as when another user is picked, cannot show the failure.
   const failSave = (): void => {
+    if (!mounted.current) {
+      onLostSaveFailure();
+      return;
+    }
+
     open.current = true;
     setEdit((current) => current && { ...current, error: 'saveFailed', saving: false });
   };
@@ -61,11 +81,18 @@ export const useCellEditor = <Value, Error>({ read, save }: CellEditorOptions<Va
     save(reading.value).then(end, failSave);
   };
 
+  // A cancel during a save would hide its failure.
+  const cancel = (): void => {
+    if (edit?.saving !== true) {
+      end();
+    }
+  };
+
   return {
     edit,
     start,
     change,
     commit,
-    cancel: end,
+    cancel,
   };
 };

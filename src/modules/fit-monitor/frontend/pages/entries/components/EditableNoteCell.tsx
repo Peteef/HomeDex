@@ -6,10 +6,17 @@ import { EditableCell } from './EditableCell.tsx';
 
 export interface EditableNoteCellProps {
   entry: Entry;
+  blocked: boolean;
   onSave: (note: string | null) => Promise<void>;
+  onLostSaveFailure: () => void;
 }
 
-export const EditableNoteCell = ({ entry, onSave }: EditableNoteCellProps) => {
+export const EditableNoteCell = ({
+  entry,
+  blocked,
+  onSave,
+  onLostSaveFailure,
+}: EditableNoteCellProps) => {
   const text = useText('entries.editableNoteCell');
   const { formatDate } = useFormat();
   const note = entry.note ?? '';
@@ -22,7 +29,9 @@ export const EditableNoteCell = ({ entry, onSave }: EditableNoteCellProps) => {
         initialText={note}
         inputMode="text"
         read={readNote}
+        blocked={blocked}
         onSave={onSave}
+        onLostSaveFailure={onLostSaveFailure}
       />
     </td>
   );

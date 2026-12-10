@@ -14,11 +14,13 @@ export interface EditableCellProps<Value> {
   initialText: string;
   inputMode: 'decimal' | 'text';
   read: (text: string) => Reading<Value, WeightError | NoteError>;
+  blocked: boolean;
   onSave: (value: Value) => Promise<void>;
+  onLostSaveFailure: () => void;
 }
 
 const BUTTON_CLASSES =
-  'hover:bg-dex-surface focus-visible:outline-dex-ink flex min-h-11 w-full min-w-11 items-center gap-2 rounded-xl px-3 text-left transition-colors focus-visible:outline-3 focus-visible:outline-offset-2';
+  'aria-disabled:cursor-not-allowed aria-disabled:opacity-60 hover:bg-dex-surface focus-visible:outline-dex-ink flex min-h-11 w-full min-w-11 items-center gap-2 rounded-xl px-3 text-left transition-colors focus-visible:outline-3 focus-visible:outline-offset-2';
 
 const PENCIL_CLASSES =
   'text-dex-ink-muted ml-auto shrink-0 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100';
@@ -29,12 +31,16 @@ export const EditableCell = <Value,>({
   initialText,
   inputMode,
   read,
+  blocked,
   onSave,
+  onLostSaveFailure,
 }: EditableCellProps<Value>) => {
   const errorTexts = useText('common.errors');
-  const editor = useCellEditor({ read, save: onSave });
+  const editor = useCellEditor({ read, save: onSave, onLostSaveFailure });
   const buttonRef = useRef<HTMLButtonElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  // Only Enter and Escape give the focus back to the button; typing after a refused Enter clears
+  // it, so a later blur does not pull the focus back.
   const focusButtonOnEnd = useRef(false);
   const { edit } = editor;
   const editing = edit !== null;
@@ -53,6 +59,10 @@ export const EditableCell = <Value,>({
   }, [editing]);
 
   const begin = (): void => {
+    if (blocked) {
+      return;
+    }
+
     focusButtonOnEnd.current = false;
     editor.start(initialText);
   };
@@ -77,11 +87,17 @@ export const EditableCell = <Value,>({
     }
   };
 
-  // The space keeps the label and the value apart in the button's name; the flex row ignores it.
   if (edit === null) {
     return (
-      <button ref={buttonRef} type="button" className={`group ${BUTTON_CLASSES}`} onClick={begin}>
-        <span className="sr-only">{label}:</span>{' '}
+      <button
+        ref={buttonRef}
+        type="button"
+        aria-disabled={blocked}
+        className={`group ${BUTTON_CLASSES}`}
+        onClick={begin}
+      >
+        <span className="sr-only">{label}:</span>
+        {/* The space keeps the label and the value apart in the button's name; the flex row ignores it. */}{' '}
         <span className="min-w-0 break-words">{shown}</span>
         <Pencil size={16} aria-hidden className={PENCIL_CLASSES} />
       </button>

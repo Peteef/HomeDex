@@ -50,8 +50,15 @@ export const useEditEntryForm = () => {
     });
   };
 
-  const close = (): void => {
+  const closeForm = (): void => {
     setForm(null);
+  };
+
+  // A close during a save would hide its failure, so the sheet stays until the save ends.
+  const close = (): void => {
+    if (!save.isPending) {
+      closeForm();
+    }
   };
 
   const change = (field: EntryField, value: string): void => {
@@ -63,11 +70,12 @@ export const useEditEntryForm = () => {
       return;
     }
 
+    save.reset();
     setForm({ ...form, submitted: true });
     const reading = readEntryFields(form);
 
     if ('input' in reading) {
-      save.mutate({ date: form.entry.date, ...reading.input }, { onSuccess: close });
+      save.mutate({ date: form.entry.date, ...reading.input }, { onSuccess: closeForm });
     }
   };
 

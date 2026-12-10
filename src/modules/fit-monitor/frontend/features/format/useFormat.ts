@@ -26,12 +26,18 @@ const DATE_FORMAT: Intl.DateTimeFormatOptions = {
 const NO_CHANGE = '—';
 const MINUS_SIGN = '−';
 
-export const useFormat = () => {
-  const { i18n } = useTranslation();
-  const numberFormat = new Intl.NumberFormat(i18n.language, NUMBER_FORMAT);
-  const weightFormat = new Intl.NumberFormat(i18n.language, WEIGHT_FORMAT);
-  const changeFormat = new Intl.NumberFormat(i18n.language, CHANGE_FORMAT);
-  const dateFormat = new Intl.DateTimeFormat(i18n.language, DATE_FORMAT);
+export interface Format {
+  formatWeight: (weightKg: number) => string;
+  formatWeightNumber: (weightKg: number) => string;
+  formatChange: (changeKg: number | null) => string;
+  formatDate: (date: string) => string;
+}
+
+const formatOf = (language: string): Format => {
+  const numberFormat = new Intl.NumberFormat(language, NUMBER_FORMAT);
+  const weightFormat = new Intl.NumberFormat(language, WEIGHT_FORMAT);
+  const changeFormat = new Intl.NumberFormat(language, CHANGE_FORMAT);
+  const dateFormat = new Intl.DateTimeFormat(language, DATE_FORMAT);
 
   const formatWeight = (weightKg: number): string => weightFormat.format(weightKg);
 
@@ -58,4 +64,25 @@ export const useFormat = () => {
     formatChange,
     formatDate,
   };
+};
+
+// Every row calls useFormat several times, so the formatters are built once per language and
+// shared. The cache is filled as languages are used; there are only a few.
+const formats = new Map<string, Format>();
+
+const cachedFormatOf = (language: string): Format => {
+  const cached = formats.get(language);
+
+  if (cached !== undefined) {
+    return cached;
+  }
+
+  const built = formatOf(language);
+  formats.set(language, built);
+  return built;
+};
+
+export const useFormat = (): Format => {
+  const { i18n } = useTranslation();
+  return cachedFormatOf(i18n.language);
 };

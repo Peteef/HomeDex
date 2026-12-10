@@ -1,4 +1,5 @@
 import { fakeApi, ok, status, withProviders } from '#platform/frontend/testing';
+import type { ApiCall, FakeResponse } from '#platform/frontend/testing';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { Outlet, Route, Routes } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
@@ -11,6 +12,7 @@ import {
   ROUTES,
   TODAY,
 } from '../../../../shared/__tests__/fixtures.ts';
+import type { Entry } from '../../../../shared/api.ts';
 import type { AddWeightContext } from '../../../features/add-weight/index.ts';
 import { EntriesPage } from '../EntriesPage.tsx';
 
@@ -18,6 +20,31 @@ const loadedRoutes = {
   [ROUTES.users]: ok({ users: [ALEX, ROBIN] }),
   [ROUTES.ownEntries]: ok({ today: TODAY, user: ALEX, entries: [NEWEST, OLDEST] }),
   [ROUTES.robinEntries]: ok({ today: TODAY, user: ROBIN, entries: [ROBIN_ENTRY] }),
+};
+
+const NO_CONTENT: FakeResponse = { status: 204 };
+
+// Your entries as a server keeps them: a delete removes the entry and a put writes it.
+const ownEntriesServer = () => {
+  let entries: Entry[] = [NEWEST, OLDEST];
+
+  const remove = (call: ApiCall): FakeResponse => {
+    entries = entries.filter(({ date }) => !call.url.endsWith(date));
+    return NO_CONTENT;
+  };
+
+  const put = (call: ApiCall): FakeResponse => {
+    const date = call.url.slice(-NEWEST.date.length);
+    const written = { date, changeKg: null, ...(call.body as Omit<Entry, 'date' | 'changeKg'>) };
+    entries = [written, ...entries.filter((entry) => entry.date !== date)];
+    return NO_CONTENT;
+  };
+
+  return {
+    [ROUTES.ownEntries]: () => ok({ today: TODAY, user: ALEX, entries }),
+    [ROUTES.deleteNewest]: remove,
+    [ROUTES.putNewest]: put,
+  };
 };
 
 const renderPage = (routes: Parameters<typeof fakeApi>[0] = {}) => {
@@ -154,6 +181,18 @@ describe('EntriesPage', () => {
     });
 
     expect(picker()).toHaveValue('you');
+
+    // When
+    users = [ALEX, ROBIN];
+    fireEvent.focus(window);
+
+    // Then
+    await waitFor(() => {
+      expect(screen.getByRole('option', { name: 'Robin' })).toBeInTheDocument();
+    });
+
+    expect(picker()).toHaveValue('you');
+    expect(tableDates()).toEqual(['Tue, Dec 8, 2026', 'Tue, Dec 1, 2026']);
   });
 
   it('should open the add dialog from Add weight', async () => {
@@ -273,7 +312,7 @@ describe('EntriesPage', () => {
 
   it('should delete an entry from the sheet and offer to undo', async () => {
     // Given
-    const { api } = renderPage({ [ROUTES.deleteNewest]: { status: 204 } });
+    const { api } = renderPage(ownEntriesServer());
     await loaded();
     fireEvent.click(within(phoneList()).getByRole('button', { name: /^Tue, Dec 8, 2026/ }));
 
@@ -288,11 +327,7 @@ describe('EntriesPage', () => {
 
   it('should delete an entry from the table and write it back when undone', async () => {
     // Given
-    const { api } = renderPage({
-      [ROUTES.deleteNewest]: { status: 204 },
-      [ROUTES.putNewest]: { status: 204 },
-    });
-
+    const { api } = renderPage(ownEntriesServer());
     await loaded();
     fireEvent.click(screen.getByRole('button', { name: 'Delete the entry of Tue, Dec 8, 2026' }));
     const undo = await screen.findByRole('button', { name: 'Undo' });
@@ -309,5 +344,87 @@ describe('EntriesPage', () => {
       weightKg: 112.4,
       note: 'After the run',
     });
+  });
+
+  it('should block the other cell of an entry until its save and refresh end', async () => {
+    // Given
+    const server = ownEntriesServer();
+    let finishNoteSave: () => void = vi.fn();
+
+    const { api } = renderPage({
+      ...server,
+      [ROUTES.putNewest]: (call) =>
+        new Promise<FakeResponse>((resolve) => {
+          finishNoteSave = () => {
+            resolve(server[ROUTES.putNewest](call));
+          };
+        }),
+    });
+
+    await loaded();
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Note on Tue, Dec 8, 2026: After the run' }),
+    );
+
+    const note = screen.getByRole('textbox', { name: 'Note on Tue, Dec 8, 2026' });
+    fireEvent.change(note, { target: { value: 'Gym' } });
+
+    // When
+    fireEvent.keyDown(note, { key: 'Enter' });
+
+    // Then
+    const weight = () => screen.getByRole('button', { name: /^Weight on Tue, Dec 8, 2026/ });
+
+    await waitFor(() => {
+      expect(weight()).toHaveAttribute('aria-disabled', 'true');
+    });
+
+    // When
+    finishNoteSave();
+
+    // Then
+    await waitFor(() => {
+      expect(weight()).toHaveAttribute('aria-disabled', 'false');
+    });
+
+    expect(
+      screen.getByRole('button', { name: 'Note on Tue, Dec 8, 2026: Gym' }),
+    ).toBeInTheDocument();
+
+    expect(api.callsTo(ROUTES.putNewest).map(({ body }) => body)).toEqual([
+      { weightKg: 112.4, note: 'Gym' },
+    ]);
+  });
+
+  it('should say so when a save fails after another user was picked', async () => {
+    // Given
+    let failSave: () => void = vi.fn();
+
+    renderPage({
+      [ROUTES.putNewest]: () =>
+        new Promise<FakeResponse>((resolve) => {
+          failSave = () => {
+            resolve(status(500));
+          };
+        }),
+    });
+
+    await loaded();
+    fireEvent.click(screen.getByRole('button', { name: /^Weight on Tue, Dec 8, 2026/ }));
+    const weight = screen.getByRole('textbox', { name: 'Weight on Tue, Dec 8, 2026' });
+    fireEvent.change(weight, { target: { value: '112' } });
+    fireEvent.keyDown(weight, { key: 'Enter' });
+    fireEvent.change(picker(), { target: { value: '2' } });
+
+    await waitFor(() => {
+      expect(tableDates()).toEqual(['Sat, Dec 5, 2026']);
+    });
+
+    // When
+    failSave();
+
+    // Then
+    expect(await screen.findByText("Couldn't save the entry. Try again.")).toBeInTheDocument();
   });
 });

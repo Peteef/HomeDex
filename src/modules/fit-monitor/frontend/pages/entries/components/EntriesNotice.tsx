@@ -1,10 +1,10 @@
 import { UndoNotice } from '#platform/frontend';
-import type { DeleteNotice } from '../../../features/entries/index.ts';
+import type { EntryNotice } from '../../../features/entries/index.ts';
 import { useFormat } from '../../../features/format/index.ts';
 import { useText } from '../../../locales/index.ts';
 
-export interface DeleteEntryNoticeProps {
-  notice: DeleteNotice | null;
+export interface EntriesNoticeProps {
+  notice: EntryNotice | null;
   canUndo: boolean;
   undoing: boolean;
   onUndo: () => void;
@@ -12,11 +12,12 @@ export interface DeleteEntryNoticeProps {
   onResume: () => void;
 }
 
-export const DeleteEntryNotice = ({ notice, ...actions }: DeleteEntryNoticeProps) => {
-  const text = useText('entries.deleteEntryNotice');
+export const EntriesNotice = ({ notice, ...actions }: EntriesNoticeProps) => {
+  const text = useText('entries.entriesNotice');
+  const errorTexts = useText('common.errors');
   const { formatDate } = useFormat();
 
-  const messageOf = (shown: DeleteNotice | null): string | null => {
+  const messageOf = (shown: EntryNotice | null): string | null => {
     if (shown === null) {
       return null;
     }
@@ -28,6 +29,8 @@ export const DeleteEntryNotice = ({ notice, ...actions }: DeleteEntryNoticeProps
         return text.deleteFailed;
       case 'undoFailed':
         return text.undoFailed;
+      case 'saveFailed':
+        return errorTexts.saveFailed;
     }
   };
 

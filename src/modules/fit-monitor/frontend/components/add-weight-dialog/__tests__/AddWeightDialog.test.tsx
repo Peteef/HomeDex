@@ -5,7 +5,12 @@ import { AddWeightDialog } from '../AddWeightDialog.tsx';
 import type { AddWeightDialogProps } from '../AddWeightDialog.tsx';
 
 const renderDialog = (props: Partial<AddWeightDialogProps> = {}) => {
-  const handlers = { onChange: vi.fn(), onSave: vi.fn(), onClose: vi.fn() };
+  const handlers = {
+    onChange: vi.fn(),
+    onRetryDateCheck: vi.fn(),
+    onSave: vi.fn(),
+    onClose: vi.fn(),
+  };
 
   render(
     <AddWeightDialog
@@ -13,6 +18,7 @@ const renderDialog = (props: Partial<AddWeightDialogProps> = {}) => {
       values={{ date: '2026-12-08', weight: '', note: '' }}
       errors={{}}
       dateLimits={{ max: '2026-12-08' }}
+      dateCheck="done"
       replacedWeight={null}
       saving={false}
       {...handlers}
@@ -131,7 +137,7 @@ describe('AddWeightDialog', () => {
     expect(screen.getAllByRole('alert').map((alert) => alert.textContent)).toEqual([
       "The date can't be after today.",
       'Enter a weight such as 72.5.',
-      "Couldn't save the weight. Try again.",
+      "Couldn't save the entry. Try again.",
     ]);
   });
 
@@ -153,7 +159,42 @@ describe('AddWeightDialog', () => {
     );
 
     expect(screen.getByLabelText('Data')).toHaveAccessibleDescription('Wybierz datę.');
-    expect(screen.getByText('Nie udało się zapisać wagi. Spróbuj ponownie.')).toBeInTheDocument();
+    expect(screen.getByText('Nie udało się zapisać wpisu. Spróbuj ponownie.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Zapisz' })).toBeInTheDocument();
+  });
+
+  it('should refuse a save and a date while your entries load', () => {
+    // When
+    renderDialog({ dateCheck: 'pending' });
+
+    // Then
+    expect(screen.getByLabelText('Date')).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('should say the date cannot be checked and try again when your entries fail to load', () => {
+    // Given
+    const { onRetryDateCheck } = renderDialog({ dateCheck: 'failed', dateLimits: {} });
+
+    // When
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+
+    // Then
+    expect(screen.getByRole('alert')).toHaveTextContent("Couldn't check this date.");
+    expect(screen.getByLabelText('Date')).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+    expect(onRetryDateCheck).toHaveBeenCalledOnce();
+  });
+
+  it('should say the date cannot be checked in Polish', async () => {
+    // Given
+    await act(() => i18next.changeLanguage('pl'));
+
+    // When
+    renderDialog({ dateCheck: 'failed' });
+
+    // Then
+    expect(screen.getByRole('alert')).toHaveTextContent('Nie udało się sprawdzić tej daty.');
   });
 });
