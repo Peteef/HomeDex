@@ -36,7 +36,6 @@ export interface Stats {
 }
 
 export interface ChartUser extends ShownUser {
-  partnerSlot: number | null;
   entries: Entry[];
   trend: DatedWeight[];
   stats: Stats | null;
