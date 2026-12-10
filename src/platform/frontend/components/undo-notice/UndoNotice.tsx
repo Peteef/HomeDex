@@ -27,7 +27,7 @@ export const UndoNotice = ({
   return createPortal(
     <div
       role="status"
-      className="pointer-events-none fixed inset-x-0 bottom-[calc(var(--spacing-tab-bar)+1.5rem+env(safe-area-inset-bottom))] z-20 flex justify-center px-4 lg:bottom-6"
+      className="pointer-events-none fixed inset-x-0 bottom-[calc(var(--spacing-tab-bar-full)+1.5rem)] z-20 flex justify-center px-4 lg:bottom-6"
     >
       {message !== null && (
         <div

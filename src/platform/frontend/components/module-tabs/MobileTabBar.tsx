@@ -44,7 +44,7 @@ export const MobileTabBar = ({ label, tabs }: MobileTabBarProps) =>
   createPortal(
     <nav
       aria-label={label}
-      className="bg-dex-glass border-dex-rim sticky bottom-0 z-10 border-t px-[max(0.75rem,env(safe-area-inset-right))] pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur-md lg:hidden"
+      className="bg-dex-glass border-dex-rim pb-tab-bar-inset sticky bottom-0 z-10 border-t-(length:--spacing-tab-bar-rim) px-[max(0.75rem,env(safe-area-inset-right))] backdrop-blur-md lg:hidden"
     >
       <ul className="h-tab-bar mx-auto flex max-w-md gap-2 pt-2">
         {tabs.map((tab) => (

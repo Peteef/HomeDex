@@ -45,8 +45,14 @@
 
   --radius-panel: 1.5rem;
 
-  /* The phone tab bar's height above its bottom padding: the undo notice keeps clear of it. */
+  /* The phone tab bar: its top border, its row of tabs and its bottom padding over the safe area.
+     The undo notice keeps clear of the full height. */
   --spacing-tab-bar: 4rem;
+  --spacing-tab-bar-rim: 1px;
+  --spacing-tab-bar-inset: max(0.5rem, env(safe-area-inset-bottom));
+  --spacing-tab-bar-full: calc(
+    var(--spacing-tab-bar-rim) + var(--spacing-tab-bar) + var(--spacing-tab-bar-inset)
+  );
 
   --shadow-panel: 0 10px 40px rgb(43 33 24 / 0.25);
 

@@ -55,6 +55,17 @@ describe('UndoNotice', () => {
     expect(screen.getByRole('status').parentElement).toBe(document.body);
   });
 
+  it('should sit above the full phone tab bar on phones and near the bottom on desktops', () => {
+    // When
+    renderNotice();
+
+    // Then
+    expect(screen.getByRole('status')).toHaveClass(
+      'bottom-[calc(var(--spacing-tab-bar-full)+1.5rem)]',
+      'lg:bottom-6',
+    );
+  });
+
   it('should show Undo when undo is possible', () => {
     // Given
     const { props } = renderNotice({ canUndo: true });
