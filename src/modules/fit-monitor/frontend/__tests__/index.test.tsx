@@ -1,11 +1,15 @@
-import { withProviders } from '#platform/frontend/testing';
+import { fakeApi, withProviders } from '#platform/frontend/testing';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { Route, Routes } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import FitMonitor from '../index.tsx';
 
-const openAt = (path: string) =>
-  render(
+const NO_DATA_ROUTES = {};
+
+const openAt = (path: string) => {
+  fakeApi(NO_DATA_ROUTES);
+
+  return render(
     withProviders(
       <Routes>
         <Route path="/m/fit-monitor/*" element={<FitMonitor />} />
@@ -13,6 +17,7 @@ const openAt = (path: string) =>
       { path },
     ),
   ).container;
+};
 
 const viewHeading = () => screen.getByRole('heading', { level: 2 }).textContent;
 

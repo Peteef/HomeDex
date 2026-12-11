@@ -1,0 +1,131 @@
+import { act, renderHook } from '@testing-library/react';
+import i18next from 'i18next';
+import { describe, expect, it } from 'vitest';
+import { useFormat } from '../index.ts';
+
+const inPolish = async () => {
+  await act(() => i18next.changeLanguage('pl'));
+};
+
+describe('useFormat', () => {
+  describe('formatWeight', () => {
+    it('should show one decimal and kg in English', () => {
+      // When
+      const { result } = renderHook(useFormat);
+
+      // Then
+      expect(result.current.formatWeight(127.7)).toBe('127.7 kg');
+      expect(result.current.formatWeight(80)).toBe('80.0 kg');
+    });
+
+    it('should show a decimal comma in Polish', async () => {
+      // Given
+      await inPolish();
+
+      // When
+      const { result } = renderHook(useFormat);
+
+      // Then
+      expect(result.current.formatWeight(127.7)).toBe('127,7 kg');
+    });
+  });
+
+  describe('formatWeightForInput', () => {
+    it('should show the number alone with one decimal in English', () => {
+      // When
+      const { result } = renderHook(useFormat);
+
+      // Then
+      expect(result.current.formatWeightForInput(80)).toBe('80.0');
+    });
+
+    it('should show the number alone with a decimal comma in Polish', async () => {
+      // Given
+      await inPolish();
+
+      // When
+      const { result } = renderHook(useFormat);
+
+      // Then
+      expect(result.current.formatWeightForInput(127.7)).toBe('127,7');
+    });
+  });
+
+  describe('formatChange', () => {
+    it('should show a loss with the minus sign and a gain with a plus in English', () => {
+      // When
+      const { result } = renderHook(useFormat);
+
+      // Then
+      expect(result.current.formatChange(-0.4)).toBe('−0.4 kg');
+      expect(result.current.formatChange(0.8)).toBe('+0.8 kg');
+      expect(result.current.formatChange(0)).toBe('0.0 kg');
+    });
+
+    it('should show the minus sign and a decimal comma in Polish', async () => {
+      // Given
+      await inPolish();
+
+      // When
+      const { result } = renderHook(useFormat);
+
+      // Then
+      expect(result.current.formatChange(-18.4)).toBe('−18,4 kg');
+      expect(result.current.formatChange(0.8)).toBe('+0,8 kg');
+    });
+
+    it('should show a dash when there is no change', async () => {
+      // Given
+      await inPolish();
+
+      // When
+      const { result } = renderHook(useFormat);
+
+      // Then
+      expect(result.current.formatChange(null)).toBe('—');
+    });
+
+    it('should show a dash when there is no change in English', () => {
+      // When
+      const { result } = renderHook(useFormat);
+
+      // Then
+      expect(result.current.formatChange(null)).toBe('—');
+    });
+  });
+
+  describe('formatDate', () => {
+    it('should show the weekday, day, short month and year in English', () => {
+      // When
+      const { result } = renderHook(useFormat);
+
+      // Then
+      expect(result.current.formatDate('2026-12-08')).toBe('Tue, Dec 8, 2026');
+    });
+
+    it('should show the weekday, day, short month and year in Polish', async () => {
+      // Given
+      await inPolish();
+
+      // When
+      const { result } = renderHook(useFormat);
+
+      // Then
+      expect(result.current.formatDate('2026-12-08')).toBe('wt., 8 gru 2026');
+    });
+  });
+
+  it('should share one set of formatters per language', async () => {
+    // Given
+    const first = renderHook(useFormat).result.current;
+
+    // When
+    const second = renderHook(useFormat).result.current;
+    await inPolish();
+    const polish = renderHook(useFormat).result.current;
+
+    // Then
+    expect(second).toBe(first);
+    expect(polish).not.toBe(first);
+  });
+});

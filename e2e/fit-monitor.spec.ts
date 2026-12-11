@@ -1,7 +1,15 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import type { Page, TestInfo } from '@playwright/test';
-import { FIT_MONITOR_ENTRIES_PATH, FIT_MONITOR_PATH } from './fitMonitor.ts';
+import { E2E_SECOND_USER, PROJECTS } from './fixtures.ts';
+import {
+  deleteEntry,
+  FIT_MONITOR_ENTRIES_PATH,
+  FIT_MONITOR_PATH,
+  ownedEntry,
+  saveEntry,
+  stubEntries,
+} from './fitMonitor.ts';
 import { E2E_GREETING, fixClock, LATE_EVENING, MORNING, signIn } from './session.ts';
 
 const isPhone = (testInfo: TestInfo): boolean => testInfo.project.use.isMobile === true;
@@ -135,29 +143,515 @@ test.describe('fit monitor', () => {
     ['day', MORNING],
     ['night', LATE_EVENING],
   ] as const) {
-    for (const [view, path] of [
-      ['Chart', FIT_MONITOR_PATH],
-      ['Entries', FIT_MONITOR_ENTRIES_PATH],
-    ] as const) {
-      test(`should have no accessibility or colour contrast violations on ${view} by ${time}`, async ({
-        page,
-      }, testInfo) => {
+    test(`should have no accessibility or colour contrast violations on Chart by ${time}`, async ({
+      page,
+    }, testInfo) => {
+      // Given
+      await fixClock(page, at);
+      await page.goto(FIT_MONITOR_PATH);
+      await expect(viewHeading(page)).toHaveText(['Chart']);
+
+      // When
+      const results = await new AxeBuilder({ page }).analyze();
+
+      // Then
+      expect(results.violations).toEqual([]);
+
+      await testInfo.attach(`fit monitor Chart by ${time}.png`, {
+        body: await page.screenshot({ fullPage: true }),
+        contentType: 'image/png',
+      });
+    });
+  }
+});
+
+const ADD_WEIGHT = 'Add weight';
+const TAB_BAR_GAP = 16;
+const REAL_API_PROJECTS: string[] = [PROJECTS.iphone13Mini, PROJECTS.desktopChrome];
+
+const skipUnlessRealApiProject = (testInfo: TestInfo): void => {
+  test.skip(
+    !REAL_API_PROJECTS.includes(testInfo.project.name),
+    'Runs against the real API once per device kind',
+  );
+};
+
+const entriesTable = (page: Page) => page.getByRole('table');
+
+const phoneList = (page: Page) =>
+  page.getByRole('region', { name: /^(Entries|Wpisy)$/ }).getByRole('list');
+
+const picker = (page: Page) => page.getByRole('combobox', { name: 'Whose entries' });
+const addDialog = (page: Page) => page.getByRole('dialog', { name: 'Add weight' });
+const editSheet = (page: Page) => page.getByRole('dialog', { name: 'Edit entry' });
+
+const weightInputInEdit = (page: Page) =>
+  entriesTable(page).getByRole('textbox', { name: /^Weight on/ });
+
+const ANY_DECIMAL_MARK = '[.,]';
+const ANY_SPACE = '\\s';
+
+const weightText = (weight: string): RegExp =>
+  new RegExp(`${weight.replace(/[.,]/, ANY_DECIMAL_MARK)}${ANY_SPACE}kg`);
+
+const entryRow = (page: Page, testInfo: TestInfo, weight: string) =>
+  isPhone(testInfo)
+    ? phoneList(page)
+        .getByRole('button')
+        .filter({ hasText: weightText(weight) })
+    : entriesTable(page)
+        .getByRole('row')
+        .filter({ hasText: weightText(weight) });
+
+const smallControls = (page: Page) =>
+  page.evaluate((min) => {
+    const controls = document.querySelectorAll('a, button, input, select, textarea');
+    return [...controls]
+      .map((element) => ({
+        name: element.outerHTML.slice(0, 80),
+        box: element.getBoundingClientRect(),
+      }))
+      .filter(({ box }) => box.width > 1 && box.height > 1)
+      .filter(({ box }) => box.width < min || box.height < min)
+      .map(({ name }) => name);
+  }, MIN_TOUCH_TARGET);
+
+const openSampleEntries = async (page: Page): Promise<void> => {
+  await stubEntries(page);
+  await page.goto(FIT_MONITOR_ENTRIES_PATH);
+  await expect(picker(page)).toBeVisible();
+};
+
+const addWeight = async (page: Page, date: string, weight: string): Promise<void> => {
+  await page.getByRole('button', { name: ADD_WEIGHT }).first().click();
+  const dialog = addDialog(page);
+  await dialog.getByLabel('Date').fill(date);
+  await dialog.getByRole('textbox', { name: 'Weight' }).fill(weight);
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  await expect(dialog).toBeHidden();
+};
+
+test.describe('fit monitor entries', () => {
+  test.beforeEach(async ({ page }) => {
+    await fixClock(page);
+    await signIn(page);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+  });
+
+  test('should list your entries newest first on a phone', async ({ page }, testInfo) => {
+    test.skip(!isPhone(testInfo), 'Desktops show a table');
+
+    // When
+    await openSampleEntries(page);
+
+    // Then
+    await expect(entriesTable(page)).toBeHidden();
+
+    const rows = phoneList(page).getByRole('button');
+    await expect(rows).toHaveCount(4);
+
+    await expect(rows.nth(0)).toHaveAccessibleName(
+      'Tue, Dec 8, 2026 112.4 kg After the run −0.4 kg',
+    );
+
+    await expect(rows.nth(1)).toHaveAccessibleName(/^Mon, Dec 7, 2026 112\.8 kg\s+\+0\.8 kg$/);
+    await expect(rows.nth(2)).toHaveAccessibleName(/^Sat, Dec 5, 2026 112\.0 kg Late dinner/);
+    await expect(rows.nth(3)).toHaveAccessibleName(/^Tue, Dec 1, 2026 113\.2 kg\s+—$/);
+  });
+
+  test('should show your entries newest first in a table on desktop', async ({
+    page,
+  }, testInfo) => {
+    test.skip(isPhone(testInfo), 'Phones show a list');
+
+    // When
+    await openSampleEntries(page);
+
+    // Then
+    await expect(phoneList(page)).toBeHidden();
+
+    await expect(entriesTable(page).getByRole('rowheader')).toHaveText([
+      'Tue, Dec 8, 2026',
+      'Mon, Dec 7, 2026',
+      'Sat, Dec 5, 2026',
+      'Tue, Dec 1, 2026',
+    ]);
+
+    await expect(
+      entriesTable(page).getByRole('button', { name: /^Delete the entry of/ }),
+    ).toHaveCount(4);
+  });
+
+  test("should show another user's entries read-only", async ({ page }) => {
+    // Given
+    await openSampleEntries(page);
+
+    // When
+    await picker(page).selectOption({ label: E2E_SECOND_USER.username });
+
+    // Then
+    const region = page.getByRole('region', { name: 'Entries' });
+    await expect(region.getByText('Morning').locator('visible=true')).toBeVisible();
+    await expect(region.getByRole('button')).toHaveCount(0);
+    await expect(region.getByRole('textbox')).toHaveCount(0);
+  });
+
+  test('should show the undo notice above the tab bar on a phone', async ({ page }, testInfo) => {
+    test.skip(!isPhone(testInfo), 'Desktops have no tab bar');
+
+    // Given
+    await openSampleEntries(page);
+    await phoneList(page).getByRole('button').first().click();
+
+    // When
+    await editSheet(page).getByRole('button', { name: 'Delete' }).click();
+
+    // Then
+    const notice = page.getByText('Entry of Tue, Dec 8, 2026 deleted.');
+    await expect(notice).toBeVisible();
+    const noticeBox = await notice.locator('..').boundingBox();
+    const barBox = await tabs(page).boundingBox();
+
+    expect((noticeBox?.y ?? 0) + (noticeBox?.height ?? 0)).toBeLessThanOrEqual(
+      (barBox?.y ?? 0) - TAB_BAR_GAP,
+    );
+  });
+
+  test('should make every control on Entries at least 44 pt large', async ({ page }, testInfo) => {
+    // Given
+    await openSampleEntries(page);
+
+    // When
+    const onPage = await smallControls(page);
+
+    if (isPhone(testInfo)) {
+      await phoneList(page).getByRole('button').first().click();
+      await expect(editSheet(page)).toBeVisible();
+    } else {
+      await entriesTable(page)
+        .getByRole('button', { name: /^Weight on Tue, Dec 8, 2026/ })
+        .click();
+
+      await expect(
+        entriesTable(page).getByRole('textbox', { name: 'Weight on Tue, Dec 8, 2026' }),
+      ).toBeFocused();
+    }
+
+    const whileEditing = await smallControls(page);
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: ADD_WEIGHT }).click();
+    await expect(addDialog(page)).toBeVisible();
+    const inDialog = await smallControls(page);
+
+    // Then
+    expect([...onPage, ...whileEditing, ...inDialog]).toEqual([]);
+  });
+
+  for (const [time, at] of [
+    ['day', MORNING],
+    ['night', LATE_EVENING],
+  ] as const) {
+    test(`should have no accessibility or colour contrast violations in your entries by ${time}`, async ({
+      page,
+    }, testInfo) => {
+      // Given
+      await fixClock(page, at);
+      await openSampleEntries(page);
+
+      // When
+      const results = await new AxeBuilder({ page }).analyze();
+
+      // Then
+      expect(results.violations).toEqual([]);
+
+      await testInfo.attach(`your entries by ${time}.png`, {
+        body: await page.screenshot({ fullPage: true }),
+        contentType: 'image/png',
+      });
+    });
+
+    test(`should have no accessibility or colour contrast violations in another user's entries by ${time}`, async ({
+      page,
+    }, testInfo) => {
+      // Given
+      await fixClock(page, at);
+      await openSampleEntries(page);
+      await picker(page).selectOption({ label: E2E_SECOND_USER.username });
+      await expect(page.getByText('Morning').locator('visible=true')).toBeVisible();
+
+      // When
+      const results = await new AxeBuilder({ page }).analyze();
+
+      // Then
+      expect(results.violations).toEqual([]);
+
+      await testInfo.attach(`another user's entries by ${time}.png`, {
+        body: await page.screenshot({ fullPage: true }),
+        contentType: 'image/png',
+      });
+    });
+
+    test(`should have no accessibility or colour contrast violations in the add dialog by ${time}`, async ({
+      page,
+    }, testInfo) => {
+      // Given
+      await fixClock(page, at);
+      await openSampleEntries(page);
+      await page.getByRole('button', { name: ADD_WEIGHT }).click();
+      const dialog = addDialog(page);
+      await dialog.getByLabel('Date').fill('2026-12-07');
+      await dialog.getByRole('button', { name: 'Save' }).click();
+      await expect(dialog.getByText('Enter a weight such as 72.5.')).toBeVisible();
+      await expect(dialog.getByText(/^You already have 112\.8 kg/)).toBeVisible();
+
+      // When
+      const results = await new AxeBuilder({ page }).analyze();
+
+      // Then
+      expect(results.violations).toEqual([]);
+
+      await testInfo.attach(`add dialog by ${time}.png`, {
+        body: await page.screenshot(),
+        contentType: 'image/png',
+      });
+    });
+
+    test(`should have no accessibility or colour contrast violations in the edit sheet by ${time}`, async ({
+      page,
+    }, testInfo) => {
+      test.skip(!isPhone(testInfo), 'Desktops edit in the table');
+
+      // Given
+      await fixClock(page, at);
+      await openSampleEntries(page);
+      await phoneList(page).getByRole('button').first().click();
+      const sheet = editSheet(page);
+      await sheet.getByRole('textbox', { name: 'Weight' }).fill('1000');
+      await sheet.getByRole('button', { name: 'Save' }).click();
+      await expect(sheet.getByText('Enter a weight from 20 to 300 kg.')).toBeVisible();
+
+      // When
+      const results = await new AxeBuilder({ page }).analyze();
+
+      // Then
+      expect(results.violations).toEqual([]);
+
+      await testInfo.attach(`edit sheet by ${time}.png`, {
+        body: await page.screenshot(),
+        contentType: 'image/png',
+      });
+    });
+
+    test(`should have no accessibility or colour contrast violations while editing a cell by ${time}`, async ({
+      page,
+    }, testInfo) => {
+      test.skip(isPhone(testInfo), 'Phones edit in a sheet');
+
+      // Given
+      await fixClock(page, at);
+      await openSampleEntries(page);
+
+      await entriesTable(page)
+        .getByRole('button', { name: /^Weight on Tue, Dec 8, 2026/ })
+        .click();
+
+      const input = entriesTable(page).getByRole('textbox', { name: 'Weight on Tue, Dec 8, 2026' });
+      await input.fill('1000');
+      await input.press('Enter');
+      await expect(entriesTable(page).getByText('Enter a weight from 20 to 300 kg.')).toBeVisible();
+
+      // When
+      const results = await new AxeBuilder({ page }).analyze();
+
+      // Then
+      expect(results.violations).toEqual([]);
+
+      await testInfo.attach(`cell editing by ${time}.png`, {
+        body: await page.screenshot(),
+        contentType: 'image/png',
+      });
+    });
+  }
+
+  test.describe('fit monitor against the real API', () => {
+    test.describe.configure({ mode: 'serial' });
+
+    test('should add a weight', async ({ page }, testInfo) => {
+      skipUnlessRealApiProject(testInfo);
+      // Given
+      const owned = ownedEntry(testInfo.project.name, 1);
+      await deleteEntry(page, owned.date);
+      await page.goto(FIT_MONITOR_ENTRIES_PATH);
+
+      // When
+      await addWeight(page, owned.date, owned.weight);
+
+      // Then
+      await expect(entryRow(page, testInfo, owned.weight)).toHaveCount(1);
+      await page.reload();
+      await expect(entryRow(page, testInfo, owned.weight)).toHaveCount(1);
+
+      await deleteEntry(page, owned.date);
+    });
+
+    test('should replace the weight of a date that has one', async ({ page }, testInfo) => {
+      skipUnlessRealApiProject(testInfo);
+      // Given
+      const owned = ownedEntry(testInfo.project.name, 2);
+      await saveEntry(page, owned.date, Number(owned.weight));
+      await page.goto(FIT_MONITOR_ENTRIES_PATH);
+      await page.getByRole('button', { name: ADD_WEIGHT }).first().click();
+      const dialog = addDialog(page);
+
+      // When
+      await dialog.getByLabel('Date').fill(owned.date);
+
+      // Then
+      await expect(dialog.getByRole('status')).toHaveText(
+        `You already have ${owned.weight} kg on this date. Saving replaces it.`,
+      );
+
+      // When
+      await dialog.getByRole('textbox', { name: 'Weight' }).fill(owned.otherWeight);
+      await dialog.getByRole('button', { name: 'Save' }).click();
+
+      // Then
+      await expect(entryRow(page, testInfo, owned.otherWeight)).toHaveCount(1);
+      await expect(entryRow(page, testInfo, owned.weight)).toHaveCount(0);
+
+      await deleteEntry(page, owned.date);
+    });
+
+    test('should edit the weight in its cell on desktop', async ({ page }, testInfo) => {
+      skipUnlessRealApiProject(testInfo);
+      test.skip(isPhone(testInfo), 'Phones edit in a sheet');
+
+      // Given
+      const owned = ownedEntry(testInfo.project.name, 3);
+      await saveEntry(page, owned.date, Number(owned.weight));
+      await page.goto(FIT_MONITOR_ENTRIES_PATH);
+      const row = entryRow(page, testInfo, owned.weight);
+      await row.getByRole('button', { name: /^Weight on/ }).click();
+
+      // When
+      await weightInputInEdit(page).fill(owned.otherWeight);
+
+      await page.keyboard.press('Enter');
+
+      // Then
+      await expect(entryRow(page, testInfo, owned.otherWeight)).toHaveCount(1);
+      await page.reload();
+      await expect(entryRow(page, testInfo, owned.otherWeight)).toHaveCount(1);
+
+      await deleteEntry(page, owned.date);
+    });
+
+    test('should edit the note in its cell and keep it when leaving the cell', async ({
+      page,
+    }, testInfo) => {
+      skipUnlessRealApiProject(testInfo);
+      test.skip(isPhone(testInfo), 'Phones edit in a sheet');
+
+      // Given
+      const owned = ownedEntry(testInfo.project.name, 4);
+      await saveEntry(page, owned.date, Number(owned.weight));
+      await page.goto(FIT_MONITOR_ENTRIES_PATH);
+      const row = entryRow(page, testInfo, owned.weight);
+      await row.getByRole('button', { name: /^Note on/ }).click();
+
+      // When
+      await row.getByRole('textbox', { name: /^Note on/ }).fill('Rest day');
+      await picker(page).focus();
+
+      // Then
+      await expect(row.getByRole('button', { name: /^Note on/ })).toContainText('Rest day');
+
+      await deleteEntry(page, owned.date);
+    });
+
+    test('should edit an entry in the sheet on a phone', async ({ page }, testInfo) => {
+      skipUnlessRealApiProject(testInfo);
+      test.skip(!isPhone(testInfo), 'Desktops edit in the table');
+
+      // Given
+      const owned = ownedEntry(testInfo.project.name, 3);
+      await saveEntry(page, owned.date, Number(owned.weight));
+      await page.goto(FIT_MONITOR_ENTRIES_PATH);
+      await entryRow(page, testInfo, owned.weight).click();
+      const sheet = editSheet(page);
+
+      // When
+      await sheet.getByRole('textbox', { name: 'Weight' }).fill(owned.otherWeight);
+      await sheet.getByRole('textbox', { name: 'Note (optional)' }).fill('Rest day');
+      await sheet.getByRole('button', { name: 'Save' }).click();
+
+      // Then
+      await expect(sheet).toBeHidden();
+      await expect(entryRow(page, testInfo, owned.otherWeight)).toContainText('Rest day');
+      await page.reload();
+      await expect(entryRow(page, testInfo, owned.otherWeight)).toContainText('Rest day');
+
+      await deleteEntry(page, owned.date);
+    });
+
+    test('should delete an entry and undo it', async ({ page }, testInfo) => {
+      skipUnlessRealApiProject(testInfo);
+      // Given
+      const owned = ownedEntry(testInfo.project.name, 5);
+      await saveEntry(page, owned.date, Number(owned.weight));
+      await page.goto(FIT_MONITOR_ENTRIES_PATH);
+      const row = entryRow(page, testInfo, owned.weight);
+      await expect(row).toHaveCount(1);
+
+      // When
+      if (isPhone(testInfo)) {
+        await row.click();
+        await editSheet(page).getByRole('button', { name: 'Delete' }).click();
+      } else {
+        await row.getByRole('button', { name: /^Delete the entry of/ }).click();
+      }
+
+      // Then
+      await expect(row).toHaveCount(0);
+      await expect(page.getByText(/^Entry of .* deleted\.$/)).toBeVisible();
+
+      // When
+      await page.getByRole('button', { name: 'Undo' }).click();
+
+      // Then
+      await expect(row).toHaveCount(1);
+      await page.reload();
+      await expect(row).toHaveCount(1);
+
+      await deleteEntry(page, owned.date);
+    });
+
+    test.describe('in Polish', () => {
+      test.use({ locale: 'pl-PL' });
+
+      test('should accept a comma decimal', async ({ page }, testInfo) => {
+        skipUnlessRealApiProject(testInfo);
         // Given
-        await fixClock(page, at);
-        await page.goto(path);
-        await expect(viewHeading(page)).toHaveText([view]);
+        const owned = ownedEntry(testInfo.project.name, 6);
+        const polishWeight = owned.weight.replace('.', ',');
+        await deleteEntry(page, owned.date);
+        await page.goto(FIT_MONITOR_ENTRIES_PATH);
 
         // When
-        const results = await new AxeBuilder({ page }).analyze();
+        await page.getByRole('button', { name: 'Dodaj wagę' }).first().click();
+        const dialog = page.getByRole('dialog', { name: 'Dodaj wagę' });
+        await dialog.getByLabel('Data').fill(owned.date);
+        await dialog.getByRole('textbox', { name: 'Waga' }).fill(polishWeight);
+        await dialog.getByRole('button', { name: 'Zapisz' }).click();
 
         // Then
-        expect(results.violations).toEqual([]);
+        await expect(dialog).toBeHidden();
+        const row = entryRow(page, testInfo, polishWeight);
+        await expect(row).toContainText(polishWeight);
+        await expect(row).not.toContainText(owned.weight);
 
-        await testInfo.attach(`fit monitor ${view} by ${time}.png`, {
-          body: await page.screenshot({ fullPage: true }),
-          contentType: 'image/png',
-        });
+        await deleteEntry(page, owned.date);
       });
-    }
-  }
+    });
+  });
 });

@@ -3,6 +3,36 @@ export default {
     name: 'Fit Monitor',
     description: "Everyone's weight over time",
   },
+  common: {
+    actions: {
+      addWeight: 'Add weight',
+      save: 'Save',
+      saving: 'Saving…',
+    },
+    errors: {
+      weightInvalid: 'Enter a weight such as 72.5.',
+      weightOutOfRange: 'Enter a weight from 20 to 300 kg.',
+      noteTooLong: 'Use at most 200 characters.',
+      saveFailed: "Couldn't save the entry. Try again.",
+    },
+  },
+  components: {
+    addWeightDialog: {
+      title: 'Add weight',
+      date: 'Date',
+      replaces: 'You already have {{weight}} on this date. Saving replaces it.',
+      checkFailed: "Couldn't check this date.",
+      errors: {
+        dateInvalid: 'Choose a date.',
+        dateInFuture: "The date can't be after today.",
+      },
+    },
+    entryFields: {
+      weight: 'Weight',
+      kg: 'kg',
+      note: 'Note (optional)',
+    },
+  },
   layout: {
     title: 'Fit Monitor',
     tabs: {
@@ -16,5 +46,44 @@ export default {
   },
   entries: {
     title: 'Entries',
+    loadFailed: "Couldn't load the entries.",
+    usersLoadFailed: "Couldn't load who else has entries.",
+    userPicker: {
+      label: 'Whose entries',
+      you: '{{username}} (you)',
+    },
+    emptyOwnEntries: {
+      message: 'No weights yet. Add your first one.',
+    },
+    emptyEntries: {
+      message: 'No entries',
+    },
+    entryTableHead: {
+      date: 'Date',
+      weight: 'Weight',
+      change: 'Change',
+      note: 'Note',
+    },
+    entryTable: {
+      delete: 'Delete',
+    },
+    editableWeightCell: {
+      label: 'Weight on {{date}}',
+    },
+    editableNoteCell: {
+      label: 'Note on {{date}}',
+    },
+    deleteEntryButton: {
+      label: 'Delete the entry of {{date}}',
+    },
+    mobileEditEntrySheet: {
+      title: 'Edit entry',
+      delete: 'Delete',
+    },
+    entriesNotice: {
+      deleted: 'Entry of {{date}} deleted.',
+      deleteFailed: "Couldn't delete the entry. Try again.",
+      undoFailed: "Couldn't restore the entry.",
+    },
   },
 } as const;
