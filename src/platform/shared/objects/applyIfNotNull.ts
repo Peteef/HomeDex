@@ -1,2 +1,4 @@
-export const applyIfNotNull = <T, R>(value: T | null, fn: (value: T) => R): R | null =>
-  value === null ? null : fn(value);
+export const applyIfNotNull = <T, R>(
+  value: NonNullable<T> | null,
+  fn: (value: NonNullable<T>) => R,
+): R | null => (value === null ? null : fn(value));
