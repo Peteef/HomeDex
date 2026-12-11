@@ -6,7 +6,7 @@ import {
   deleteEntry,
   FIT_MONITOR_ENTRIES_PATH,
   FIT_MONITOR_PATH,
-  ownedEntry,
+  entryOnlyThisTestWrites,
   saveEntry,
   stubEntries,
 } from './fitMonitor.ts';
@@ -473,13 +473,13 @@ test.describe('fit monitor entries', () => {
     });
   }
 
-  test.describe('fit monitor against the real API', () => {
+  test.describe('fit monitor against the real API, shared by every project at once', () => {
     test.describe.configure({ mode: 'serial' });
 
     test('should add a weight', async ({ page }, testInfo) => {
       skipUnlessRealApiProject(testInfo);
       // Given
-      const owned = ownedEntry(testInfo.project.name, 1);
+      const owned = entryOnlyThisTestWrites(testInfo.project.name, 1);
       await deleteEntry(page, owned.date);
       await page.goto(FIT_MONITOR_ENTRIES_PATH);
 
@@ -497,7 +497,7 @@ test.describe('fit monitor entries', () => {
     test('should replace the weight of a date that has one', async ({ page }, testInfo) => {
       skipUnlessRealApiProject(testInfo);
       // Given
-      const owned = ownedEntry(testInfo.project.name, 2);
+      const owned = entryOnlyThisTestWrites(testInfo.project.name, 2);
       await saveEntry(page, owned.date, Number(owned.weight));
       await page.goto(FIT_MONITOR_ENTRIES_PATH);
       await page.getByRole('button', { name: ADD_WEIGHT }).first().click();
@@ -527,7 +527,7 @@ test.describe('fit monitor entries', () => {
       test.skip(isPhone(testInfo), 'Phones edit in a sheet');
 
       // Given
-      const owned = ownedEntry(testInfo.project.name, 3);
+      const owned = entryOnlyThisTestWrites(testInfo.project.name, 3);
       await saveEntry(page, owned.date, Number(owned.weight));
       await page.goto(FIT_MONITOR_ENTRIES_PATH);
       const row = entryRow(page, testInfo, owned.weight);
@@ -553,7 +553,7 @@ test.describe('fit monitor entries', () => {
       test.skip(isPhone(testInfo), 'Phones edit in a sheet');
 
       // Given
-      const owned = ownedEntry(testInfo.project.name, 4);
+      const owned = entryOnlyThisTestWrites(testInfo.project.name, 4);
       await saveEntry(page, owned.date, Number(owned.weight));
       await page.goto(FIT_MONITOR_ENTRIES_PATH);
       const row = entryRow(page, testInfo, owned.weight);
@@ -574,7 +574,7 @@ test.describe('fit monitor entries', () => {
       test.skip(!isPhone(testInfo), 'Desktops edit in the table');
 
       // Given
-      const owned = ownedEntry(testInfo.project.name, 3);
+      const owned = entryOnlyThisTestWrites(testInfo.project.name, 3);
       await saveEntry(page, owned.date, Number(owned.weight));
       await page.goto(FIT_MONITOR_ENTRIES_PATH);
       await entryRow(page, testInfo, owned.weight).click();
@@ -597,7 +597,7 @@ test.describe('fit monitor entries', () => {
     test('should delete an entry and undo it', async ({ page }, testInfo) => {
       skipUnlessRealApiProject(testInfo);
       // Given
-      const owned = ownedEntry(testInfo.project.name, 5);
+      const owned = entryOnlyThisTestWrites(testInfo.project.name, 5);
       await saveEntry(page, owned.date, Number(owned.weight));
       await page.goto(FIT_MONITOR_ENTRIES_PATH);
       const row = entryRow(page, testInfo, owned.weight);
@@ -632,7 +632,7 @@ test.describe('fit monitor entries', () => {
       test('should accept a comma decimal', async ({ page }, testInfo) => {
         skipUnlessRealApiProject(testInfo);
         // Given
-        const owned = ownedEntry(testInfo.project.name, 6);
+        const owned = entryOnlyThisTestWrites(testInfo.project.name, 6);
         const polishWeight = owned.weight.replace('.', ',');
         await deleteEntry(page, owned.date);
         await page.goto(FIT_MONITOR_ENTRIES_PATH);
