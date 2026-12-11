@@ -1,6 +1,7 @@
 import type {
   AddWeightErrors,
   AddWeightField,
+  AddWeightFieldErrors,
   AddWeightValues,
   DateCheck,
   DateLimits,
@@ -17,7 +18,7 @@ interface FormState {
 }
 
 const NEW_FORM: FormState = { edited: {}, submitted: false };
-const NO_ERRORS: AddWeightErrors = {};
+const NO_FIELD_ERRORS: AddWeightFieldErrors = {};
 const NO_LIMITS: DateLimits = {};
 const SAVE_FAILED = { save: 'saveFailed' } as const;
 
@@ -27,6 +28,17 @@ const dateCheckOf = (ownEntries: { data?: unknown; isError: boolean }): DateChec
   }
 
   return ownEntries.isError ? 'failed' : 'pending';
+};
+
+const fieldErrorsAfterFirstSave = (
+  form: FormState | null,
+  reading: ReturnType<typeof readAddWeight> | null,
+): AddWeightFieldErrors => {
+  if (!form?.submitted || reading === null || reading.ok) {
+    return NO_FIELD_ERRORS;
+  }
+
+  return reading.error;
 };
 
 export const useAddWeightForm = () => {
@@ -39,8 +51,12 @@ export const useAddWeightForm = () => {
   const dateCheck = dateCheckOf(ownEntries);
   const values: AddWeightValues = { date: today ?? '', weight: '', note: '', ...form?.edited };
   const reading = today === null ? null : readAddWeight(values, today);
-  const fieldErrors = form?.submitted === true && reading?.ok === false ? reading.error : NO_ERRORS;
-  const errors: AddWeightErrors = { ...fieldErrors, ...includeIf(save.isError, SAVE_FAILED) };
+
+  const errors: AddWeightErrors = {
+    ...fieldErrorsAfterFirstSave(form, reading),
+    ...includeIf(save.isError, SAVE_FAILED),
+  };
+
   const replaced = ownEntries.data?.entries.find(({ date }) => date === values.date);
 
   const open = useCallback((): void => {

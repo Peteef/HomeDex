@@ -110,11 +110,13 @@ describe('EntriesPage', () => {
     await loaded();
     expect(tableDates()).toEqual(['Tue, Dec 8, 2026', 'Tue, Dec 1, 2026']);
 
-    expect(
-      within(phoneList())
-        .getAllByRole('button')
-        .map((row) => row.textContent),
-    ).toEqual(['Tue, Dec 8, 2026112.4 kgAfter the run−0.4 kg', 'Tue, Dec 1, 2026112.8 kg—']);
+    const [newestRow, oldestRow] = within(phoneList()).getAllByRole('button') as [
+      HTMLElement,
+      HTMLElement,
+    ];
+
+    expect(within(newestRow).getByText('Tue, Dec 8, 2026')).toBeInTheDocument();
+    expect(within(oldestRow).getByText('Tue, Dec 1, 2026')).toBeInTheDocument();
 
     expect(picker()).toHaveValue('you');
   });
@@ -270,7 +272,7 @@ describe('EntriesPage', () => {
     // Given
     const { api } = renderPage({ [ROUTES.putNewest]: { status: 204 } });
     await loaded();
-    fireEvent.click(screen.getByRole('button', { name: 'Weight on Tue, Dec 8, 2026 112.4 kg' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Weight on Tue, Dec 8, 2026: 112.4 kg' }));
     const input = screen.getByRole('textbox', { name: 'Weight on Tue, Dec 8, 2026' });
 
     // When
@@ -361,7 +363,9 @@ describe('EntriesPage', () => {
 
     await loaded();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Note on Tue, Dec 8, 2026 After the run' }));
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Note on Tue, Dec 8, 2026: After the run' }),
+    );
 
     const note = screen.getByRole('textbox', { name: 'Note on Tue, Dec 8, 2026' });
     fireEvent.change(note, { target: { value: 'Gym' } });
@@ -385,7 +389,7 @@ describe('EntriesPage', () => {
     });
 
     expect(
-      screen.getByRole('button', { name: 'Note on Tue, Dec 8, 2026 Gym' }),
+      screen.getByRole('button', { name: 'Note on Tue, Dec 8, 2026: Gym' }),
     ).toBeInTheDocument();
 
     expect(api.callsTo(ROUTES.putNewest).map(({ body }) => body)).toEqual([

@@ -25,7 +25,7 @@ const renderCell = (
   return onSave;
 };
 
-const cellButton = () => screen.getByRole('button', { name: `${LABEL} 112.4 kg` });
+const cellButton = () => screen.getByRole('button', { name: `${LABEL}: 112.4 kg` });
 const input = () => screen.getByRole('textbox', { name: LABEL });
 
 const startEditing = (text: string) => {
@@ -170,5 +170,23 @@ describe('EditableCell', () => {
     // Then
     expect(cellButton()).toHaveAttribute('aria-disabled', 'true');
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+  });
+
+  it('should not take the focus back when the input loses the focus after a refused Enter and a change', async () => {
+    // Given
+    renderCell();
+    startEditing('1000');
+    fireEvent.keyDown(input(), { key: 'Enter' });
+    fireEvent.change(input(), { target: { value: '111.9' } });
+
+    // When
+    fireEvent.blur(input());
+
+    // Then
+    await waitFor(() => {
+      expect(cellButton()).toBeInTheDocument();
+    });
+
+    expect(cellButton()).not.toHaveFocus();
   });
 });
