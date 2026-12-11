@@ -143,7 +143,6 @@ test.describe('fit monitor', () => {
     ['day', MORNING],
     ['night', LATE_EVENING],
   ] as const) {
-    // Entries has its own checks below, with fixed entries.
     test(`should have no accessibility or colour contrast violations on Chart by ${time}`, async ({
       page,
     }, testInfo) => {
@@ -186,8 +185,14 @@ const picker = (page: Page) => page.getByRole('combobox', { name: 'Whose entries
 const addDialog = (page: Page) => page.getByRole('dialog', { name: 'Add weight' });
 const editSheet = (page: Page) => page.getByRole('dialog', { name: 'Edit entry' });
 
-// WebKit writes a no-break space before the unit in Polish; \s matches it.
-const weightText = (weight: string): RegExp => new RegExp(`${weight.replace(/[.,]/, '[.,]')}\\skg`);
+const weightInputInEdit = (page: Page) =>
+  entriesTable(page).getByRole('textbox', { name: /^Weight on/ });
+
+const ANY_DECIMAL_MARK = '[.,]';
+const ANY_SPACE = '\\s';
+
+const weightText = (weight: string): RegExp =>
+  new RegExp(`${weight.replace(/[.,]/, ANY_DECIMAL_MARK)}${ANY_SPACE}kg`);
 
 const entryRow = (page: Page, testInfo: TestInfo, weight: string) =>
   isPhone(testInfo)
@@ -197,14 +202,6 @@ const entryRow = (page: Page, testInfo: TestInfo, weight: string) =>
     : entriesTable(page)
         .getByRole('row')
         .filter({ hasText: weightText(weight) });
-
-// A dialog rises in, and axe would measure the contrast of half-transparent text.
-const finishAnimations = (element: Element) =>
-  Promise.all(
-    element
-      .getAnimations({ subtree: true })
-      .map((animation) => animation.finished.catch(() => animation)),
-  );
 
 const smallControls = (page: Page) =>
   page.evaluate((min) => {
@@ -250,12 +247,16 @@ test.describe('fit monitor entries', () => {
     // Then
     await expect(entriesTable(page)).toBeHidden();
 
-    await expect(phoneList(page).getByRole('button')).toHaveText([
-      /^Tue, Dec 8, 2026 112\.4 kg After the run −0\.4 kg$/,
-      /^Mon, Dec 7, 2026 112\.8 kg\s+\+0\.8 kg$/,
-      /^Sat, Dec 5, 2026 112\.0 kg Late dinner/,
-      /^Tue, Dec 1, 2026 113\.2 kg\s+—$/,
-    ]);
+    const rows = phoneList(page).getByRole('button');
+    await expect(rows).toHaveCount(4);
+
+    await expect(rows.nth(0)).toHaveAccessibleName(
+      'Tue, Dec 8, 2026 112.4 kg After the run −0.4 kg',
+    );
+
+    await expect(rows.nth(1)).toHaveAccessibleName(/^Mon, Dec 7, 2026 112\.8 kg\s+\+0\.8 kg$/);
+    await expect(rows.nth(2)).toHaveAccessibleName(/^Sat, Dec 5, 2026 112\.0 kg Late dinner/);
+    await expect(rows.nth(3)).toHaveAccessibleName(/^Tue, Dec 1, 2026 113\.2 kg\s+—$/);
   });
 
   test('should show your entries newest first in a table on desktop', async ({
@@ -402,7 +403,6 @@ test.describe('fit monitor entries', () => {
       await dialog.getByRole('button', { name: 'Save' }).click();
       await expect(dialog.getByText('Enter a weight such as 72.5.')).toBeVisible();
       await expect(dialog.getByText(/^You already have 112\.8 kg/)).toBeVisible();
-      await dialog.evaluate(finishAnimations);
 
       // When
       const results = await new AxeBuilder({ page }).analyze();
@@ -429,7 +429,6 @@ test.describe('fit monitor entries', () => {
       await sheet.getByRole('textbox', { name: 'Weight' }).fill('1000');
       await sheet.getByRole('button', { name: 'Save' }).click();
       await expect(sheet.getByText('Enter a weight from 20 to 300 kg.')).toBeVisible();
-      await sheet.evaluate(finishAnimations);
 
       // When
       const results = await new AxeBuilder({ page }).analyze();
@@ -474,9 +473,6 @@ test.describe('fit monitor entries', () => {
     });
   }
 
-  // Against the real API on one phone and one desktop. Serial mode orders the tests only inside one
-  // project, and both projects run at once on the same user: the tests stay apart because each
-  // writes only the date and the weights it owns (ownedEntry).
   test.describe('fit monitor against the real API', () => {
     test.describe.configure({ mode: 'serial' });
 
@@ -538,10 +534,7 @@ test.describe('fit monitor entries', () => {
       await row.getByRole('button', { name: /^Weight on/ }).click();
 
       // When
-      // While it edits, the row shows the weight only in its input, so the input is found by name.
-      await entriesTable(page)
-        .getByRole('textbox', { name: /^Weight on/ })
-        .fill(owned.otherWeight);
+      await weightInputInEdit(page).fill(owned.otherWeight);
 
       await page.keyboard.press('Enter');
 
