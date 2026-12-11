@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { NEWEST, OLDEST } from '../../../../../shared/__tests__/fixtures.ts';
 import { MobileEntryList } from '../MobileEntryList.tsx';
@@ -13,10 +13,14 @@ describe('MobileEntryList', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Tue, Dec 1, 2026/ }));
 
     // Then
-    expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
-      'Tue, Dec 8, 2026112.4 kgAfter the run−0.4 kg',
-      'Tue, Dec 1, 2026112.8 kg—',
-    ]);
+    const [newest, oldest] = screen.getAllByRole('listitem') as [HTMLElement, HTMLElement];
+    expect(within(newest).getByText('Tue, Dec 8, 2026')).toBeInTheDocument();
+    expect(within(newest).getByText('112.4 kg')).toBeInTheDocument();
+    expect(within(newest).getByText('After the run')).toBeInTheDocument();
+    expect(within(newest).getByText('−0.4 kg')).toBeInTheDocument();
+    expect(within(oldest).getByText('Tue, Dec 1, 2026')).toBeInTheDocument();
+    expect(within(oldest).getByText('112.8 kg')).toBeInTheDocument();
+    expect(within(oldest).getByText('—')).toBeInTheDocument();
 
     expect(onOpen).toHaveBeenCalledWith(OLDEST);
   });

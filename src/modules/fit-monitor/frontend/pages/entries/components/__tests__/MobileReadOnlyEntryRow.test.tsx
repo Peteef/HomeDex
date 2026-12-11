@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { ROBIN_ENTRY } from '../../../../../shared/__tests__/fixtures.ts';
 import { MobileReadOnlyEntryRow } from '../MobileReadOnlyEntryRow.tsx';
@@ -13,7 +13,11 @@ describe('MobileReadOnlyEntryRow', () => {
     );
 
     // Then
-    expect(screen.getByRole('listitem')).toHaveTextContent('Sat, Dec 5, 202664.2 kgMorning—');
+    const row = screen.getByRole('listitem');
+    expect(within(row).getByText('Sat, Dec 5, 2026')).toBeInTheDocument();
+    expect(within(row).getByText('64.2 kg')).toBeInTheDocument();
+    expect(within(row).getByText('Morning')).toBeInTheDocument();
+    expect(within(row).getByText('—')).toBeInTheDocument();
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 });

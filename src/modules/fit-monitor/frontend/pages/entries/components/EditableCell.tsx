@@ -41,7 +41,7 @@ export const EditableCell = <Value,>({
   const shownId = useId();
   const buttonRef = useRef<HTMLButtonElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  const keyboardEndsEdit = useRef(false);
+  const focusButtonWhenEditEnds = useRef(false);
   const { edit } = editor;
   const editing = !!edit;
 
@@ -52,8 +52,8 @@ export const EditableCell = <Value,>({
       return;
     }
 
-    if (keyboardEndsEdit.current) {
-      keyboardEndsEdit.current = false;
+    if (focusButtonWhenEditEnds.current) {
+      focusButtonWhenEditEnds.current = false;
       buttonRef.current?.focus();
     }
   }, [editing]);
@@ -63,26 +63,26 @@ export const EditableCell = <Value,>({
       return;
     }
 
-    keyboardEndsEdit.current = false;
+    focusButtonWhenEditEnds.current = false;
     editor.start(initialText);
   };
 
   const change = (event: ChangeEvent<HTMLInputElement>): void => {
-    keyboardEndsEdit.current = false;
+    focusButtonWhenEditEnds.current = false;
     editor.change(event.target.value);
   };
 
-  const KEY_ACTIONS: Record<string, () => void> = {
+  const keyActions: Record<string, () => void> = {
     Enter: editor.commit,
     Escape: editor.cancel,
   };
 
   const handleKey = (event: KeyboardEvent<HTMLInputElement>): void => {
-    const action = KEY_ACTIONS[event.key];
+    const action = keyActions[event.key];
 
     if (action) {
       event.preventDefault();
-      keyboardEndsEdit.current = true;
+      focusButtonWhenEditEnds.current = true;
       action();
     }
   };
@@ -98,7 +98,7 @@ export const EditableCell = <Value,>({
         onClick={begin}
       >
         <span id={labelId} className="sr-only">
-          {label}
+          {label}:
         </span>
         <span id={shownId} className="min-w-0 break-words">
           {shown}
