@@ -50,4 +50,21 @@ describe('applyIfNotNull', () => {
     // Then
     expectTypeOf(result).toEqualTypeOf<string | null>();
   });
+
+  it('should give the function the non-null type when the value may be null', () => {
+    // Given
+    const value = 21 as number | null;
+
+    // When / Then
+    applyIfNotNull(value, (given) => expectTypeOf(given).toEqualTypeOf<number>());
+  });
+
+  it('should refuse a value that may be undefined when called', () => {
+    // Given
+    const value = 21 as number | undefined;
+
+    // When / Then
+    // @ts-expect-error an optional value is not a nullable one
+    applyIfNotNull(value, double);
+  });
 });

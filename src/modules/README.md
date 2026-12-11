@@ -317,10 +317,10 @@ onAdd({ text: itemText, ...includeIf(amount.trim() !== '', { amount }) }, clear)
 
 <TextInput label={text.name} {...definedProps({ error: lookup(text.errors, error) })} />;
 
-const lastSeen = applyIfNotNull(account.lastSeenOn, formatDate);
+const draft = applyIfNotNull(text, parsed);
 ```
 
-Keep a ternary when the value needs the condition to narrow its type, is built by calling a function on an optional value, or is `null` for a reason other than a `null` input.
+Keep a ternary when the value needs the condition to narrow its type, is built by calling a function on an optional value, or is `null` while its source value is not `null`.
 
 ## Rules
 
