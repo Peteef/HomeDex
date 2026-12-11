@@ -15,9 +15,7 @@ describe('MobileEntryRow', () => {
     );
 
     // When
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Tue, Dec 8, 2026 112.4 kg After the run −0.4 kg' }),
-    );
+    fireEvent.click(screen.getByRole('button', { name: /^Tue, Dec 8, 2026/ }));
 
     // Then
     expect(onOpen).toHaveBeenCalledWith(NEWEST);

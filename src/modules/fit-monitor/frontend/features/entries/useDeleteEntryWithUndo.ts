@@ -2,6 +2,7 @@ import { useNotice } from '#platform/frontend';
 import { useEffect } from 'react';
 import type { Entry } from '../../../shared/api.ts';
 import { useDeleteEntry, useEntries, useSaveEntry } from './entriesQueries.ts';
+import { YOU } from './owner.ts';
 import type { EntryValues } from './types.ts';
 
 export type EntryNotice =
@@ -11,7 +12,7 @@ export type EntryNotice =
   | { kind: 'saveFailed' };
 
 export const useDeleteEntryWithUndo = () => {
-  const ownEntries = useEntries(null);
+  const ownEntries = useEntries(YOU);
   const remove = useDeleteEntry();
   const restore = useSaveEntry();
   const notices = useNotice<EntryNotice>();
@@ -19,15 +20,13 @@ export const useDeleteEntryWithUndo = () => {
   const { hide } = notices;
   const deleted = notices.notice?.kind === 'deleted' ? notices.notice : null;
 
-  // A new entry on the deleted date, from any form or device, closes the notice, so Undo cannot
-  // overwrite it. Only a list fetched after the delete counts: when the refresh after the delete
-  // fails, the old list still holds the date. The restore's own entry does not count either: its
-  // success closes the notice anyway.
-  const dateTakenAgain =
-    deleted !== null &&
-    !restore.isPending &&
-    ownEntries.dataUpdatedAt > deleted.listedBefore &&
-    ownEntries.data?.entries.some(({ date }) => date === deleted.entry.date) === true;
+  const listFetchedAfterDelete =
+    deleted !== null && ownEntries.dataUpdatedAt > deleted.listedBefore;
+
+  const listHasDeletedDate =
+    ownEntries.data?.entries.some(({ date }) => date === deleted?.entry.date) === true;
+
+  const dateTakenAgain = listFetchedAfterDelete && listHasDeletedDate && !restore.isPending;
 
   useEffect(() => {
     if (dateTakenAgain) {

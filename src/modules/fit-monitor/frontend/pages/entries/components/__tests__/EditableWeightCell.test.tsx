@@ -32,7 +32,7 @@ describe('EditableWeightCell', () => {
 
     // Then
     expect(
-      screen.getByRole('button', { name: 'Weight on Tue, Dec 8, 2026: 112.4 kg' }),
+      screen.getByRole('button', { name: 'Weight on Tue, Dec 8, 2026 112.4 kg' }),
     ).toBeInTheDocument();
   });
 
@@ -56,7 +56,7 @@ describe('EditableWeightCell', () => {
     renderCell();
 
     // When
-    fireEvent.click(screen.getByRole('button', { name: 'Waga z dnia wt., 8 gru 2026: 112,4 kg' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Waga z dnia wt., 8 gru 2026 112,4 kg' }));
 
     // Then
     expect(screen.getByRole('textbox', { name: 'Waga z dnia wt., 8 gru 2026' })).toHaveValue(
@@ -94,7 +94,7 @@ describe('EditableWeightCell', () => {
     expect(onSave).not.toHaveBeenCalled();
 
     expect(
-      screen.getByRole('button', { name: 'Weight on Tue, Dec 8, 2026: 112.4 kg' }),
+      screen.getByRole('button', { name: 'Weight on Tue, Dec 8, 2026 112.4 kg' }),
     ).toHaveFocus();
   });
 

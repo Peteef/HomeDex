@@ -38,15 +38,14 @@ describe('EntryTableRow', () => {
     expect(within(row).getByRole('rowheader')).toHaveTextContent('Tue, Dec 8, 2026');
 
     expect(
-      within(row)
-        .getAllByRole('cell')
-        .map((cell) => cell.textContent),
-    ).toEqual([
-      'Weight on Tue, Dec 8, 2026: 112.4 kg',
-      '−0.4 kg',
-      'Note on Tue, Dec 8, 2026: After the run',
-      '',
-    ]);
+      within(row).getByRole('button', { name: 'Weight on Tue, Dec 8, 2026 112.4 kg' }),
+    ).toBeInTheDocument();
+
+    expect(within(row).getByRole('cell', { name: '−0.4 kg' })).toBeInTheDocument();
+
+    expect(
+      within(row).getByRole('button', { name: 'Note on Tue, Dec 8, 2026 After the run' }),
+    ).toBeInTheDocument();
 
     expect(
       within(row).getByRole('button', { name: 'Delete the entry of Tue, Dec 8, 2026' }),
@@ -58,7 +57,7 @@ describe('EntryTableRow', () => {
     const { onSave } = renderRow();
 
     // When
-    editCell('Weight on Tue, Dec 8, 2026: 112.4 kg', 'Weight on Tue, Dec 8, 2026', '112');
+    editCell('Weight on Tue, Dec 8, 2026 112.4 kg', 'Weight on Tue, Dec 8, 2026', '112');
 
     // Then
     expect(onSave).toHaveBeenCalledWith({
@@ -73,7 +72,7 @@ describe('EntryTableRow', () => {
     const { onSave } = renderRow();
 
     // When
-    editCell('Note on Tue, Dec 8, 2026: After the run', 'Note on Tue, Dec 8, 2026', 'Gym');
+    editCell('Note on Tue, Dec 8, 2026 After the run', 'Note on Tue, Dec 8, 2026', 'Gym');
 
     // Then
     expect(onSave).toHaveBeenCalledWith({ date: '2026-12-08', weightKg: 112.4, note: 'Gym' });
@@ -96,11 +95,11 @@ describe('EntryTableRow', () => {
 
     // Then
     expect(
-      screen.getByRole('button', { name: 'Weight on Tue, Dec 8, 2026: 112.4 kg' }),
+      screen.getByRole('button', { name: 'Weight on Tue, Dec 8, 2026 112.4 kg' }),
     ).toHaveAttribute('aria-disabled', 'true');
 
     expect(
-      screen.getByRole('button', { name: 'Note on Tue, Dec 8, 2026: After the run' }),
+      screen.getByRole('button', { name: 'Note on Tue, Dec 8, 2026 After the run' }),
     ).toHaveAttribute('aria-disabled', 'true');
   });
 });

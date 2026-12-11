@@ -24,7 +24,6 @@ export interface MobileEditEntrySheetProps {
   onClose: () => void;
 }
 
-// The date cannot change: to move an entry, delete it and add it again.
 export const MobileEditEntrySheet = ({
   date,
   values,

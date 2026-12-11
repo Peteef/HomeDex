@@ -5,32 +5,34 @@ import type {
 } from '../../../components/add-weight-dialog/AddWeightDialog.tsx';
 import { definedProps } from '#platform/shared';
 import { isEntryDate } from '../../../../shared/entryInput.ts';
-import { readEntryFields } from '../../entries/index.ts';
-import type { EntryValues } from '../../entries/index.ts';
+import { invalid, readEntryFields, valid } from '../../entries/index.ts';
+import type { EntryValues, Reading } from '../../entries/index.ts';
 
-export type AddWeightReading = { entry: EntryValues } | { errors: AddWeightFieldErrors };
+const NO_FIELD_ERRORS: AddWeightFieldErrors = {};
 
-// Without today, the server is left to refuse a date after it.
-const dateErrorOf = (date: string, today: string | null): DateError | undefined => {
+const dateErrorOf = (date: string, today: string): DateError | undefined => {
   if (!isEntryDate(date)) {
     return 'dateInvalid';
   }
 
-  if (today !== null && date > today) {
+  if (date > today) {
     return 'dateInFuture';
   }
 
   return undefined;
 };
 
-export const readAddWeight = (values: AddWeightValues, today: string | null): AddWeightReading => {
+export const readAddWeight = (
+  values: AddWeightValues,
+  today: string,
+): Reading<EntryValues, AddWeightFieldErrors> => {
   const dateError = dateErrorOf(values.date, today);
   const fields = readEntryFields(values);
 
-  if (dateError === undefined && 'input' in fields) {
-    return { entry: { date: values.date, ...fields.input } };
+  if (dateError === undefined && fields.ok) {
+    return valid({ date: values.date, ...fields.value });
   }
 
-  const fieldErrors = 'errors' in fields ? fields.errors : {};
-  return { errors: { ...fieldErrors, ...definedProps({ date: dateError }) } };
+  const fieldErrors = fields.ok ? NO_FIELD_ERRORS : fields.error;
+  return invalid({ ...fieldErrors, ...definedProps({ date: dateError }) });
 };

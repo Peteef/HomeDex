@@ -14,16 +14,13 @@ export interface CellEditorOptions<Value, Error> {
   onLostSaveFailure: () => void;
 }
 
-// A browser may report a blur when the input leaves the page. The ref, not the rendered state,
-// tells whether a commit may still start a save, so such a blur and a second commit while saving
-// do nothing.
 export const useCellEditor = <Value, Error>({
   read,
   save,
   onLostSaveFailure,
 }: CellEditorOptions<Value, Error>) => {
   const [edit, setEdit] = useState<CellEdit<Error> | null>(null);
-  const open = useRef(false);
+  const mayCommit = useRef(false);
   const mounted = useRef(false);
 
   useEffect(() => {
@@ -35,7 +32,7 @@ export const useCellEditor = <Value, Error>({
   }, []);
 
   const start = (text: string): void => {
-    open.current = true;
+    mayCommit.current = true;
     setEdit({ initial: text, text, saving: false });
   };
 
@@ -44,23 +41,22 @@ export const useCellEditor = <Value, Error>({
   };
 
   const end = (): void => {
-    open.current = false;
+    mayCommit.current = false;
     setEdit(null);
   };
 
-  // A cell that left the page, such as when another user is picked, cannot show the failure.
   const failSave = (): void => {
     if (!mounted.current) {
       onLostSaveFailure();
       return;
     }
 
-    open.current = true;
+    mayCommit.current = true;
     setEdit((current) => current && { ...current, error: 'saveFailed', saving: false });
   };
 
   const commit = (): void => {
-    if (!open.current || edit === null) {
+    if (!mayCommit.current || edit === null) {
       return;
     }
 
@@ -71,18 +67,17 @@ export const useCellEditor = <Value, Error>({
 
     const reading = read(edit.text);
 
-    if ('error' in reading) {
+    if (!reading.ok) {
       setEdit({ ...edit, error: reading.error });
       return;
     }
 
-    open.current = false;
+    mayCommit.current = false;
     setEdit({ initial: edit.initial, text: edit.text, saving: true });
     save(reading.value).then(end, failSave);
   };
 
-  // A cancel during a save would hide its failure.
-  const cancel = (): void => {
+  const cancelUnlessSaving = (): void => {
     if (edit?.saving !== true) {
       end();
     }
@@ -93,6 +88,6 @@ export const useCellEditor = <Value, Error>({
     start,
     change,
     commit,
-    cancel,
+    cancel: cancelUnlessSaving,
   };
 };

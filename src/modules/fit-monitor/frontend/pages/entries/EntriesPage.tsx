@@ -10,8 +10,9 @@ import {
   useSaveEntry,
   useSavingDates,
   useUsers,
+  YOU,
 } from '../../features/entries/index.ts';
-import type { EntryValues } from '../../features/entries/index.ts';
+import type { EntriesOwner, EntryValues } from '../../features/entries/index.ts';
 import { useText } from '../../locales/index.ts';
 import { EmptyEntries } from './components/EmptyEntries.tsx';
 import { EmptyOwnEntries } from './components/EmptyOwnEntries.tsx';
@@ -29,20 +30,16 @@ export const EntriesPage = () => {
   const actions = useText('common.actions');
   const openAddWeight = useOpenAddWeight();
   const users = useUsers();
-  const [pickedId, setPickedId] = useState<number | null>(null);
+  const [picked, setPicked] = useState<EntriesOwner>(YOU);
+  const pickedUserGone = picked !== YOU && !users.data?.users.some(({ id }) => id === picked);
 
-  // A picked user who is no longer shown, such as an archived account, falls back to you, and
-  // stays so when a later refresh shows them again.
-  const pickedGone =
-    pickedId !== null && users.data?.users.some(({ id }) => id === pickedId) !== true;
-
-  if (pickedGone) {
-    setPickedId(null);
+  if (pickedUserGone) {
+    setPicked(YOU);
   }
 
-  const accountId = pickedGone ? null : pickedId;
+  const owner = pickedUserGone ? YOU : picked;
 
-  const entries = useEntries(accountId);
+  const entries = useEntries(owner);
   const save = useSaveEntry();
   const savingDates = useSavingDates();
   const editor = useEditEntryForm();
@@ -119,8 +116,8 @@ export const EntriesPage = () => {
   };
 
   const renderPicker = () => {
-    if (users.data !== undefined) {
-      return <UserPicker users={users.data.users} pickedId={accountId} onPick={setPickedId} />;
+    if (users.data) {
+      return <UserPicker users={users.data.users} picked={owner} onPick={setPicked} />;
     }
 
     return users.isError && <LoadFailed message={text.usersLoadFailed} onRetry={retryUsers} />;
@@ -129,7 +126,7 @@ export const EntriesPage = () => {
   return (
     <Section heading={text.title}>
       <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
-        {accountId === null && (
+        {owner === YOU && (
           <Button className="lg:self-end" onClick={openAddWeight}>
             <Plus size={18} aria-hidden />
             {actions.addWeight}

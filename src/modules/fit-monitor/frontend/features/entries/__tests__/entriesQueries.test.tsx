@@ -20,6 +20,7 @@ import {
   useSavingDates,
   useUsers,
 } from '../entriesQueries.ts';
+import { YOU } from '../owner.ts';
 
 const wrapper = ({ children }: { children: ReactNode }) => withProviders(children);
 
@@ -36,7 +37,7 @@ describe('entries queries', () => {
       fakeApi(loadedRoutes);
 
       // When
-      const { result } = renderHook(() => useEntries(null), { wrapper });
+      const { result } = renderHook(() => useEntries(YOU), { wrapper });
 
       // Then
       await waitFor(() => {
@@ -80,7 +81,7 @@ describe('entries queries', () => {
 
       const { result } = renderHook(
         () => ({
-          entries: useEntries(null),
+          entries: useEntries(YOU),
           users: useUsers(),
           status: useStatus(),
           save: useSaveEntry(),
@@ -120,7 +121,7 @@ describe('entries queries', () => {
 
       const { result } = renderHook(
         () => ({
-          entries: useEntries(null),
+          entries: useEntries(YOU),
           status: useStatus(),
           remove: useDeleteEntry(),
         }),
@@ -174,7 +175,7 @@ describe('entries queries', () => {
 
       const { result } = renderHook(
         () => ({
-          entries: useEntries(null),
+          entries: useEntries(YOU),
           save: useSaveEntry(),
           saving: useSavingDates(),
         }),

@@ -13,7 +13,7 @@ describe('MobileReadOnlyEntryRow', () => {
     );
 
     // Then
-    expect(screen.getByRole('listitem')).toHaveTextContent('Sat, Dec 5, 2026 64.2 kg Morning —');
+    expect(screen.getByRole('listitem')).toHaveTextContent('Sat, Dec 5, 202664.2 kgMorning—');
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 });

@@ -1,7 +1,7 @@
 import { TextInput } from '#platform/frontend';
 import { definedProps, lookup } from '#platform/shared';
 import { Pencil } from 'lucide-react';
-import { useEffect, useRef } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import type { ChangeEvent, KeyboardEvent } from 'react';
 import type { NoteError, WeightError } from '../../../components/entry-fields/EntryFields.tsx';
 import type { Reading } from '../../../features/entries/index.ts';
@@ -37,13 +37,13 @@ export const EditableCell = <Value,>({
 }: EditableCellProps<Value>) => {
   const errorTexts = useText('common.errors');
   const editor = useCellEditor({ read, save: onSave, onLostSaveFailure });
+  const labelId = useId();
+  const shownId = useId();
   const buttonRef = useRef<HTMLButtonElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  // Only Enter and Escape give the focus back to the button; typing after a refused Enter clears
-  // it, so a later blur does not pull the focus back.
-  const focusButtonOnEnd = useRef(false);
+  const keyboardEndsEdit = useRef(false);
   const { edit } = editor;
-  const editing = edit !== null;
+  const editing = !!edit;
 
   useEffect(() => {
     if (editing) {
@@ -52,8 +52,8 @@ export const EditableCell = <Value,>({
       return;
     }
 
-    if (focusButtonOnEnd.current) {
-      focusButtonOnEnd.current = false;
+    if (keyboardEndsEdit.current) {
+      keyboardEndsEdit.current = false;
       buttonRef.current?.focus();
     }
   }, [editing]);
@@ -63,42 +63,46 @@ export const EditableCell = <Value,>({
       return;
     }
 
-    focusButtonOnEnd.current = false;
+    keyboardEndsEdit.current = false;
     editor.start(initialText);
   };
 
   const change = (event: ChangeEvent<HTMLInputElement>): void => {
-    focusButtonOnEnd.current = false;
+    keyboardEndsEdit.current = false;
     editor.change(event.target.value);
   };
 
-  const handleKey = (event: KeyboardEvent<HTMLInputElement>): void => {
-    if (event.key === 'Enter') {
-      event.preventDefault();
-      focusButtonOnEnd.current = true;
-      editor.commit();
-      return;
-    }
+  const KEY_ACTIONS: Record<string, () => void> = {
+    Enter: editor.commit,
+    Escape: editor.cancel,
+  };
 
-    if (event.key === 'Escape') {
+  const handleKey = (event: KeyboardEvent<HTMLInputElement>): void => {
+    const action = KEY_ACTIONS[event.key];
+
+    if (action) {
       event.preventDefault();
-      focusButtonOnEnd.current = true;
-      editor.cancel();
+      keyboardEndsEdit.current = true;
+      action();
     }
   };
 
-  if (edit === null) {
+  if (!edit) {
     return (
       <button
         ref={buttonRef}
         type="button"
         aria-disabled={blocked}
+        aria-labelledby={`${labelId} ${shownId}`}
         className={`group ${BUTTON_CLASSES}`}
         onClick={begin}
       >
-        <span className="sr-only">{label}:</span>
-        {/* The space keeps the label and the value apart in the button's name; the flex row ignores it. */}{' '}
-        <span className="min-w-0 break-words">{shown}</span>
+        <span id={labelId} className="sr-only">
+          {label}
+        </span>
+        <span id={shownId} className="min-w-0 break-words">
+          {shown}
+        </span>
         <Pencil size={16} aria-hidden className={PENCIL_CLASSES} />
       </button>
     );

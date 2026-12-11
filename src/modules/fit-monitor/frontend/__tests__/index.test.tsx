@@ -4,10 +4,10 @@ import { Route, Routes } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import FitMonitor from '../index.tsx';
 
-// fakeApi({}) has no routes, so every data call of the pages answers 404; these tests check only
-// the tabs and the headings.
+const NO_DATA_ROUTES = {};
+
 const openAt = (path: string) => {
-  fakeApi({});
+  fakeApi(NO_DATA_ROUTES);
 
   return render(
     withProviders(
