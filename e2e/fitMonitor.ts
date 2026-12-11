@@ -77,7 +77,7 @@ export const stubEntries = async (page: Page): Promise<void> => {
 
 const PROJECT_NAMES: string[] = Object.values(PROJECTS);
 
-export interface OwnedEntry {
+export interface EntryOnlyThisTestWrites {
   date: string;
   weight: string;
   otherWeight: string;
@@ -86,13 +86,16 @@ export interface OwnedEntry {
 const YEAR_BEFORE_OTHER_ENTRIES = '2020';
 const WEIGHT_TENS_OF_FIRST_PROJECT = 4;
 
-export const ownedEntry = (projectName: string, slot: number): OwnedEntry => {
+export const entryOnlyThisTestWrites = (
+  projectName: string,
+  slot: number,
+): EntryOnlyThisTestWrites => {
   const projectIndex = PROJECT_NAMES.indexOf(projectName);
   const monthOfProject = String(projectIndex + 1).padStart(2, '0');
   const weightTensOfProject = String(WEIGHT_TENS_OF_FIRST_PROJECT + projectIndex);
 
   return {
-    date: `${YEAR_BEFORE_OTHER_ENTRIES}-${monthOfProject}-0${String(slot)}`,
+    date: `${YEAR_BEFORE_OTHER_ENTRIES}-${monthOfProject}-${String(slot).padStart(2, '0')}`,
     weight: `${weightTensOfProject}0.${String(slot)}`,
     otherWeight: `${weightTensOfProject}5.${String(slot)}`,
   };
