@@ -26,6 +26,7 @@ describe('defineModule', () => {
       'CREATED',
       'NOT_FOUND',
       'NO_CONTENT',
+      'applyIfNotNull',
       'defineModule',
       'definedProps',
       'foldText',

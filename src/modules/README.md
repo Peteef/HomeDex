@@ -308,15 +308,19 @@ The typecheck runs with `exactOptionalPropertyTypes`: an optional key must be le
 - `valueIf(condition, value)` is the value or `undefined`, in place of `condition ? value : undefined`.
 - `lookup(record, key)` is `record[key]`, or `undefined` when the key is `undefined`.
 
+For a stored value that can be empty (`T | null`), `applyIfNotNull(value, fn)` is `fn(value)`, or `null` when the value is `null`, in place of `value === null ? null : fn(value)`.
+
 ```tsx
-import { definedProps, includeIf, lookup } from '#platform/shared';
+import { applyIfNotNull, definedProps, includeIf, lookup } from '#platform/shared';
 
 onAdd({ text: itemText, ...includeIf(amount.trim() !== '', { amount }) }, clear);
 
 <TextInput label={text.name} {...definedProps({ error: lookup(text.errors, error) })} />;
+
+const draft = applyIfNotNull(text, parsed);
 ```
 
-Keep a ternary when the value needs the condition to narrow its type, is built by calling a function on an optional value, or is `null`.
+Keep a ternary when the value needs the condition to narrow its type, is built by calling a function on an optional value, or is `null` while its source value is not `null`.
 
 ## Rules
 
