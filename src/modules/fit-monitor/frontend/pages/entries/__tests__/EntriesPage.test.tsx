@@ -24,8 +24,7 @@ const loadedRoutes = {
 
 const NO_CONTENT: FakeResponse = { status: 204 };
 
-// Your entries as a server keeps them: a delete removes the entry and a put writes it.
-const ownEntriesServer = () => {
+const fakeServerOfYourEntries = () => {
   let entries: Entry[] = [NEWEST, OLDEST];
 
   const remove = (call: ApiCall): FakeResponse => {
@@ -68,12 +67,11 @@ const renderPage = (routes: Parameters<typeof fakeApi>[0] = {}) => {
   };
 };
 
-// Both layouts are in the document; CSS shows one of them.
-const table = () => screen.getByRole('table');
+const desktopTable = () => screen.getByRole('table');
 const phoneList = () => screen.getByRole('list');
 
 const tableDates = () =>
-  within(table())
+  within(desktopTable())
     .getAllByRole('rowheader')
     .map((cell) => cell.textContent);
 
@@ -81,7 +79,7 @@ const picker = () => screen.getByRole('combobox', { name: 'Whose entries' });
 
 const loaded = async () => {
   await waitFor(() => {
-    expect(table()).toBeInTheDocument();
+    expect(desktopTable()).toBeInTheDocument();
   });
 };
 
@@ -116,7 +114,7 @@ describe('EntriesPage', () => {
       within(phoneList())
         .getAllByRole('button')
         .map((row) => row.textContent),
-    ).toEqual(['Tue, Dec 8, 2026 112.4 kg After the run −0.4 kg', 'Tue, Dec 1, 2026 112.8 kg  —']);
+    ).toEqual(['Tue, Dec 8, 2026112.4 kgAfter the run−0.4 kg', 'Tue, Dec 1, 2026112.8 kg—']);
 
     expect(picker()).toHaveValue('you');
   });
@@ -134,7 +132,7 @@ describe('EntriesPage', () => {
       expect(tableDates()).toEqual(['Sat, Dec 5, 2026']);
     });
 
-    expect(within(table()).queryByRole('button')).not.toBeInTheDocument();
+    expect(within(desktopTable()).queryByRole('button')).not.toBeInTheDocument();
     expect(within(phoneList()).queryByRole('button')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Add weight' })).not.toBeInTheDocument();
   });
@@ -272,7 +270,7 @@ describe('EntriesPage', () => {
     // Given
     const { api } = renderPage({ [ROUTES.putNewest]: { status: 204 } });
     await loaded();
-    fireEvent.click(screen.getByRole('button', { name: 'Weight on Tue, Dec 8, 2026: 112.4 kg' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Weight on Tue, Dec 8, 2026 112.4 kg' }));
     const input = screen.getByRole('textbox', { name: 'Weight on Tue, Dec 8, 2026' });
 
     // When
@@ -312,7 +310,7 @@ describe('EntriesPage', () => {
 
   it('should delete an entry from the sheet and offer to undo', async () => {
     // Given
-    const { api } = renderPage(ownEntriesServer());
+    const { api } = renderPage(fakeServerOfYourEntries());
     await loaded();
     fireEvent.click(within(phoneList()).getByRole('button', { name: /^Tue, Dec 8, 2026/ }));
 
@@ -327,7 +325,7 @@ describe('EntriesPage', () => {
 
   it('should delete an entry from the table and write it back when undone', async () => {
     // Given
-    const { api } = renderPage(ownEntriesServer());
+    const { api } = renderPage(fakeServerOfYourEntries());
     await loaded();
     fireEvent.click(screen.getByRole('button', { name: 'Delete the entry of Tue, Dec 8, 2026' }));
     const undo = await screen.findByRole('button', { name: 'Undo' });
@@ -348,7 +346,7 @@ describe('EntriesPage', () => {
 
   it('should block the other cell of an entry until its save and refresh end', async () => {
     // Given
-    const server = ownEntriesServer();
+    const server = fakeServerOfYourEntries();
     let finishNoteSave: () => void = vi.fn();
 
     const { api } = renderPage({
@@ -363,9 +361,7 @@ describe('EntriesPage', () => {
 
     await loaded();
 
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Note on Tue, Dec 8, 2026: After the run' }),
-    );
+    fireEvent.click(screen.getByRole('button', { name: 'Note on Tue, Dec 8, 2026 After the run' }));
 
     const note = screen.getByRole('textbox', { name: 'Note on Tue, Dec 8, 2026' });
     fireEvent.change(note, { target: { value: 'Gym' } });
@@ -389,7 +385,7 @@ describe('EntriesPage', () => {
     });
 
     expect(
-      screen.getByRole('button', { name: 'Note on Tue, Dec 8, 2026: Gym' }),
+      screen.getByRole('button', { name: 'Note on Tue, Dec 8, 2026 Gym' }),
     ).toBeInTheDocument();
 
     expect(api.callsTo(ROUTES.putNewest).map(({ body }) => body)).toEqual([

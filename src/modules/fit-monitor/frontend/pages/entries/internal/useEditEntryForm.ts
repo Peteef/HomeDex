@@ -19,32 +19,32 @@ export interface EditEntryForm {
 const NO_ERRORS: EntryFieldErrors = {};
 const SAVE_FAILED = { save: 'saveFailed' } as const;
 
-const fieldErrorsOf = (form: EditEntryForm | null): EntryFieldErrors => {
+const fieldErrorsAfterFirstSave = (form: EditEntryForm | null): EntryFieldErrors => {
   if (!form?.submitted) {
     return NO_ERRORS;
   }
 
   const reading = readEntryFields(form);
-  return 'errors' in reading ? reading.errors : NO_ERRORS;
+  return reading.ok ? NO_ERRORS : reading.error;
 };
 
-// Field errors show after the first save attempt and then follow every change.
 export const useEditEntryForm = () => {
   const save = useSaveEntry();
-  const { formatWeightNumber } = useFormat();
+  const { reset: forgetSaveFailure } = save;
+  const { formatWeightForInput } = useFormat();
   const [form, setForm] = useState<EditEntryForm | null>(null);
 
   const errors: EditEntryErrors = {
-    ...fieldErrorsOf(form),
+    ...fieldErrorsAfterFirstSave(form),
     ...includeIf(save.isError, SAVE_FAILED),
   };
 
   const open = (entry: Entry): void => {
-    save.reset();
+    forgetSaveFailure();
 
     setForm({
       entry,
-      weight: formatWeightNumber(entry.weightKg),
+      weight: formatWeightForInput(entry.weightKg),
       note: entry.note ?? '',
       submitted: false,
     });
@@ -54,8 +54,7 @@ export const useEditEntryForm = () => {
     setForm(null);
   };
 
-  // A close during a save would hide its failure, so the sheet stays until the save ends.
-  const close = (): void => {
+  const closeUnlessSaving = (): void => {
     if (!save.isPending) {
       closeForm();
     }
@@ -70,12 +69,12 @@ export const useEditEntryForm = () => {
       return;
     }
 
-    save.reset();
+    forgetSaveFailure();
     setForm({ ...form, submitted: true });
     const reading = readEntryFields(form);
 
-    if ('input' in reading) {
-      save.mutate({ date: form.entry.date, ...reading.input }, { onSuccess: closeForm });
+    if (reading.ok) {
+      save.mutate({ date: form.entry.date, ...reading.value }, { onSuccess: closeForm });
     }
   };
 
@@ -84,7 +83,7 @@ export const useEditEntryForm = () => {
     errors,
     saving: save.isPending,
     open,
-    close,
+    close: closeUnlessSaving,
     change,
     save: submit,
   };

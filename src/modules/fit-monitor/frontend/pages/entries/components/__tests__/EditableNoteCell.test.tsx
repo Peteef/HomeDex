@@ -33,7 +33,7 @@ describe('EditableNoteCell', () => {
 
     // Then
     expect(
-      screen.getByRole('button', { name: 'Note on Tue, Dec 8, 2026: After the run' }),
+      screen.getByRole('button', { name: 'Note on Tue, Dec 8, 2026 After the run' }),
     ).toBeInTheDocument();
   });
 
@@ -42,7 +42,7 @@ describe('EditableNoteCell', () => {
     renderCell(OLDEST);
 
     // Then
-    expect(screen.getByRole('button', { name: 'Note on Tue, Dec 1, 2026:' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Note on Tue, Dec 1, 2026' })).toBeInTheDocument();
   });
 
   it('should save the trimmed note', () => {

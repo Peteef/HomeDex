@@ -8,6 +8,7 @@ import {
   ROUTES,
   TODAY,
 } from '../../../../../shared/__tests__/fixtures.ts';
+import { YOU } from '../../owner.ts';
 import { deleteEntry, fetchEntries, fetchUsers, saveEntry } from '../entriesApi.ts';
 
 describe('entries API', () => {
@@ -16,7 +17,7 @@ describe('entries API', () => {
     fakeApi({ [ROUTES.ownEntries]: ok({ today: TODAY, user: ALEX, entries: [NEWEST] }) });
 
     // When / Then
-    expect(await fetchEntries(null)).toEqual({ today: TODAY, user: ALEX, entries: [NEWEST] });
+    expect(await fetchEntries(YOU)).toEqual({ today: TODAY, user: ALEX, entries: [NEWEST] });
   });
 
   it('should fetch the entries of the given account', async () => {

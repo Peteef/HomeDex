@@ -14,8 +14,8 @@ describe('MobileEntryList', () => {
 
     // Then
     expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
-      'Tue, Dec 8, 2026 112.4 kg After the run −0.4 kg',
-      'Tue, Dec 1, 2026 112.8 kg  —',
+      'Tue, Dec 8, 2026112.4 kgAfter the run−0.4 kg',
+      'Tue, Dec 1, 2026112.8 kg—',
     ]);
 
     expect(onOpen).toHaveBeenCalledWith(OLDEST);

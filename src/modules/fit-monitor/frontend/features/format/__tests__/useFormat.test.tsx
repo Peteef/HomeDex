@@ -30,13 +30,13 @@ describe('useFormat', () => {
     });
   });
 
-  describe('formatWeightNumber', () => {
+  describe('formatWeightForInput', () => {
     it('should show the number alone with one decimal in English', () => {
       // When
       const { result } = renderHook(useFormat);
 
       // Then
-      expect(result.current.formatWeightNumber(80)).toBe('80.0');
+      expect(result.current.formatWeightForInput(80)).toBe('80.0');
     });
 
     it('should show the number alone with a decimal comma in Polish', async () => {
@@ -47,7 +47,7 @@ describe('useFormat', () => {
       const { result } = renderHook(useFormat);
 
       // Then
-      expect(result.current.formatWeightNumber(127.7)).toBe('127,7');
+      expect(result.current.formatWeightForInput(127.7)).toBe('127,7');
     });
   });
 

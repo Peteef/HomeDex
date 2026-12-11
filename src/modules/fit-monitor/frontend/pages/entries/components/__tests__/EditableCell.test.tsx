@@ -25,7 +25,7 @@ const renderCell = (
   return onSave;
 };
 
-const cellButton = () => screen.getByRole('button', { name: `${LABEL}: 112.4 kg` });
+const cellButton = () => screen.getByRole('button', { name: `${LABEL} 112.4 kg` });
 const input = () => screen.getByRole('textbox', { name: LABEL });
 
 const startEditing = (text: string) => {

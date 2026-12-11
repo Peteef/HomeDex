@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { ALEX, NEWEST, OLDEST, ROUTES, TODAY } from '../../../../shared/__tests__/fixtures.ts';
 import type { Entry } from '../../../../shared/api.ts';
-import { useDeleteEntryWithUndo, useEntries } from '../index.ts';
+import { useDeleteEntryWithUndo, useEntries, YOU } from '../index.ts';
 
 const wrapper = ({ children }: { children: ReactNode }) => withProviders(children);
 
@@ -254,7 +254,7 @@ describe('useDeleteEntryWithUndo', () => {
     const { result: hooks } = renderHook(
       () => ({
         deletion: useDeleteEntryWithUndo(),
-        entries: useEntries(null),
+        entries: useEntries(YOU),
       }),
       { wrapper },
     );

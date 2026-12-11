@@ -25,7 +25,6 @@ export interface DateLimits {
   max?: string;
 }
 
-// Whether your entries have loaded, which the replace warning and today need.
 export type DateCheck = 'pending' | 'failed' | 'done';
 
 export interface AddWeightDialogProps {
