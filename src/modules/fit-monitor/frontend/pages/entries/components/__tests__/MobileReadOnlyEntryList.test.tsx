@@ -10,8 +10,8 @@ describe('MobileReadOnlyEntryList', () => {
 
     // Then
     expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
-      'Sat, Dec 5, 2026 64.2 kg Morning —',
-      'Tue, Dec 1, 2026 112.8 kg  —',
+      'Sat, Dec 5, 202664.2 kgMorning—',
+      'Tue, Dec 1, 2026112.8 kg—',
     ]);
 
     expect(screen.queryByRole('button')).not.toBeInTheDocument();

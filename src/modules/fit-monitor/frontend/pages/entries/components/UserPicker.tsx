@@ -2,16 +2,15 @@ import { ChevronDown } from 'lucide-react';
 import { useId } from 'react';
 import type { ChangeEvent } from 'react';
 import type { ShownUser } from '../../../../shared/api.ts';
+import { YOU } from '../../../features/entries/index.ts';
+import type { EntriesOwner } from '../../../features/entries/index.ts';
 import { useText } from '../../../locales/index.ts';
 
-// null is the signed-in user, as in useEntries.
 export interface UserPickerProps {
   users: ShownUser[];
-  pickedId: number | null;
-  onPick: (accountId: number | null) => void;
+  picked: EntriesOwner;
+  onPick: (owner: EntriesOwner) => void;
 }
-
-const YOU = 'you';
 
 // Without its native look, WebKit lets the select reach the minimum touch size; the chevron
 // replaces its arrow.
@@ -20,15 +19,15 @@ const SELECT_CLASSES =
 
 const youFirst = (a: ShownUser, b: ShownUser): number => Number(b.isYou) - Number(a.isYou);
 
-const optionValue = ({ id, isYou }: ShownUser): string => (isYou ? YOU : String(id));
+const ownerOf = ({ id, isYou }: ShownUser): EntriesOwner => (isYou ? YOU : id);
 
-export const UserPicker = ({ users, pickedId, onPick }: UserPickerProps) => {
+export const UserPicker = ({ users, picked, onPick }: UserPickerProps) => {
   const text = useText('entries.userPicker');
   const selectId = useId();
 
   const pick = (event: ChangeEvent<HTMLSelectElement>): void => {
     const { value } = event.target;
-    onPick(value === YOU ? null : Number(value));
+    onPick(value === YOU ? YOU : Number(value));
   };
 
   return (
@@ -37,14 +36,9 @@ export const UserPicker = ({ users, pickedId, onPick }: UserPickerProps) => {
         {text.label}
       </label>
       <div className="relative">
-        <select
-          id={selectId}
-          value={pickedId === null ? YOU : String(pickedId)}
-          className={SELECT_CLASSES}
-          onChange={pick}
-        >
+        <select id={selectId} value={String(picked)} className={SELECT_CLASSES} onChange={pick}>
           {users.toSorted(youFirst).map((user) => (
-            <option key={user.id} value={optionValue(user)}>
+            <option key={user.id} value={String(ownerOf(user))}>
               {user.isYou ? text.you({ username: user.username }) : user.username}
             </option>
           ))}

@@ -14,21 +14,25 @@ const WEIGHT_FORMAT: Intl.NumberFormatOptions = {
 
 const CHANGE_FORMAT: Intl.NumberFormatOptions = { ...WEIGHT_FORMAT, signDisplay: 'exceptZero' };
 
-// A calendar date parses as midnight UTC, so it is formatted in UTC to stay on the same day.
+const TIME_ZONE_OF_PARSED_CALENDAR_DATES = 'UTC';
+
 const DATE_FORMAT: Intl.DateTimeFormatOptions = {
   weekday: 'short',
   day: 'numeric',
   month: 'short',
   year: 'numeric',
-  timeZone: 'UTC',
+  timeZone: TIME_ZONE_OF_PARSED_CALENDAR_DATES,
 };
 
 const NO_CHANGE = '—';
 const MINUS_SIGN = '−';
 
+const withMinusSign = ({ type, value }: Intl.NumberFormatPart): string =>
+  type === 'minusSign' ? MINUS_SIGN : value;
+
 interface Format {
   formatWeight: (weightKg: number) => string;
-  formatWeightNumber: (weightKg: number) => string;
+  formatWeightForInput: (weightKg: number) => string;
   formatChange: (changeKg: number | null) => string;
   formatDate: (date: string) => string;
 }
@@ -41,44 +45,38 @@ const formatOf = (language: string): Format => {
 
   const formatWeight = (weightKg: number): string => weightFormat.format(weightKg);
 
-  // For a weight field: the number alone, which parseWeight reads back in either language.
-  const formatWeightNumber = (weightKg: number): string => numberFormat.format(weightKg);
+  const formatWeightForInput = (weightKg: number): string => numberFormat.format(weightKg);
 
-  // Intl writes a hyphen-minus in English and Polish; a change shows the real minus sign.
   const formatChange = (changeKg: number | null): string => {
     if (changeKg === null) {
       return NO_CHANGE;
     }
 
-    return changeFormat
-      .formatToParts(changeKg)
-      .map(({ type, value }) => (type === 'minusSign' ? MINUS_SIGN : value))
-      .join('');
+    return changeFormat.formatToParts(changeKg).map(withMinusSign).join('');
   };
 
   const formatDate = (date: string): string => dateFormat.format(new Date(date));
 
   return {
     formatWeight,
-    formatWeightNumber,
+    formatWeightForInput,
     formatChange,
     formatDate,
   };
 };
 
-// Every row calls useFormat several times, so the formatters are built once per language and
-// shared. The cache is filled as languages are used; there are only a few.
-const formats = new Map<string, Format>();
+// Mutable on purpose: a cache, so the many rows share one set of formatters per language.
+const formatsByLanguage = new Map<string, Format>();
 
 const cachedFormatOf = (language: string): Format => {
-  const cached = formats.get(language);
+  const cached = formatsByLanguage.get(language);
 
   if (cached !== undefined) {
     return cached;
   }
 
   const built = formatOf(language);
-  formats.set(language, built);
+  formatsByLanguage.set(language, built);
   return built;
 };
 

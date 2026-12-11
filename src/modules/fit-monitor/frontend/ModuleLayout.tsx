@@ -23,7 +23,6 @@ export const ModuleLayout = () => {
   const { formatWeight } = useFormat();
   const openAddWeight = addWeight.open;
 
-  // The same object between renders, so typing in the dialog does not render the page again.
   const context = useMemo((): AddWeightContext => ({ openAddWeight }), [openAddWeight]);
 
   const tabs = VIEWS.map((view): ModuleTab => ({

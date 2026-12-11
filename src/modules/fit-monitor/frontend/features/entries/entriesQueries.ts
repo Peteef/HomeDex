@@ -1,6 +1,7 @@
 import { useMutation, useMutationState, useQueryClient } from '@tanstack/react-query';
 import { useLiveQuery } from '#platform/frontend';
 import { deleteEntry, fetchEntries, fetchUsers, saveEntry } from './internal/entriesApi.ts';
+import type { EntriesOwner } from './owner.ts';
 import type { EntryValues } from './types.ts';
 
 export const MODULE_QUERY_KEY = ['fit-monitor'] as const;
@@ -8,11 +9,10 @@ const ENTRIES_QUERY_KEY = [...MODULE_QUERY_KEY, 'entries'] as const;
 const USERS_QUERY_KEY = [...MODULE_QUERY_KEY, 'users'] as const;
 const SAVE_MUTATION_KEY = [...MODULE_QUERY_KEY, 'save'] as const;
 
-// null is the signed-in user.
-export const useEntries = (accountId: number | null) =>
+export const useEntries = (owner: EntriesOwner) =>
   useLiveQuery({
-    queryKey: [...ENTRIES_QUERY_KEY, accountId],
-    queryFn: () => fetchEntries(accountId),
+    queryKey: [...ENTRIES_QUERY_KEY, owner],
+    queryFn: () => fetchEntries(owner),
   });
 
 export const useUsers = () =>
@@ -36,7 +36,6 @@ export const useSaveEntry = () => {
   });
 };
 
-// A save stays pending until the refresh after it ends, so these dates show their old values.
 export const useSavingDates = (): string[] =>
   useMutationState({
     filters: { mutationKey: SAVE_MUTATION_KEY, status: 'pending' },

@@ -7,7 +7,6 @@ export interface EntryTableHeadProps {
 
 const HEADER_CLASSES = 'px-4 py-2';
 
-// Fixed widths keep the columns in place while a cell turns into an input.
 const COLUMN_WIDTHS = {
   date: 'w-56',
   weight: 'w-40',
