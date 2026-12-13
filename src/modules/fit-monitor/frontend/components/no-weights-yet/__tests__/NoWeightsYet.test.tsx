@@ -1,12 +1,12 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { EmptyOwnEntries } from '../EmptyOwnEntries.tsx';
+import { NoWeightsYet } from '../NoWeightsYet.tsx';
 
-describe('EmptyOwnEntries', () => {
+describe('NoWeightsYet', () => {
   it('should invite you to add your first weight', () => {
     // Given
     const onAddWeight = vi.fn();
-    render(<EmptyOwnEntries onAddWeight={onAddWeight} />);
+    render(<NoWeightsYet onAddWeight={onAddWeight} />);
 
     // When
     fireEvent.click(screen.getByRole('button', { name: 'Add weight' }));

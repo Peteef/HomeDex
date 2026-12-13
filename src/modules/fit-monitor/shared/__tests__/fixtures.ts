@@ -1,4 +1,4 @@
-import type { Entry, ShownUser, StatusAnswer } from '../api.ts';
+import type { ChartAnswer, ChartUser, Entry, ShownUser, StatusAnswer } from '../api.ts';
 
 export const TODAY = '2026-12-08';
 
@@ -9,6 +9,8 @@ export const ROUTES = {
   robinEntries: 'GET /api/m/fit-monitor/entries?account=2',
   putNewest: 'PUT /api/m/fit-monitor/entries/2026-12-08',
   deleteNewest: 'DELETE /api/m/fit-monitor/entries/2026-12-08',
+  chart3M: 'GET /api/m/fit-monitor/chart?period=3M',
+  chart1Y: 'GET /api/m/fit-monitor/chart?period=1Y',
 } as const;
 
 export const ALEX: ShownUser = { id: 1, username: 'Alex', isYou: true, colour: 1 };
@@ -35,4 +37,42 @@ export const STATUS: StatusAnswer = {
   lastEntryOn: NEWEST.date,
   daysSinceLastEntry: 0,
   reminderDue: false,
+};
+
+export const SAM: ShownUser = { id: 3, username: 'Sam', isYou: false, colour: 3 };
+
+export const ALEX_ON_CHART: ChartUser = {
+  ...ALEX,
+  entries: [OLDEST, NEWEST],
+  trend: [
+    { date: OLDEST.date, weightKg: 112.8 },
+    { date: NEWEST.date, weightKg: 112.6 },
+  ],
+  stats: null,
+  lastEntryOn: NEWEST.date,
+  daysSinceLastEntry: 0,
+};
+
+export const ROBIN_ON_CHART: ChartUser = {
+  ...ROBIN,
+  entries: [ROBIN_ENTRY],
+  trend: [{ date: ROBIN_ENTRY.date, weightKg: 64.2 }],
+  stats: null,
+  lastEntryOn: ROBIN_ENTRY.date,
+  daysSinceLastEntry: 3,
+};
+
+export const SAM_WITHOUT_ENTRIES: ChartUser = {
+  ...SAM,
+  entries: [],
+  trend: [],
+  stats: null,
+  lastEntryOn: null,
+  daysSinceLastEntry: null,
+};
+
+export const CHART: ChartAnswer = {
+  today: TODAY,
+  period: { key: '3M', from: '2026-09-08', to: TODAY },
+  users: [ALEX_ON_CHART, ROBIN_ON_CHART],
 };

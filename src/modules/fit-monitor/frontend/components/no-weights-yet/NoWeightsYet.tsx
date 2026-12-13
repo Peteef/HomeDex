@@ -1,13 +1,13 @@
 import { Button } from '#platform/frontend';
 import { Plus } from 'lucide-react';
-import { useText } from '../../../locales/index.ts';
+import { useText } from '../../locales/index.ts';
 
-export interface EmptyOwnEntriesProps {
+export interface NoWeightsYetProps {
   onAddWeight: () => void;
 }
 
-export const EmptyOwnEntries = ({ onAddWeight }: EmptyOwnEntriesProps) => {
-  const text = useText('entries.emptyOwnEntries');
+export const NoWeightsYet = ({ onAddWeight }: NoWeightsYetProps) => {
+  const text = useText('components.noWeightsYet');
   const actions = useText('common.actions');
 
   return (

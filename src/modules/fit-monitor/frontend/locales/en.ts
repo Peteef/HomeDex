@@ -32,6 +32,9 @@ export default {
       kg: 'kg',
       note: 'Note (optional)',
     },
+    noWeightsYet: {
+      message: 'No weights yet. Add your first one.',
+    },
   },
   layout: {
     title: 'Fit Monitor',
@@ -43,6 +46,29 @@ export default {
   },
   chart: {
     title: 'Chart',
+    loadFailed: "Couldn't load the chart.",
+    periodButtons: {
+      label: 'Period',
+      periods: {
+        '1M': '1M',
+        '3M': '3M',
+        '6M': '6M',
+        '1Y': '1Y',
+        All: 'All',
+      },
+    },
+    trendSwitch: {
+      label: 'Trend',
+    },
+    weightChart: {
+      summary: 'Weights of {{names}}, {{dates}}. The Entries tab lists every value.',
+    },
+    chartLegend: {
+      label: 'Legend',
+    },
+    emptyPeriod: {
+      message: 'No weights in this period.',
+    },
   },
   entries: {
     title: 'Entries',
@@ -51,9 +77,6 @@ export default {
     userPicker: {
       label: 'Whose entries',
       you: '{{username}} (you)',
-    },
-    emptyOwnEntries: {
-      message: 'No weights yet. Add your first one.',
     },
     emptyEntries: {
       message: 'No entries',

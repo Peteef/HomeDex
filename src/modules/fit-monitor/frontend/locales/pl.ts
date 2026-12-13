@@ -35,6 +35,9 @@ export default {
       kg: 'kg',
       note: 'Notatka (opcjonalnie)',
     },
+    noWeightsYet: {
+      message: 'Nie ma jeszcze żadnej wagi. Dodaj pierwszą.',
+    },
   },
   layout: {
     title: 'Fit Monitor',
@@ -46,6 +49,29 @@ export default {
   },
   chart: {
     title: 'Wykres',
+    loadFailed: 'Nie udało się wczytać wykresu.',
+    periodButtons: {
+      label: 'Okres',
+      periods: {
+        '1M': '1M',
+        '3M': '3M',
+        '6M': '6M',
+        '1Y': '1R',
+        All: 'Wszystko',
+      },
+    },
+    trendSwitch: {
+      label: 'Trend',
+    },
+    weightChart: {
+      summary: 'Wagi: {{names}}, {{dates}}. Wszystkie wartości są na karcie Wpisy.',
+    },
+    chartLegend: {
+      label: 'Legenda',
+    },
+    emptyPeriod: {
+      message: 'Brak wag w tym okresie.',
+    },
   },
   entries: {
     title: 'Wpisy',
@@ -54,9 +80,6 @@ export default {
     userPicker: {
       label: 'Czyje wpisy',
       you: '{{username}} (Ty)',
-    },
-    emptyOwnEntries: {
-      message: 'Nie ma jeszcze żadnej wagi. Dodaj pierwszą.',
     },
     emptyEntries: {
       message: 'Brak wpisów',

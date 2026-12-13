@@ -1,0 +1,127 @@
+import {
+  CartesianGrid,
+  Line,
+  LineChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
+import type { TooltipContentProps } from 'recharts';
+import type { ChartAnswer, ChartUser } from '../../../../shared/api.ts';
+import { seriesColour } from '../../../components/series/seriesColours.ts';
+import { useText } from '../../../locales/index.ts';
+import { firstTimeOfEachLabel } from '../internal/axisTicks.ts';
+import { chartRows, weighInsOn } from '../internal/chartRows.ts';
+import { hasEntriesInPeriod } from '../internal/chartUsers.ts';
+import type { ChartRow } from '../internal/chartRows.ts';
+import { useChartFormat } from '../internal/useChartFormat.ts';
+import { ChartTooltip } from './ChartTooltip.tsx';
+
+export interface WeightChartProps {
+  answer: ChartAnswer;
+  withTrend: boolean;
+}
+
+const WEIGHT_MARGIN_KG = 1;
+const WEIGHT_LINE_WIDTH = 1.5;
+const TREND_LINE_WIDTH = 3.5;
+const DOT_RADIUS = 2.5;
+const ACTIVE_DOT_RADIUS = 5;
+const MIN_TICK_GAP = 16;
+const CHART_MARGIN = { top: 8, right: 12, bottom: 0, left: 0 };
+const AXIS_TICK = { fill: 'var(--color-dex-ink-muted)', fontSize: 12 };
+const AXIS_LINE_COLOUR = 'var(--color-dex-line)';
+const CURSOR = { stroke: 'var(--color-dex-field-border)' };
+const ACTIVE_DOT_RING = 'var(--color-dex-paper)';
+
+const lowestWeightTick = (lowestWeight: number): number =>
+  Math.floor(lowestWeight - WEIGHT_MARGIN_KG);
+
+const highestWeightTick = (highestWeight: number): number =>
+  Math.ceil(highestWeight + WEIGHT_MARGIN_KG);
+
+const weightLine = ({ id, colour }: ChartUser) => {
+  const stroke = seriesColour(colour);
+
+  return (
+    <Line
+      key={`weight-${String(id)}`}
+      dataKey={(row: ChartRow) => row.entries[id]?.weightKg}
+      stroke={stroke}
+      strokeWidth={WEIGHT_LINE_WIDTH}
+      dot={{ r: DOT_RADIUS, fill: stroke, stroke }}
+      activeDot={{ r: ACTIVE_DOT_RADIUS, fill: stroke, stroke: ACTIVE_DOT_RING, strokeWidth: 2 }}
+      connectNulls
+      isAnimationActive={false}
+    />
+  );
+};
+
+const trendLine = ({ id, colour }: ChartUser) => (
+  <Line
+    key={`trend-${String(id)}`}
+    dataKey={(row: ChartRow) => row.trends[id]}
+    stroke={seriesColour(colour)}
+    strokeWidth={TREND_LINE_WIDTH}
+    dot={false}
+    activeDot={false}
+    connectNulls
+    isAnimationActive={false}
+  />
+);
+
+export const WeightChart = ({ answer: { period, users }, withTrend }: WeightChartProps) => {
+  const text = useText('chart.weightChart');
+  const { tickFormatOf, formatAxisWeight, formatNames, formatPeriod } = useChartFormat();
+  const drawnUsers = users.filter(hasEntriesInPeriod);
+  const rows = chartRows(drawnUsers, withTrend);
+  const formatTick = tickFormatOf(period.key);
+
+  const ticks = firstTimeOfEachLabel(
+    rows.map(({ time }) => time),
+    formatTick,
+  );
+
+  const summary = text.summary({
+    names: formatNames(drawnUsers.map(({ username }) => username)),
+    dates: formatPeriod(period.from, period.to),
+  });
+
+  const renderTooltip = ({ label }: Pick<TooltipContentProps, 'label'>) => {
+    const row = rows.find(({ time }) => time === label);
+    return row !== undefined && <ChartTooltip date={row.date} weighIns={weighInsOn(row, users)} />;
+  };
+
+  return (
+    <div className="h-60 lg:h-90">
+      <ResponsiveContainer width="100%" height="100%">
+        <LineChart data={rows} title={summary} margin={CHART_MARGIN}>
+          <CartesianGrid stroke={AXIS_LINE_COLOUR} vertical={false} />
+          <XAxis
+            dataKey="time"
+            type="number"
+            scale="time"
+            domain={[Date.parse(period.from), Date.parse(period.to)]}
+            ticks={ticks}
+            tickFormatter={formatTick}
+            minTickGap={MIN_TICK_GAP}
+            tick={AXIS_TICK}
+            stroke={AXIS_LINE_COLOUR}
+          />
+          <YAxis
+            domain={[lowestWeightTick, highestWeightTick]}
+            allowDecimals={false}
+            tickFormatter={formatAxisWeight}
+            tick={AXIS_TICK}
+            stroke={AXIS_LINE_COLOUR}
+            width="auto"
+          />
+          <Tooltip content={renderTooltip} cursor={CURSOR} isAnimationActive={false} />
+          {withTrend && drawnUsers.map(trendLine)}
+          {drawnUsers.map(weightLine)}
+        </LineChart>
+      </ResponsiveContainer>
+    </div>
+  );
+};

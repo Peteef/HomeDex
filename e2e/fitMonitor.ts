@@ -75,6 +75,78 @@ export const stubEntries = async (page: Page): Promise<void> => {
   await page.route(`**${API_PATH}/**`, answer);
 };
 
+const CHART_PERIOD_STARTS: Record<string, string> = {
+  '1M': '2026-11-08',
+  '3M': '2026-09-08',
+  '6M': '2026-06-08',
+  '1Y': '2025-12-08',
+  All: '2026-12-01',
+};
+
+const PERIOD_WITHOUT_ENTRIES = '1M';
+const TREND_ABOVE_WEIGHT_KG = 0.2;
+const CHANGE_SINCE_PREVIOUS_KG = -0.4;
+
+export const CHART_USER_NAMES = [E2E_USER.username, E2E_SECOND_USER.username, 'Kim'];
+
+const chartUser = (
+  index: number,
+  weights: [date: string, weightKg: number, note: string | null][],
+) => ({
+  id: index + 1,
+  username: CHART_USER_NAMES[index],
+  isYou: index === 0,
+  colour: index + 1,
+  entries: weights.map(([date, weightKg, note], position) => ({
+    date,
+    weightKg,
+    note,
+    changeKg: position === 0 ? null : CHANGE_SINCE_PREVIOUS_KG,
+  })),
+  trend: weights.map(([date, weightKg]) => ({
+    date,
+    weightKg: weightKg + TREND_ABOVE_WEIGHT_KG,
+  })),
+  stats: null,
+  lastEntryOn: TODAY,
+  daysSinceLastEntry: 0,
+});
+
+const CHART_USERS = [
+  chartUser(0, [
+    ['2026-12-01', 113.2, null],
+    ['2026-12-05', 112, null],
+    ['2026-12-08', 112.4, 'After the run'],
+  ]),
+  chartUser(1, [
+    ['2026-12-02', 64.5, null],
+    ['2026-12-08', 64.2, 'Morning'],
+  ]),
+  chartUser(2, [
+    ['2026-12-03', 80.1, null],
+    ['2026-12-08', 79.6, null],
+  ]),
+];
+
+const withoutEntriesInPeriod = <User>(user: User) => ({
+  ...user,
+  entries: [],
+  trend: [],
+});
+
+const chartOf = (period: string) => ({
+  today: TODAY,
+  period: { key: period, from: CHART_PERIOD_STARTS[period], to: TODAY },
+  users: period === PERIOD_WITHOUT_ENTRIES ? CHART_USERS.map(withoutEntriesInPeriod) : CHART_USERS,
+});
+
+export const stubChart = async (page: Page): Promise<void> => {
+  await page.route(`**${API_PATH}/chart?**`, (route: Route) => {
+    const period = new URL(route.request().url()).searchParams.get('period') ?? '';
+    return route.fulfill({ json: chartOf(period) });
+  });
+};
+
 const PROJECT_NAMES: string[] = Object.values(PROJECTS);
 
 export interface EntryOnlyThisTestWrites {

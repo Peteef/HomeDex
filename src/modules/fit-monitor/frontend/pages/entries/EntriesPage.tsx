@@ -2,6 +2,7 @@ import { Button, LoadFailed, LoadingStatus } from '#platform/frontend';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import type { Entry } from '../../../shared/api.ts';
+import { NoWeightsYet } from '../../components/no-weights-yet/NoWeightsYet.tsx';
 import { Section } from '../../components/section/Section.tsx';
 import { useOpenAddWeight } from '../../features/add-weight/index.ts';
 import {
@@ -15,7 +16,7 @@ import {
 import type { EntriesOwner, EntryValues } from '../../features/entries/index.ts';
 import { useText } from '../../locales/index.ts';
 import { EmptyEntries } from './components/EmptyEntries.tsx';
-import { EmptyOwnEntries } from './components/EmptyOwnEntries.tsx';
+
 import { EntriesNotice } from './components/EntriesNotice.tsx';
 import { EntryTable } from './components/EntryTable.tsx';
 import { MobileEditEntrySheet } from './components/MobileEditEntrySheet.tsx';
@@ -70,7 +71,7 @@ export const EntriesPage = () => {
 
   const renderOwnEntries = (own: Entry[]) =>
     own.length === 0 ? (
-      <EmptyOwnEntries onAddWeight={openAddWeight} />
+      <NoWeightsYet onAddWeight={openAddWeight} />
     ) : (
       <>
         <div className="lg:hidden">
