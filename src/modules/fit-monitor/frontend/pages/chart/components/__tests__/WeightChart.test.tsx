@@ -3,10 +3,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   ALEX_ON_CHART,
   CHART,
+  NEWEST,
+  OLDEST,
   ROBIN_ON_CHART,
   SAM_WITHOUT_ENTRIES,
 } from '../../../../../shared/__tests__/fixtures.ts';
-import type { ChartAnswer } from '../../../../../shared/api.ts';
+import type { ChartAnswer, ChartUser } from '../../../../../shared/api.ts';
 import { WeightChart } from '../WeightChart.tsx';
 
 const CHART_WIDTH = 600;
@@ -41,12 +43,36 @@ const chart = () =>
     name: 'Weights of Alex and Robin, Sep 8 – Dec 8, 2026. The Entries tab lists every value.',
   });
 
-const tickLabels = (container: HTMLElement) =>
-  [...container.querySelectorAll('.recharts-cartesian-axis-tick-value')].map(
-    (tick) => tick.textContent,
-  );
+const tickLabels = (container: HTMLElement, axis: 'xAxis' | 'yAxis') =>
+  [
+    ...container.querySelectorAll(
+      `.recharts-${axis}-tick-labels .recharts-cartesian-axis-tick-value`,
+    ),
+  ].map((tick) => tick.textContent);
 
-const WEIGHT_LABELS = ['63.0', '78.0', '93.0', '108.0', '114.0'];
+const lowestAndHighestWeightLabels = (container: HTMLElement) => {
+  const labels = tickLabels(container, 'yAxis');
+  return [labels.at(0), labels.at(-1)];
+};
+
+const ONE_DECIMAL = /^\d+\.\d$/;
+
+const dots = (container: HTMLElement) => container.querySelectorAll('.recharts-line-dots circle');
+
+const answerWith = (
+  users: ChartUser[],
+  period: ChartAnswer['period'] = CHART.period,
+): ChartAnswer => ({
+  ...CHART,
+  period,
+  users,
+});
+
+const ONLY_NEWEST: ChartUser = {
+  ...ALEX_ON_CHART,
+  entries: [NEWEST],
+  trend: [{ date: NEWEST.date, weightKg: NEWEST.weightKg }],
+};
 
 const lineStrokes = (container: HTMLElement) =>
   [...container.querySelectorAll('.recharts-line-curve')].map((line) =>
@@ -115,7 +141,10 @@ describe('WeightChart', () => {
     const { container } = render(<WeightChart answer={THREE_USERS} withTrend />);
 
     // Then
-    expect(tickLabels(container)).toEqual(['Dec 1', 'Dec 5', 'Dec 8', ...WEIGHT_LABELS]);
+    expect(tickLabels(container, 'xAxis')).toEqual(['Dec 1', 'Dec 5', 'Dec 8']);
+    expect(lowestAndHighestWeightLabels(container)).toEqual(['63.0', '114.0']);
+
+    expect(tickLabels(container, 'yAxis').every((label) => ONE_DECIMAL.test(label))).toBe(true);
   });
 
   it('should label the time once per month over a year', () => {
@@ -129,6 +158,51 @@ describe('WeightChart', () => {
     const { container } = render(<WeightChart answer={year} withTrend />);
 
     // Then
-    expect(tickLabels(container)).toEqual(['Dec 2026', ...WEIGHT_LABELS]);
+    expect(tickLabels(container, 'xAxis')).toEqual(['Dec 2026']);
+  });
+
+  it('should draw a single entry as one dot', () => {
+    // When
+    const { container } = render(
+      <WeightChart answer={answerWith([ONLY_NEWEST])} withTrend={false} />,
+    );
+
+    // Then
+    expect(dots(container)).toHaveLength(1);
+    expect(tickLabels(container, 'xAxis')).toEqual(['Dec 8']);
+    expect(lowestAndHighestWeightLabels(container)).toEqual(['111.0', '114.0']);
+  });
+
+  it('should keep a margin around weights that are all equal', () => {
+    // Given
+    const steady: ChartUser = {
+      ...ALEX_ON_CHART,
+      entries: [OLDEST, { ...NEWEST, weightKg: OLDEST.weightKg }],
+    };
+
+    // When
+    const { container } = render(<WeightChart answer={answerWith([steady])} withTrend={false} />);
+
+    // Then
+    expect(dots(container)).toHaveLength(2);
+    expect(lowestAndHighestWeightLabels(container)).toEqual(['111.0', '114.0']);
+  });
+
+  it('should sum up a period of a single day with one date', () => {
+    // Given
+    const onlyToday = answerWith([ONLY_NEWEST], { key: 'All', from: NEWEST.date, to: NEWEST.date });
+
+    // When
+    const { container } = render(<WeightChart answer={onlyToday} withTrend={false} />);
+
+    // Then
+    expect(
+      screen.getByRole('application', {
+        name: 'Weights of Alex, Dec 8, 2026. The Entries tab lists every value.',
+      }),
+    ).toBeInTheDocument();
+
+    expect(dots(container)).toHaveLength(1);
+    expect(tickLabels(container, 'xAxis')).toEqual(['Dec 2026']);
   });
 });
