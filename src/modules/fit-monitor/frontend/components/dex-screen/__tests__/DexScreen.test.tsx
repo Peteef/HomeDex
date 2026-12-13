@@ -23,7 +23,10 @@ describe('DexScreen', () => {
   it('should hide its lights from screen readers', () => {
     // When
     const { container } = render(
-      <DexScreen controls={null} wideControls={null}>
+      <DexScreen
+        controls={<button type="button">Control</button>}
+        wideControls={<button type="button">Wide control</button>}
+      >
         <p>Screen content</p>
       </DexScreen>,
     );
