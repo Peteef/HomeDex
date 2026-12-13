@@ -68,22 +68,18 @@ export const ChartPage = () => {
     return <LoadingStatus />;
   };
 
-  const controls = (
-    <div className="contents lg:flex lg:items-center lg:gap-2">
-      <div className="order-last flex basis-full lg:order-none lg:basis-auto">
-        <PeriodButtons period={period} onChoose={setPeriod} />
-      </div>
-      <TrendSwitch on={withTrend} onToggle={setWithTrend} />
-    </div>
-  );
-
   return (
     <Section heading={text.title}>
       <Button className="self-start" onClick={openAddWeight}>
         <Plus size={18} aria-hidden />
         {actions.addWeight}
       </Button>
-      <DexScreen controls={controls}>{renderScreen()}</DexScreen>
+      <DexScreen
+        controls={<TrendSwitch on={withTrend} onToggle={setWithTrend} />}
+        wideControls={<PeriodButtons period={period} onChoose={setPeriod} />}
+      >
+        {renderScreen()}
+      </DexScreen>
     </Section>
   );
 };
