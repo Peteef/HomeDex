@@ -8,6 +8,8 @@ import {
   FIT_MONITOR_PATH,
   entryOnlyThisTestWrites,
   saveEntry,
+  CHART_USER_NAMES,
+  stubChart,
   stubEntries,
 } from './fitMonitor.ts';
 import { E2E_GREETING, fixClock, LATE_EVENING, MORNING, signIn } from './session.ts';
@@ -654,4 +656,148 @@ test.describe('fit monitor entries', () => {
       });
     });
   });
+});
+
+const CHART_LINE = '.recharts-line-curve';
+const USERS_ON_CHART = CHART_USER_NAMES.length;
+
+const periodButton = (page: Page, name: string) =>
+  page.getByRole('group', { name: 'Period' }).getByRole('button', { name, exact: true });
+
+const trendSwitch = (page: Page) => page.getByRole('checkbox', { name: 'Trend' });
+const chartLines = (page: Page) => page.locator(CHART_LINE);
+const tooltip = (page: Page) => page.locator('.recharts-tooltip-wrapper');
+
+const openSampleChart = async (page: Page): Promise<void> => {
+  await stubChart(page);
+  await page.goto(FIT_MONITOR_PATH);
+  await expect(page.getByRole('list', { name: 'Legend' })).toBeVisible();
+};
+
+const pointAtTheLastDate = async (page: Page, testInfo: TestInfo): Promise<void> => {
+  const lastDot = page.locator('.recharts-line-dots').first().locator('circle').last();
+  const box = await lastDot.boundingBox();
+  const x = (box?.x ?? 0) + (box?.width ?? 0) / 2;
+  const y = (box?.y ?? 0) + (box?.height ?? 0) / 2;
+
+  if (isPhone(testInfo)) {
+    await page.touchscreen.tap(x, y);
+  } else {
+    await page.mouse.move(x, y);
+  }
+};
+
+test.describe('fit monitor chart', () => {
+  test.beforeEach(async ({ page }) => {
+    await fixClock(page);
+    await signIn(page);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+  });
+
+  test("should draw everyone's weights and trends on 3M", async ({ page }) => {
+    // When
+    await openSampleChart(page);
+
+    // Then
+    await expect(periodButton(page, '3M')).toHaveAttribute('aria-pressed', 'true');
+    await expect(trendSwitch(page)).toBeChecked();
+    await expect(chartLines(page)).toHaveCount(USERS_ON_CHART * 2);
+
+    await expect(page.getByRole('list', { name: 'Legend' }).getByRole('listitem')).toHaveText(
+      CHART_USER_NAMES,
+    );
+
+    await expect(
+      page.getByRole('application', {
+        name: /^Weights of .+\. The Entries tab lists every value\.$/,
+      }),
+    ).toBeVisible();
+  });
+
+  test('should hide the trend lines when the trend is turned off', async ({ page }) => {
+    // Given
+    await openSampleChart(page);
+
+    // When
+    await page.getByText('Trend', { exact: true }).click();
+
+    // Then
+    await expect(trendSwitch(page)).not.toBeChecked();
+    await expect(chartLines(page)).toHaveCount(USERS_ON_CHART);
+  });
+
+  test('should load the chosen period', async ({ page }) => {
+    // Given
+    await openSampleChart(page);
+
+    // When
+    await periodButton(page, '1M').click();
+
+    // Then
+    await expect(page.getByText('No weights in this period.')).toBeVisible();
+    await expect(periodButton(page, '1M')).toHaveAttribute('aria-pressed', 'true');
+
+    // When
+    await periodButton(page, '1Y').click();
+
+    // Then
+    await expect(chartLines(page)).toHaveCount(USERS_ON_CHART * 2);
+    await expect(periodButton(page, '1Y')).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  test('should show every user of a date when pointing at it', async ({ page }, testInfo) => {
+    // Given
+    await openSampleChart(page);
+
+    // When
+    await pointAtTheLastDate(page, testInfo);
+
+    // Then
+    await expect(tooltip(page)).toBeVisible();
+
+    await expect(tooltip(page).getByRole('listitem')).toHaveText([
+      /^Ash112\.4 kg−0\.4 kgAfter the run$/,
+      /^Misty64\.2 kg−0\.4 kgMorning$/,
+      /^Kim79\.6 kg−0\.4 kg$/,
+    ]);
+
+    await expect(tooltip(page)).toContainText('Tue, Dec 8, 2026');
+  });
+
+  test('should make every control on the chart at least 44 pt large', async ({ page }) => {
+    // Given
+    await openSampleChart(page);
+
+    // When
+    const small = await smallControls(page);
+
+    // Then
+    expect(small).toEqual([]);
+  });
+
+  for (const [time, at] of [
+    ['day', MORNING],
+    ['night', LATE_EVENING],
+  ] as const) {
+    test(`should have no accessibility or colour contrast violations on the chart by ${time}`, async ({
+      page,
+    }, testInfo) => {
+      // Given
+      await fixClock(page, at);
+      await openSampleChart(page);
+      await pointAtTheLastDate(page, testInfo);
+      await expect(tooltip(page)).toBeVisible();
+
+      // When
+      const results = await new AxeBuilder({ page }).analyze();
+
+      // Then
+      expect(results.violations).toEqual([]);
+
+      await testInfo.attach(`chart by ${time}.png`, {
+        body: await page.screenshot({ fullPage: true }),
+        contentType: 'image/png',
+      });
+    });
+  }
 });
