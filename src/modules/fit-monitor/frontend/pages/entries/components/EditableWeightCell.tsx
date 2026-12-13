@@ -18,14 +18,14 @@ export const EditableWeightCell = ({
   onLostSaveFailure,
 }: EditableWeightCellProps) => {
   const text = useText('entries.editableWeightCell');
-  const { formatDate, formatWeight, formatWeightForInput } = useFormat();
+  const { formatDate, formatWeight, formatWeightNumber } = useFormat();
 
   return (
     <td className="p-1 whitespace-nowrap tabular-nums">
       <EditableCell
         label={text.label({ date: formatDate(entry.date) })}
         shown={formatWeight(entry.weightKg)}
-        initialText={formatWeightForInput(entry.weightKg)}
+        initialText={formatWeightNumber(entry.weightKg)}
         inputMode="decimal"
         read={readWeight}
         blocked={blocked}

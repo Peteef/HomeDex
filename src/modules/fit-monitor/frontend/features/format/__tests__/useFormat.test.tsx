@@ -30,13 +30,13 @@ describe('useFormat', () => {
     });
   });
 
-  describe('formatWeightForInput', () => {
+  describe('formatWeightNumber', () => {
     it('should show the number alone with one decimal in English', () => {
       // When
       const { result } = renderHook(useFormat);
 
       // Then
-      expect(result.current.formatWeightForInput(80)).toBe('80.0');
+      expect(result.current.formatWeightNumber(80)).toBe('80.0');
     });
 
     it('should show the number alone with a decimal comma in Polish', async () => {
@@ -47,7 +47,7 @@ describe('useFormat', () => {
       const { result } = renderHook(useFormat);
 
       // Then
-      expect(result.current.formatWeightForInput(127.7)).toBe('127,7');
+      expect(result.current.formatWeightNumber(127.7)).toBe('127,7');
     });
   });
 
@@ -112,6 +112,78 @@ describe('useFormat', () => {
 
       // Then
       expect(result.current.formatDate('2026-12-08')).toBe('wt., 8 gru 2026');
+    });
+  });
+
+  describe('formatDayTick', () => {
+    it('should show the short month and day', async () => {
+      // Given
+      const english = renderHook(useFormat).result.current;
+      await inPolish();
+
+      // When
+      const polish = renderHook(useFormat).result.current;
+
+      // Then
+      expect(english.formatDayTick(Date.UTC(2026, 11, 8))).toBe('Dec 8');
+      expect(polish.formatDayTick(Date.UTC(2026, 11, 8))).toBe('8 gru');
+    });
+  });
+
+  describe('formatMonthTick', () => {
+    it('should show the short month and the year', async () => {
+      // Given
+      const english = renderHook(useFormat).result.current;
+      await inPolish();
+
+      // When
+      const polish = renderHook(useFormat).result.current;
+
+      // Then
+      expect(english.formatMonthTick(Date.UTC(2026, 11, 8))).toBe('Dec 2026');
+      expect(polish.formatMonthTick(Date.UTC(2026, 11, 8))).toBe('gru 2026');
+    });
+  });
+
+  describe('formatPeriod', () => {
+    it('should show the first and the last day of the period', async () => {
+      // Given
+      const english = renderHook(useFormat).result.current;
+      await inPolish();
+
+      // When
+      const polish = renderHook(useFormat).result.current;
+
+      // Then
+      expect(english.formatPeriod('2026-09-08', '2026-12-08')).toBe(
+        'Sep 8\u2009–\u2009Dec 8, 2026',
+      );
+
+      expect(polish.formatPeriod('2026-09-08', '2026-12-08')).toBe('8 wrz–8 gru 2026');
+    });
+
+    it('should show one date when the period starts and ends on the same day', () => {
+      // When
+      const { result } = renderHook(useFormat);
+
+      // Then
+      expect(result.current.formatPeriod('2026-12-08', '2026-12-08')).toBe('Dec 8, 2026');
+    });
+  });
+
+  describe('formatNames', () => {
+    it('should join the names as a list of the language', async () => {
+      // Given
+      const english = renderHook(useFormat).result.current;
+      await inPolish();
+
+      // When
+      const polish = renderHook(useFormat).result.current;
+
+      // Then
+      expect(english.formatNames(['Alex', 'Robin'])).toBe('Alex and Robin');
+      expect(english.formatNames(['Alex', 'Robin', 'Sam'])).toBe('Alex, Robin, and Sam');
+      expect(polish.formatNames(['Alex', 'Robin', 'Sam'])).toBe('Alex, Robin i Sam');
     });
   });
 

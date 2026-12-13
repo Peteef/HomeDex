@@ -31,7 +31,7 @@ const fieldErrorsAfterFirstSave = (form: EditEntryForm | null): EntryFieldErrors
 export const useEditEntryForm = () => {
   const save = useSaveEntry();
   const { reset: forgetSaveFailure } = save;
-  const { formatWeightForInput } = useFormat();
+  const { formatWeightNumber } = useFormat();
   const [form, setForm] = useState<EditEntryForm | null>(null);
 
   const errors: EditEntryErrors = {
@@ -44,7 +44,7 @@ export const useEditEntryForm = () => {
 
     setForm({
       entry,
-      weight: formatWeightForInput(entry.weightKg),
+      weight: formatWeightNumber(entry.weightKg),
       note: entry.note ?? '',
       submitted: false,
     });

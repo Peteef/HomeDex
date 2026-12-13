@@ -9,13 +9,14 @@ import {
 } from 'recharts';
 import type { TooltipContentProps } from 'recharts';
 import type { ChartAnswer, ChartUser } from '../../../../shared/api.ts';
+import type { Period } from '../../../../shared/periods.ts';
 import { seriesColour } from '../../../components/series/seriesColours.ts';
+import { useFormat } from '../../../features/format/index.ts';
 import { useText } from '../../../locales/index.ts';
 import { firstTimeOfEachLabel } from '../internal/axisTicks.ts';
 import { chartRows, weighInsOn } from '../internal/chartRows.ts';
 import { hasEntriesInPeriod } from '../internal/chartUsers.ts';
 import type { ChartRow } from '../internal/chartRows.ts';
-import { useChartFormat } from '../internal/useChartFormat.ts';
 import { ChartTooltip } from './ChartTooltip.tsx';
 
 export interface WeightChartProps {
@@ -23,6 +24,7 @@ export interface WeightChartProps {
   withTrend: boolean;
 }
 
+const PERIODS_WITH_MONTH_TICKS: Period[] = ['1Y', 'All'];
 const WEIGHT_MARGIN_KG = 1;
 const WEIGHT_LINE_WIDTH = 1.5;
 const TREND_LINE_WIDTH = 3.5;
@@ -73,10 +75,16 @@ const trendLine = ({ id, colour }: ChartUser) => (
 
 export const WeightChart = ({ answer: { period, users }, withTrend }: WeightChartProps) => {
   const text = useText('chart.weightChart');
-  const { tickFormatOf, formatAxisWeight, formatNames, formatPeriod } = useChartFormat();
+
+  const { formatDayTick, formatMonthTick, formatNames, formatPeriod, formatWeightNumber } =
+    useFormat();
+
   const drawnUsers = users.filter(hasEntriesInPeriod);
   const rows = chartRows(drawnUsers, withTrend);
-  const formatTick = tickFormatOf(period.key);
+
+  const formatTick = PERIODS_WITH_MONTH_TICKS.includes(period.key)
+    ? formatMonthTick
+    : formatDayTick;
 
   const ticks = firstTimeOfEachLabel(
     rows.map(({ time }) => time),
@@ -112,7 +120,7 @@ export const WeightChart = ({ answer: { period, users }, withTrend }: WeightChar
           <YAxis
             domain={[lowestWeightTick, highestWeightTick]}
             allowDecimals={false}
-            tickFormatter={formatAxisWeight}
+            tickFormatter={formatWeightNumber}
             tick={AXIS_TICK}
             stroke={AXIS_LINE_COLOUR}
             width="auto"
