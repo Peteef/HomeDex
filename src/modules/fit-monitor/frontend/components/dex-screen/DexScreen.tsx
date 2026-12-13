@@ -1,8 +1,8 @@
-import type { ReactNode } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 
 export interface DexScreenProps {
-  controls: ReactNode;
-  wideControls: ReactNode;
+  controls: ReactElement;
+  wideControls: ReactElement;
   children: ReactNode;
 }
 
