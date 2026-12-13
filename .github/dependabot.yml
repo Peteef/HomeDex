@@ -14,9 +14,9 @@ updates:
       # Listed first because a dependency joins the first group that matches it.
       i18next:
         patterns: ['i18next', 'react-i18next']
-      # Recharts needs react-is, whose major must match React's.
+      # Recharts needs react-is, whose major must match React's; the React types move with them.
       react:
-        patterns: ['react', 'react-dom', 'react-is']
+        patterns: ['react', 'react-dom', 'react-is', '@types/react', '@types/react-dom']
       production:
         dependency-type: production
         update-types: [minor, patch]
