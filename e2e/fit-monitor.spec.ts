@@ -665,11 +665,7 @@ const trendSwitchLabel = (page: Page) => page.locator('label').filter({ has: tre
 const chartLines = (page: Page) => page.locator('.recharts-line-curve');
 
 const firstWeightLine = (page: Page) =>
-  page
-    .locator('.recharts-line')
-    .filter({ has: page.locator('.recharts-line-dots') })
-    .first()
-    .locator('.recharts-line-curve');
+  page.locator('.recharts-line-curve[stroke-width="1.5"]').first();
 
 const tooltip = (page: Page) => page.locator('.recharts-tooltip-wrapper');
 
