@@ -1,4 +1,5 @@
 import { fakeApi, ok, status, withProviders } from '#platform/frontend/testing';
+import type { FakeResponse } from '#platform/frontend/testing';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { Outlet, Route, Routes } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
@@ -166,5 +167,37 @@ describe('ChartPage', () => {
 
     // Then
     expect(await screen.findByRole('list', { name: 'Legend' })).toBeInTheDocument();
+  });
+
+  it('should keep the chart while the next period loads', async () => {
+    // Given
+    renderPage({
+      [ROUTES.chart3M]: ok(CHART),
+      [ROUTES.chart1Y]: () => new Promise<FakeResponse>(() => undefined),
+    });
+
+    const legend = await screen.findByRole('list', { name: 'Legend' });
+
+    // When
+    fireEvent.click(periodButton('1Y'));
+
+    // Then
+    expect(screen.getByRole('list', { name: 'Legend' })).toBe(legend);
+    expect(legend.parentElement).toHaveAttribute('aria-busy', 'true');
+    expect(screen.queryByText('Loading…')).not.toBeInTheDocument();
+  });
+
+  it('should say so when the next period fails to load', async () => {
+    // Given
+    renderPage({ [ROUTES.chart3M]: ok(CHART), [ROUTES.chart1Y]: status(500) });
+    const legend = await screen.findByRole('list', { name: 'Legend' });
+    expect(legend.parentElement).toHaveAttribute('aria-busy', 'false');
+
+    // When
+    fireEvent.click(periodButton('1Y'));
+
+    // Then
+    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't load the chart.");
+    expect(screen.queryByRole('list', { name: 'Legend' })).not.toBeInTheDocument();
   });
 });
