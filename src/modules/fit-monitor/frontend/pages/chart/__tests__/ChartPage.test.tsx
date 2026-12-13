@@ -183,7 +183,7 @@ describe('ChartPage', () => {
 
     // Then
     expect(screen.getByRole('list', { name: 'Legend' })).toBe(legend);
-    expect(legend.parentElement).toHaveAttribute('aria-busy', 'true');
+    expect(legend.closest('[aria-busy]')).toHaveAttribute('aria-busy', 'true');
     expect(screen.queryByText('Loading…')).not.toBeInTheDocument();
   });
 
@@ -191,7 +191,7 @@ describe('ChartPage', () => {
     // Given
     renderPage({ [ROUTES.chart3M]: ok(CHART), [ROUTES.chart1Y]: status(500) });
     const legend = await screen.findByRole('list', { name: 'Legend' });
-    expect(legend.parentElement).toHaveAttribute('aria-busy', 'false');
+    expect(legend.closest('[aria-busy]')).toHaveAttribute('aria-busy', 'false');
 
     // When
     fireEvent.click(periodButton('1Y'));
