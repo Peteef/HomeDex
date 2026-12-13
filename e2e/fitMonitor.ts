@@ -87,7 +87,7 @@ const PERIOD_WITHOUT_ENTRIES = '1M';
 const TREND_ABOVE_WEIGHT_KG = 0.2;
 const CHANGE_SINCE_PREVIOUS_KG = -0.4;
 
-export const CHART_USER_NAMES = [E2E_USER.username, E2E_SECOND_USER.username, 'Kim'];
+const CHART_USER_NAMES = ['Alex', 'Sam', 'Kim'];
 
 const chartUser = (
   index: number,
