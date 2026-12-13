@@ -663,7 +663,14 @@ const periodButton = (page: Page, name: string) =>
 const trendSwitch = (page: Page) => page.getByRole('checkbox', { name: 'Trend' });
 const trendSwitchLabel = (page: Page) => page.locator('label').filter({ has: trendSwitch(page) });
 const chartLines = (page: Page) => page.locator('.recharts-line-curve');
-const firstWeightLine = (page: Page) => chartLines(page).nth(3);
+
+const firstWeightLine = (page: Page) =>
+  page
+    .locator('.recharts-line')
+    .filter({ has: page.locator('.recharts-line-dots') })
+    .first()
+    .locator('.recharts-line-curve');
+
 const tooltip = (page: Page) => page.locator('.recharts-tooltip-wrapper');
 
 const openSampleChart = async (page: Page): Promise<void> => {
