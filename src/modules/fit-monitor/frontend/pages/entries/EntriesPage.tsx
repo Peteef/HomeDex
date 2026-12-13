@@ -16,7 +16,6 @@ import {
 import type { EntriesOwner, EntryValues } from '../../features/entries/index.ts';
 import { useText } from '../../locales/index.ts';
 import { EmptyEntries } from './components/EmptyEntries.tsx';
-
 import { EntriesNotice } from './components/EntriesNotice.tsx';
 import { EntryTable } from './components/EntryTable.tsx';
 import { MobileEditEntrySheet } from './components/MobileEditEntrySheet.tsx';
