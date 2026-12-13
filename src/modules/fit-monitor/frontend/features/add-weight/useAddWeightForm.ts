@@ -6,7 +6,7 @@ import type {
   DateCheck,
   DateLimits,
 } from '../../components/add-weight-dialog/AddWeightDialog.tsx';
-import { includeIf } from '#platform/shared';
+import { applyIfNotNull, includeIf } from '#platform/shared';
 import { useCallback, useState } from 'react';
 import { useEntries, useSaveEntry, YOU } from '../entries/index.ts';
 import { useStatus } from '../status/index.ts';
@@ -50,7 +50,8 @@ export const useAddWeightForm = () => {
   const today = status.data?.today ?? ownEntries.data?.today ?? null;
   const dateCheck = dateCheckOf(ownEntries);
   const values: AddWeightValues = { date: today ?? '', weight: '', note: '', ...form?.edited };
-  const reading = today === null ? null : readAddWeight(values, today);
+  const readWithToday = (knownToday: string) => readAddWeight(values, knownToday);
+  const reading = applyIfNotNull(today, readWithToday);
 
   const errors: AddWeightErrors = {
     ...fieldErrorsAfterFirstSave(form, reading),

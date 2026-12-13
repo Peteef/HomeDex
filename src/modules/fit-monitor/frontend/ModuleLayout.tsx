@@ -1,5 +1,6 @@
 import { ModulePage, ModuleTabs } from '#platform/frontend';
 import type { ModuleTab } from '#platform/frontend';
+import { applyIfNotNull } from '#platform/shared';
 import { ChartLine, List } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useMemo } from 'react';
@@ -31,8 +32,7 @@ export const ModuleLayout = () => {
     icon: VIEW_ICONS[view],
   }));
 
-  const replacedWeight =
-    addWeight.replacedWeightKg === null ? null : formatWeight(addWeight.replacedWeightKg);
+  const replacedWeight = applyIfNotNull(addWeight.replacedWeightKg, formatWeight);
 
   return (
     <ModulePage title={text.title} wide>
