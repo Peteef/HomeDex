@@ -1,4 +1,5 @@
 import { Button, LoadFailed, LoadingStatus } from '#platform/frontend';
+import { valueIf } from '#platform/shared';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import type { ChartAnswer } from '../../../shared/api.ts';
@@ -16,6 +17,8 @@ import { PeriodButtons } from './components/PeriodButtons.tsx';
 import { TrendSwitch } from './components/TrendSwitch.tsx';
 import { WeightChart } from './components/WeightChart.tsx';
 import { hasAnyEntry, hasEntriesInPeriod } from './internal/chartUsers.ts';
+
+const LOADING_NEXT_PERIOD_CLASSES = 'opacity-50';
 
 export const ChartPage = () => {
   const text = useText('chart');
@@ -48,7 +51,14 @@ export const ChartPage = () => {
 
   const renderScreen = () => {
     if (chart.data !== undefined) {
-      return renderAnswer(chart.data);
+      return (
+        <div
+          aria-busy={chart.isPlaceholderData}
+          className={valueIf(chart.isPlaceholderData, LOADING_NEXT_PERIOD_CLASSES)}
+        >
+          {renderAnswer(chart.data)}
+        </div>
+      );
     }
 
     if (chart.isError) {
