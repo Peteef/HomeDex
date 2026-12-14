@@ -17,6 +17,7 @@ import { firstTimeOfEachLabel } from '../internal/axisTicks.ts';
 import { chartRows, weighInsOn } from '../internal/chartRows.ts';
 import { hasEntriesInPeriod } from '../internal/chartUsers.ts';
 import type { ChartRow } from '../internal/chartRows.ts';
+import { trendVariantProps, weightVariantProps } from '../internal/trendVariants.ts';
 import { ChartTooltip } from './ChartTooltip.tsx';
 
 export interface WeightChartProps {
@@ -57,6 +58,7 @@ const weightLine = ({ id, colour }: ChartUser) => {
       activeDot={{ r: ACTIVE_DOT_RADIUS, fill: stroke, stroke: ACTIVE_DOT_RING, strokeWidth: 2 }}
       connectNulls
       isAnimationActive={false}
+      {...weightVariantProps()}
     />
   );
 };
@@ -72,6 +74,7 @@ const trendLine = ({ id, colour }: ChartUser) => (
     activeDot={false}
     connectNulls
     isAnimationActive={false}
+    {...trendVariantProps(seriesColour(colour))}
   />
 );
 
