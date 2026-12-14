@@ -10,6 +10,7 @@ import {
   saveEntry,
   stubChart,
   stubEntries,
+  stubOneUserChart,
 } from './fitMonitor.ts';
 import { E2E_GREETING, fixClock, LATE_EVENING, MORNING, signIn } from './session.ts';
 
@@ -731,6 +732,24 @@ const gapsBetweenTimeLabels = async (page: Page): Promise<number[]> => {
   return middles.slice(1).map((middle, index) => middle - (middles[index] ?? NaN));
 };
 
+const TEN_YEARS = { key: 'All', from: '2016-12-08', to: '2026-12-08' };
+
+const gapsBetweenMonthLabels = async (page: Page, locale: string): Promise<number[]> => {
+  const monthFormat = new Intl.DateTimeFormat(locale, {
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+
+  const monthsOfTenYears = Array.from({ length: 120 }, (_, index) =>
+    monthFormat.format(Date.UTC(2017, index)),
+  );
+
+  const texts = await timeLabels(page).allTextContents();
+  const months = texts.map((text) => monthsOfTenYears.indexOf(text));
+  return months.slice(1).map((month, index) => month - (months[index] ?? NaN));
+};
+
 const CHART_RIGHT_MARGIN = 24;
 
 const pointAtTheLastDate = async (page: Page, testInfo: TestInfo): Promise<void> => {
@@ -867,6 +886,45 @@ test.describe('fit monitor chart', () => {
 
         // Then
         await expect(timeLabels(page).last()).toHaveText(/2026$/);
+
+        await expect(async () => {
+          await expectReadableTimeLabels(page);
+        }).toPass();
+      });
+
+      test('should leave the same number of months between the labels of ten years', async ({
+        page,
+      }) => {
+        // Given
+        await stubEntries(page);
+        await stubOneUserChart(page, TEN_YEARS);
+
+        // When
+        await page.goto(FIT_MONITOR_PATH);
+
+        // Then
+        await expect(timeLabels(page).last()).toHaveText(/2026$/);
+
+        await expect(async () => {
+          await expectReadableTimeLabels(page);
+          const gaps = new Set(await gapsBetweenMonthLabels(page, locale));
+          expect(gaps.size).toBe(1);
+          expect(Math.min(...gaps)).toBeGreaterThan(0);
+        }).toPass();
+      });
+
+      test('should not cut the first label of a year that starts with a month', async ({
+        page,
+      }) => {
+        // Given
+        await stubEntries(page);
+        await stubOneUserChart(page, { key: '1Y', from: '2025-12-01', to: '2026-12-01' });
+
+        // When
+        await page.goto(FIT_MONITOR_PATH);
+
+        // Then
+        await expect(timeLabels(page).first()).toHaveText(/2025$/);
 
         await expect(async () => {
           await expectReadableTimeLabels(page);
