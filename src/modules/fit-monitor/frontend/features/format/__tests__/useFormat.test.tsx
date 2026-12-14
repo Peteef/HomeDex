@@ -51,6 +51,16 @@ describe('useFormat', () => {
     });
   });
 
+  describe('formatWholeWeightNumber', () => {
+    it('should show the number alone without a decimal', () => {
+      // When
+      const { result } = renderHook(useFormat);
+
+      // Then
+      expect(result.current.formatWholeWeightNumber(80)).toBe('80');
+    });
+  });
+
   describe('formatChange', () => {
     it('should show a loss with the minus sign and a gain with a plus in English', () => {
       // When

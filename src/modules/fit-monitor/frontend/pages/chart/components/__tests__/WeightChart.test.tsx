@@ -51,13 +51,6 @@ const tickLabels = (container: HTMLElement, axis: 'xAxis' | 'yAxis') =>
     ),
   ].map((tick) => tick.textContent);
 
-const lowestAndHighestWeightLabels = (container: HTMLElement) => {
-  const labels = tickLabels(container, 'yAxis');
-  return [labels.at(0), labels.at(-1)];
-};
-
-const ONE_DECIMAL = /^\d+\.\d$/;
-
 const pointColours = (container: HTMLElement) =>
   [...container.querySelectorAll('.recharts-line-dots circle')].map((point) =>
     point.getAttribute('fill'),
@@ -184,15 +177,13 @@ describe('WeightChart', () => {
     expect(activePointColours(container)).toEqual(['var(--color-dex-series-2)']);
   });
 
-  it('should label each entry date by day and the weights with one decimal', () => {
+  it('should label each entry date by day and the weights with round whole numbers', () => {
     // When
     const { container } = render(<WeightChart answer={THREE_USERS} withTrend />);
 
     // Then
     expect(tickLabels(container, 'xAxis')).toEqual(['Dec 1', 'Dec 5', 'Dec 8']);
-    expect(lowestAndHighestWeightLabels(container)).toEqual(['63.0', '114.0']);
-
-    expect(tickLabels(container, 'yAxis').every((label) => ONE_DECIMAL.test(label))).toBe(true);
+    expect(tickLabels(container, 'yAxis')).toEqual(['60', '80', '100', '120']);
   });
 
   it('should label the time once per month over a year', () => {
@@ -216,10 +207,18 @@ describe('WeightChart', () => {
     // Then
     expect(pointColours(container)).toEqual(['var(--color-dex-series-1)']);
     expect(tickLabels(container, 'xAxis')).toEqual(['Dec 8']);
-    expect(lowestAndHighestWeightLabels(container)).toEqual(['111.0', '114.0']);
+
+    expect(tickLabels(container, 'yAxis')).toEqual([
+      '111.0',
+      '111.5',
+      '112.0',
+      '112.5',
+      '113.0',
+      '113.5',
+    ]);
   });
 
-  it('should keep a margin around weights that are all equal', () => {
+  it('should label weights that are all equal in half kilograms around them', () => {
     // Given
     const steady: ChartUser = {
       ...ALEX_ON_CHART,
@@ -230,7 +229,14 @@ describe('WeightChart', () => {
     const { container } = render(<WeightChart answer={answerWith([steady])} withTrend={false} />);
 
     // Then
-    expect(lowestAndHighestWeightLabels(container)).toEqual(['111.0', '114.0']);
+    expect(tickLabels(container, 'yAxis')).toEqual([
+      '111.5',
+      '112.0',
+      '112.5',
+      '113.0',
+      '113.5',
+      '114.0',
+    ]);
   });
 
   it('should sum up a period of a single day with one date', () => {

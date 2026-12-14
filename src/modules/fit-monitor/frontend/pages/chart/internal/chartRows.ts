@@ -48,6 +48,12 @@ export const chartRows = (users: ChartUser[], withTrend: boolean): ChartRow[] =>
   }));
 };
 
+export const weightsDrawnIn = (rows: ChartRow[]): number[] =>
+  rows.flatMap(({ entries, trends }) => [
+    ...Object.values(entries).map(({ weightKg }) => weightKg),
+    ...Object.values(trends),
+  ]);
+
 export const weighInsOn = (row: ChartRow, users: ShownUser[]): WeighIn[] =>
   users.flatMap((user) => {
     const entry = row.entries[user.id];

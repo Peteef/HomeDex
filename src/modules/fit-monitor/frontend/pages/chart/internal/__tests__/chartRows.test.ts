@@ -10,7 +10,7 @@ import {
   SAM,
 } from '../../../../../shared/__tests__/fixtures.ts';
 import type { ChartUser } from '../../../../../shared/api.ts';
-import { chartRows, weighInsOn } from '../chartRows.ts';
+import { chartRows, weighInsOn, weightsDrawnIn } from '../chartRows.ts';
 
 const ROBIN_ON_ALEX_DAYS: ChartUser = {
   ...ROBIN_ON_CHART,
@@ -86,6 +86,24 @@ describe('chart rows', () => {
     it('should give no rows when nobody has entries', () => {
       // When / Then
       expect(chartRows([], true)).toEqual([]);
+    });
+  });
+
+  describe('weightsDrawnIn', () => {
+    it('should give the weights and the trend of every row', () => {
+      // When
+      const weights = weightsDrawnIn(chartRows([ALEX_ON_CHART], true));
+
+      // Then
+      expect(weights).toEqual([112.8, 112.8, 112.4, 112.6]);
+    });
+
+    it('should leave the trend out when it is off', () => {
+      // When
+      const weights = weightsDrawnIn(chartRows([ALEX_ON_CHART], false));
+
+      // Then
+      expect(weights).toEqual([112.8, 112.4]);
     });
   });
 
