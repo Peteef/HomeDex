@@ -17,7 +17,7 @@ export const PeriodButtons = ({ period, onChoose }: PeriodButtonsProps) => {
   const text = useText('chart.periodButtons');
 
   return (
-    <div role="group" aria-label={text.label} className="flex grow gap-1 lg:grow-0">
+    <div role="group" aria-label={text.label} className="flex gap-1">
       {PERIODS.map((each) => (
         <button
           key={each}

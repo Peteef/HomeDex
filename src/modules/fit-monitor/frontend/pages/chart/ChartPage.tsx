@@ -70,7 +70,7 @@ export const ChartPage = () => {
   return (
     <Section heading={text.title}>
       <div className="flex flex-wrap items-center gap-2">
-        <div className="flex basis-full lg:basis-auto">
+        <div className="basis-full lg:basis-auto">
           <PeriodButtons period={period} onChoose={setPeriod} />
         </div>
         <TrendSwitch on={withTrend} onToggle={setWithTrend} />

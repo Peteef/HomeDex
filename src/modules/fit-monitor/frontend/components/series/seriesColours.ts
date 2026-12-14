@@ -11,3 +11,6 @@ const [FIRST_SERIES_COLOUR] = SERIES_COLOURS;
 
 export const seriesColour = (colour: number): string =>
   SERIES_COLOURS[colour - 1] ?? FIRST_SERIES_COLOUR;
+
+export const trendColour = (colour: number): string =>
+  `color-mix(in srgb, ${seriesColour(colour)} 50%, var(--color-dex-ink))`;
