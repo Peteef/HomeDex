@@ -926,6 +926,9 @@ test.describe('fit monitor chart', () => {
 
     await expect(tooltip(page)).toContainText('Tue, Dec 8, 2026');
     await expect(chart(page).locator('.recharts-active-dot')).toHaveCount(3);
+    const region = page.getByRole('region', { name: 'Chart' });
+    await expect(region.locator('title').filter({ hasText: /\S/ })).toHaveCount(0);
+    await expect(region.locator('[title]')).toHaveCount(0);
   });
 
   test('should make every control on the chart at least 44 pt large', async ({ page }) => {
