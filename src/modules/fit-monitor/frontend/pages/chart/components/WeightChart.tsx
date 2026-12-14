@@ -14,9 +14,10 @@ import { seriesColour, trendColour } from '../../../components/series/seriesColo
 import { useFormat } from '../../../features/format/index.ts';
 import { useText } from '../../../locales/index.ts';
 import { firstTimeOfEachLabel } from '../internal/axisTicks.ts';
-import { chartRows, weighInsOn } from '../internal/chartRows.ts';
+import { chartRows, weighInsOn, weightsDrawnIn } from '../internal/chartRows.ts';
 import type { ChartRow } from '../internal/chartRows.ts';
 import { hasEntriesInPeriod, hasSingleEntryInPeriod } from '../internal/chartUsers.ts';
+import { weightTicks } from '../internal/weightTicks.ts';
 import { ChartTooltip } from './ChartTooltip.tsx';
 
 export interface WeightChartProps {
@@ -25,7 +26,6 @@ export interface WeightChartProps {
 }
 
 const PERIODS_WITH_MONTH_TICKS: Period[] = ['1Y', 'All'];
-const WEIGHT_MARGIN_KG = 1;
 const WEIGHT_LINE_WIDTH = 2;
 const TREND_LINE_WIDTH = 1.5;
 const TREND_DASHES = '6 4';
@@ -37,12 +37,6 @@ const AXIS_TICK = { fill: 'var(--color-dex-ink-muted)', fontSize: 12 };
 const AXIS_LINE_COLOUR = 'var(--color-dex-line)';
 const CURSOR = { stroke: 'var(--color-dex-field-border)' };
 const ACTIVE_POINT_RING = 'var(--color-dex-paper)';
-
-const lowestWeightTick = (lowestWeight: number): number =>
-  Math.floor(lowestWeight - WEIGHT_MARGIN_KG);
-
-const highestWeightTick = (highestWeight: number): number =>
-  Math.ceil(highestWeight + WEIGHT_MARGIN_KG);
 
 const hasTrendLine = ({ trend }: ChartUser): boolean => trend.length > 1;
 
@@ -85,20 +79,32 @@ const trendLine = ({ id, colour }: ChartUser) => (
 export const WeightChart = ({ answer: { period, users }, withTrend }: WeightChartProps) => {
   const text = useText('chart.weightChart');
 
-  const { formatDayTick, formatMonthTick, formatNames, formatPeriod, formatWeightNumber } =
-    useFormat();
+  const {
+    formatDayTick,
+    formatMonthTick,
+    formatNames,
+    formatPeriod,
+    formatWeightNumber,
+    formatWholeWeightNumber,
+  } = useFormat();
 
   const drawnUsers = users.filter(hasEntriesInPeriod);
   const rows = chartRows(drawnUsers, withTrend);
 
-  const formatTick = PERIODS_WITH_MONTH_TICKS.includes(period.key)
+  const formatTimeTick = PERIODS_WITH_MONTH_TICKS.includes(period.key)
     ? formatMonthTick
     : formatDayTick;
 
-  const ticks = firstTimeOfEachLabel(
+  const timeTicks = firstTimeOfEachLabel(
     rows.map(({ time }) => time),
-    formatTick,
+    formatTimeTick,
   );
+
+  const kgTicks = weightTicks(weightsDrawnIn(rows));
+
+  const formatKgTick = kgTicks.every(Number.isInteger)
+    ? formatWholeWeightNumber
+    : formatWeightNumber;
 
   const summary = text.summary({
     names: formatNames(drawnUsers.map(({ username }) => username)),
@@ -120,16 +126,16 @@ export const WeightChart = ({ answer: { period, users }, withTrend }: WeightChar
             type="number"
             scale="time"
             domain={[Date.parse(period.from), Date.parse(period.to)]}
-            ticks={ticks}
-            tickFormatter={formatTick}
+            ticks={timeTicks}
+            tickFormatter={formatTimeTick}
             minTickGap={MIN_TICK_GAP}
             tick={AXIS_TICK}
             stroke={AXIS_LINE_COLOUR}
           />
           <YAxis
-            domain={[lowestWeightTick, highestWeightTick]}
-            allowDecimals={false}
-            tickFormatter={formatWeightNumber}
+            domain={[Math.min(...kgTicks), Math.max(...kgTicks)]}
+            ticks={kgTicks}
+            tickFormatter={formatKgTick}
             tick={AXIS_TICK}
             stroke={AXIS_LINE_COLOUR}
             width="auto"

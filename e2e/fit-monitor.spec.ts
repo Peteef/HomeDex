@@ -668,6 +668,10 @@ const weightLines = (page: Page) =>
   chart(page).locator('.recharts-line-curve:not([stroke-dasharray])');
 
 const trendLines = (page: Page) => chart(page).locator('.recharts-line-curve[stroke-dasharray]');
+
+const weightAxisLabels = (page: Page) =>
+  chart(page).locator('.recharts-yAxis-tick-labels .recharts-cartesian-axis-tick-value');
+
 const tooltip = (page: Page) => page.locator('.recharts-tooltip-wrapper');
 
 const openSampleChart = async (page: Page): Promise<void> => {
@@ -711,6 +715,8 @@ test.describe('fit monitor chart', () => {
     await expect(trendSwitch(page)).toBeChecked();
     await expect(weightLines(page)).toHaveCount(3);
     await expect(trendLines(page)).toHaveCount(3);
+
+    await expect(weightAxisLabels(page)).toHaveText(['60', '80', '100', '120']);
 
     await expect(page.getByRole('list', { name: 'Legend' }).getByRole('listitem')).toHaveText([
       'Alex',

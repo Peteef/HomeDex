@@ -12,6 +12,11 @@ const WEIGHT_FORMAT: Intl.NumberFormatOptions = {
   unit: 'kilogram',
 };
 
+const WHOLE_NUMBER_FORMAT: Intl.NumberFormatOptions = {
+  maximumFractionDigits: 0,
+  useGrouping: false,
+};
+
 const CHANGE_FORMAT: Intl.NumberFormatOptions = { ...WEIGHT_FORMAT, signDisplay: 'exceptZero' };
 
 const TIME_ZONE_OF_PARSED_CALENDAR_DATES = 'UTC';
@@ -54,6 +59,7 @@ const withMinusSign = ({ type, value }: Intl.NumberFormatPart): string =>
 interface Format {
   formatWeight: (weightKg: number) => string;
   formatWeightNumber: (weightKg: number) => string;
+  formatWholeWeightNumber: (weightKg: number) => string;
   formatChange: (changeKg: number | null) => string;
   formatDate: (date: string) => string;
   formatDayTick: (time: number) => string;
@@ -64,6 +70,7 @@ interface Format {
 
 const formatOf = (language: string): Format => {
   const numberFormat = new Intl.NumberFormat(language, NUMBER_FORMAT);
+  const wholeNumberFormat = new Intl.NumberFormat(language, WHOLE_NUMBER_FORMAT);
   const weightFormat = new Intl.NumberFormat(language, WEIGHT_FORMAT);
   const changeFormat = new Intl.NumberFormat(language, CHANGE_FORMAT);
   const dateFormat = new Intl.DateTimeFormat(language, DATE_FORMAT);
@@ -75,6 +82,8 @@ const formatOf = (language: string): Format => {
   const formatWeight = (weightKg: number): string => weightFormat.format(weightKg);
 
   const formatWeightNumber = (weightKg: number): string => numberFormat.format(weightKg);
+
+  const formatWholeWeightNumber = (weightKg: number): string => wholeNumberFormat.format(weightKg);
 
   const formatChange = (changeKg: number | null): string => {
     if (changeKg === null) {
@@ -98,6 +107,7 @@ const formatOf = (language: string): Format => {
   return {
     formatWeight,
     formatWeightNumber,
+    formatWholeWeightNumber,
     formatChange,
     formatDate,
     formatDayTick,
