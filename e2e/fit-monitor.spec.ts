@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
-import type { Page, TestInfo } from '@playwright/test';
+import type { Locator, Page, TestInfo } from '@playwright/test';
 import { E2E_SECOND_USER, PROJECTS } from './fixtures.ts';
 import {
   deleteEntry,
@@ -681,6 +681,18 @@ const openSampleChart = async (page: Page): Promise<void> => {
   await expect(weightLines(page)).toHaveCount(3);
 };
 
+const middleOf = (control: Locator): Promise<number> =>
+  control.evaluate((element) => {
+    const { top, height } = element.getBoundingClientRect();
+    return Math.round(top + height / 2);
+  });
+
+const controlRows = async (page: Page) => ({
+  periods: await middleOf(page.getByRole('group', { name: 'Period' })),
+  trend: await middleOf(trendSwitchLabel(page)),
+  addWeight: await middleOf(page.getByRole('button', { name: ADD_WEIGHT })),
+});
+
 const CHART_RIGHT_MARGIN = 12;
 
 const pointAtTheLastDate = async (page: Page, testInfo: TestInfo): Promise<void> => {
@@ -735,7 +747,7 @@ test.describe('fit monitor chart', () => {
     ['day', MORNING, 'rgb(193, 21, 64)', 'color(srgb 0.462745 0.105882 0.172549)'],
     ['night', LATE_EVENING, 'rgb(242, 140, 140)', 'color(srgb 0.956863 0.739216 0.705882)'],
   ] as const) {
-    test(`should draw the first user's weights in their colour and the trend in a deeper shade by ${time}`, async ({
+    test(`should draw the first user's weights in their colour and the trend in it mixed with the text colour by ${time}`, async ({
       page,
     }) => {
       // Given
@@ -749,6 +761,45 @@ test.describe('fit monitor chart', () => {
       await expect(trendLines(page).first()).toHaveCSS('stroke', trendColour);
     });
   }
+
+  test('should show every control above the chart in one row on desktop', async ({
+    page,
+  }, testInfo) => {
+    test.skip(isPhone(testInfo), 'Phones show two rows');
+
+    // When
+    await openSampleChart(page);
+
+    // Then
+    const { periods, trend, addWeight } = await controlRows(page);
+    expect(trend).toBe(periods);
+    expect(addWeight).toBe(periods);
+  });
+
+  test('should show the periods above the trend switch and Add weight on a phone', async ({
+    page,
+  }, testInfo) => {
+    test.skip(!isPhone(testInfo), 'Desktops show one row');
+
+    // When
+    await openSampleChart(page);
+
+    // Then
+    const { periods, trend, addWeight } = await controlRows(page);
+    expect(trend).toBeGreaterThan(periods);
+    expect(addWeight).toBe(trend);
+  });
+
+  test('should show the legend names next to each other', async ({ page }) => {
+    // When
+    await openSampleChart(page);
+
+    // Then
+    const names = page.getByRole('list', { name: 'Legend' }).getByRole('listitem');
+    const rows = await Promise.all((await names.all()).map(middleOf));
+    expect(rows).toHaveLength(3);
+    expect(new Set(rows).size).toBe(1);
+  });
 
   test('should hide the trend lines when the trend is turned off', async ({ page }) => {
     // Given
