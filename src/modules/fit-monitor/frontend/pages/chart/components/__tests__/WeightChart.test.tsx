@@ -5,8 +5,8 @@ import {
   CHART,
   NEWEST,
   OLDEST,
-  ROBIN_ENTRY,
   ROBIN_ON_CHART,
+  ROBIN_TWICE_ON_CHART,
   SAM_WITHOUT_ENTRIES,
 } from '../../../../../shared/__tests__/fixtures.ts';
 import type { ChartAnswer, ChartUser } from '../../../../../shared/api.ts';
@@ -76,23 +76,19 @@ const ONLY_NEWEST: ChartUser = {
   trend: [{ date: NEWEST.date, weightKg: NEWEST.weightKg }],
 };
 
-const ROBIN_TWICE: ChartUser = {
-  ...ROBIN_ON_CHART,
-  entries: [{ ...ROBIN_ENTRY, date: OLDEST.date }, ROBIN_ENTRY],
-  trend: [
-    { date: OLDEST.date, weightKg: 64.2 },
-    { date: ROBIN_ENTRY.date, weightKg: 64.2 },
-  ],
-};
+const TWO_USERS = [ALEX_ON_CHART, ROBIN_TWICE_ON_CHART];
 
-const strokesOf = (container: HTMLElement, selector: string) =>
-  [...container.querySelectorAll(selector)].map((line) => line.getAttribute('stroke'));
+const linesOf = (container: HTMLElement, selector: string) =>
+  [...container.querySelectorAll(selector)].map((line) => ({
+    colour: line.getAttribute('stroke'),
+    width: line.getAttribute('stroke-width'),
+  }));
 
 const solidLines = (container: HTMLElement) =>
-  strokesOf(container, '.recharts-line-curve:not([stroke-dasharray])');
+  linesOf(container, '.recharts-line-curve:not([stroke-dasharray])');
 
 const dashedLines = (container: HTMLElement) =>
-  strokesOf(container, '.recharts-line-curve[stroke-dasharray]');
+  linesOf(container, '.recharts-line-curve[stroke-dasharray]');
 
 describe('WeightChart', () => {
   beforeEach(renderLikeABrowser);
@@ -111,37 +107,37 @@ describe('WeightChart', () => {
 
   it("should draw each user's weights as a solid line in their colour, without points", () => {
     // When
-    const { container } = render(
-      <WeightChart answer={answerWith([ALEX_ON_CHART, ROBIN_TWICE])} withTrend />,
-    );
+    const { container } = render(<WeightChart answer={answerWith(TWO_USERS)} withTrend />);
 
     // Then
     expect(solidLines(container)).toEqual([
-      'var(--color-dex-series-1)',
-      'var(--color-dex-series-2)',
+      { colour: 'var(--color-dex-series-1)', width: '2' },
+      { colour: 'var(--color-dex-series-2)', width: '2' },
     ]);
 
     expect(pointColours(container)).toEqual([]);
   });
 
-  it("should draw each user's trend as a dashed line in a deeper shade of their colour", () => {
+  it("should draw each user's trend as a thinner dashed line in their colour mixed with the text colour", () => {
     // When
-    const { container } = render(
-      <WeightChart answer={answerWith([ALEX_ON_CHART, ROBIN_TWICE])} withTrend />,
-    );
+    const { container } = render(<WeightChart answer={answerWith(TWO_USERS)} withTrend />);
 
     // Then
     expect(dashedLines(container)).toEqual([
-      'color-mix(in srgb, var(--color-dex-series-1) 50%, var(--color-dex-ink))',
-      'color-mix(in srgb, var(--color-dex-series-2) 50%, var(--color-dex-ink))',
+      {
+        colour: 'color-mix(in srgb, var(--color-dex-series-1) 50%, var(--color-dex-ink))',
+        width: '1.5',
+      },
+      {
+        colour: 'color-mix(in srgb, var(--color-dex-series-2) 50%, var(--color-dex-ink))',
+        width: '1.5',
+      },
     ]);
   });
 
   it('should draw only the weights when the trend is off', () => {
     // When
-    const { container } = render(
-      <WeightChart answer={answerWith([ALEX_ON_CHART, ROBIN_TWICE])} withTrend={false} />,
-    );
+    const { container } = render(<WeightChart answer={answerWith(TWO_USERS)} withTrend={false} />);
 
     // Then
     expect(solidLines(container)).toHaveLength(2);
@@ -155,14 +151,14 @@ describe('WeightChart', () => {
     // Then
     expect(pointColours(container)).toEqual(['var(--color-dex-series-2)']);
 
-    expect(dashedLines(container)).toEqual([
+    expect(dashedLines(container).map(({ colour }) => colour)).toEqual([
       'color-mix(in srgb, var(--color-dex-series-1) 50%, var(--color-dex-ink))',
     ]);
   });
 
-  it("should show the next date's weights and point when the right arrow moves along the chart", async () => {
+  it("should show the next date's weights and their points when the right arrow moves along the chart", async () => {
     // Given
-    const { container } = render(<WeightChart answer={THREE_USERS} withTrend />);
+    const { container } = render(<WeightChart answer={answerWith(TWO_USERS)} withTrend />);
 
     // When
     act(() => {
@@ -216,6 +212,51 @@ describe('WeightChart', () => {
       '113.0',
       '113.5',
     ]);
+  });
+
+  it.each([true, false])(
+    'should keep the weight axis on a single entry when its trend differs and the trend switch is %s',
+    (withTrend) => {
+      // Given
+      const trendOfEarlierWeights: ChartUser = {
+        ...ONLY_NEWEST,
+        trend: [{ date: NEWEST.date, weightKg: 114.8 }],
+      };
+
+      // When
+      const { container } = render(
+        <WeightChart answer={answerWith([trendOfEarlierWeights])} withTrend={withTrend} />,
+      );
+
+      // Then
+      expect(tickLabels(container, 'yAxis')).toEqual([
+        '111.0',
+        '111.5',
+        '112.0',
+        '112.5',
+        '113.0',
+        '113.5',
+      ]);
+    },
+  );
+
+  it('should make room on the weight axis for a trend outside the weights', () => {
+    // Given
+    const trendAboveWeights: ChartUser = {
+      ...ALEX_ON_CHART,
+      trend: [
+        { date: OLDEST.date, weightKg: 115.2 },
+        { date: NEWEST.date, weightKg: 114.1 },
+      ],
+    };
+
+    // When
+    const { container } = render(
+      <WeightChart answer={answerWith([trendAboveWeights])} withTrend />,
+    );
+
+    // Then
+    expect(tickLabels(container, 'yAxis')).toEqual(['112', '113', '114', '115', '116']);
   });
 
   it('should label weights that are all equal in half kilograms around them', () => {

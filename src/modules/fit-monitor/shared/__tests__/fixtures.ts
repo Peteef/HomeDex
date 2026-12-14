@@ -62,6 +62,15 @@ export const ROBIN_ON_CHART: ChartUser = {
   daysSinceLastEntry: 3,
 };
 
+export const ROBIN_TWICE_ON_CHART: ChartUser = {
+  ...ROBIN_ON_CHART,
+  entries: [{ ...ROBIN_ENTRY, date: OLDEST.date }, ROBIN_ENTRY],
+  trend: [
+    { date: OLDEST.date, weightKg: 64.2 },
+    { date: ROBIN_ENTRY.date, weightKg: 64.4 },
+  ],
+};
+
 export const SAM_WITHOUT_ENTRIES: ChartUser = {
   ...SAM,
   entries: [],

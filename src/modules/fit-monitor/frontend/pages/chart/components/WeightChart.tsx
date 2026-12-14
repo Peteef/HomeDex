@@ -16,7 +16,7 @@ import { useText } from '../../../locales/index.ts';
 import { firstTimeOfEachLabel } from '../internal/axisTicks.ts';
 import { chartRows, weighInsOn, weightsDrawnIn } from '../internal/chartRows.ts';
 import type { ChartRow } from '../internal/chartRows.ts';
-import { hasEntriesInPeriod, hasSingleEntryInPeriod } from '../internal/chartUsers.ts';
+import { hasEntriesInPeriod, hasLineInPeriod } from '../internal/chartUsers.ts';
 import { weightTicks } from '../internal/weightTicks.ts';
 import { ChartTooltip } from './ChartTooltip.tsx';
 
@@ -38,8 +38,6 @@ const AXIS_LINE_COLOUR = 'var(--color-dex-line)';
 const CURSOR = { stroke: 'var(--color-dex-field-border)' };
 const ACTIVE_POINT_RING = 'var(--color-dex-paper)';
 
-const hasTrendLine = ({ trend }: ChartUser): boolean => trend.length > 1;
-
 const weightLine = (user: ChartUser) => {
   const stroke = seriesColour(user.colour);
 
@@ -49,7 +47,7 @@ const weightLine = (user: ChartUser) => {
       dataKey={(row: ChartRow) => row.entries[user.id]?.weightKg}
       stroke={stroke}
       strokeWidth={WEIGHT_LINE_WIDTH}
-      dot={hasSingleEntryInPeriod(user) && { r: SINGLE_POINT_RADIUS, fill: stroke }}
+      dot={!hasLineInPeriod(user) && { r: SINGLE_POINT_RADIUS, fill: stroke }}
       activeDot={{
         r: ACTIVE_POINT_RADIUS,
         fill: stroke,
@@ -142,7 +140,7 @@ export const WeightChart = ({ answer: { period, users }, withTrend }: WeightChar
           />
           <Tooltip content={renderTooltip} cursor={CURSOR} isAnimationActive={false} />
           {drawnUsers.map(weightLine)}
-          {withTrend && drawnUsers.filter(hasTrendLine).map(trendLine)}
+          {withTrend && drawnUsers.filter(hasLineInPeriod).map(trendLine)}
         </LineChart>
       </ResponsiveContainer>
     </div>

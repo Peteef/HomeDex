@@ -4,7 +4,7 @@ import {
   ROBIN_ON_CHART,
   SAM_WITHOUT_ENTRIES,
 } from '../../../../../shared/__tests__/fixtures.ts';
-import { hasAnyEntry, hasEntriesInPeriod, hasSingleEntryInPeriod } from '../chartUsers.ts';
+import { hasAnyEntry, hasEntriesInPeriod, hasLineInPeriod } from '../chartUsers.ts';
 
 describe('chart users', () => {
   describe('hasAnyEntry', () => {
@@ -28,12 +28,12 @@ describe('chart users', () => {
     });
   });
 
-  describe('hasSingleEntryInPeriod', () => {
-    it('should tell whether the user has exactly one entry in the period', () => {
+  describe('hasLineInPeriod', () => {
+    it('should need at least two entries in the period', () => {
       // When / Then
-      expect(hasSingleEntryInPeriod(ROBIN_ON_CHART)).toBe(true);
-      expect(hasSingleEntryInPeriod(ALEX_ON_CHART)).toBe(false);
-      expect(hasSingleEntryInPeriod(SAM_WITHOUT_ENTRIES)).toBe(false);
+      expect(hasLineInPeriod(ALEX_ON_CHART)).toBe(true);
+      expect(hasLineInPeriod(ROBIN_ON_CHART)).toBe(false);
+      expect(hasLineInPeriod(SAM_WITHOUT_ENTRIES)).toBe(false);
     });
   });
 });

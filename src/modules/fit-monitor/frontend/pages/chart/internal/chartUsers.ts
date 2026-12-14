@@ -4,4 +4,4 @@ export const hasAnyEntry = ({ lastEntryOn }: ChartUser): boolean => lastEntryOn 
 
 export const hasEntriesInPeriod = ({ entries }: ChartUser): boolean => entries.length > 0;
 
-export const hasSingleEntryInPeriod = ({ entries }: ChartUser): boolean => entries.length === 1;
+export const hasLineInPeriod = ({ entries }: ChartUser): boolean => entries.length > 1;

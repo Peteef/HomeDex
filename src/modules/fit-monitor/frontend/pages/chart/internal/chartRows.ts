@@ -1,4 +1,5 @@
 import type { ChartUser, Entry, ShownUser } from '../../../../shared/api.ts';
+import { hasLineInPeriod } from './chartUsers.ts';
 
 export interface ChartRow {
   date: string;
@@ -37,7 +38,7 @@ const trendByDate = ({ id, trend }: ChartUser): UserPoints<number> => ({
 
 export const chartRows = (users: ChartUser[], withTrend: boolean): ChartRow[] => {
   const entries = users.map(entriesByDate);
-  const trends = withTrend ? users.map(trendByDate) : [];
+  const trends = withTrend ? users.filter(hasLineInPeriod).map(trendByDate) : [];
   const dates = new Set([...entries, ...trends].flatMap(({ byDate }) => [...byDate.keys()]));
 
   return [...dates].toSorted().map((date) => ({
