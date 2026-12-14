@@ -7,7 +7,7 @@ import type { UsersService } from '../users/index.ts';
 import { invalidChart } from './errors.ts';
 import { isWithin, periodRange } from './internal/period.ts';
 import type { PeriodRange } from './internal/period.ts';
-import { roundedKg, roundedToOneDecimal } from './internal/rounding.ts';
+import { roundedKg, roundedKgToTwoDecimals, roundedToOneDecimal } from './internal/rounding.ts';
 import { statsOf } from './internal/stats.ts';
 import type { StatsInTenths } from './internal/stats.ts';
 import { trendOf } from './internal/trend.ts';
@@ -31,6 +31,11 @@ const toDatedTenths = ({ entryOn, weightTenths }: AccountEntry): DatedTenths => 
 const toDatedWeight = ({ date, tenths }: DatedTenths): DatedWeight => ({
   date: date.toString(),
   weightKg: roundedKg(tenths),
+});
+
+const toTrendPoint = ({ date, tenths }: DatedTenths): DatedWeight => ({
+  date: date.toString(),
+  weightKg: roundedKgToTwoDecimals(tenths),
 });
 
 const toStats = (stats: StatsInTenths): Stats => ({
@@ -66,7 +71,7 @@ export const chartService = ({ today, users, entries }: ChartServiceOptions): Ch
       // The changes come before the period filter, so the period's first entry compares with the
       // entry before it.
       entries: withChanges(stored).filter(({ date }) => isInPeriod(date, range)),
-      trend: trendOf(weighIns, range.from, range.to).map(toDatedWeight),
+      trend: trendOf(weighIns, range.from, range.to).map(toTrendPoint),
       stats: stats === null ? null : toStats(stats),
       lastEntryOn,
       daysSinceLastEntry,

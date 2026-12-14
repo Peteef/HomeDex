@@ -252,12 +252,12 @@ describe('chartService', () => {
       },
     );
 
-    it('should round to one decimal', () => {
+    it('should round the trend to two decimals and the entries and stats to one', () => {
       // Given
       const { chart, add } = newService();
       add(ALEX.id, '2026-06-30', 100.1);
       add(ALEX.id, '2026-07-01', 100.2);
-      add(ALEX.id, '2026-07-02', 100.6);
+      add(ALEX.id, '2026-07-02', 100.7);
 
       // When
       const [alex] = chart.chart(ALEX.id, '1M').users;
@@ -265,14 +265,24 @@ describe('chartService', () => {
       // Then
       expect(alex?.trend).toEqual([
         { date: '2026-06-30', weightKg: 100.1 },
-        { date: '2026-07-01', weightKg: 100.2 },
-        { date: '2026-07-02', weightKg: 100.3 },
+        { date: '2026-07-01', weightKg: 100.15 },
+        { date: '2026-07-02', weightKg: 100.33 },
       ]);
 
-      expect(alex?.stats).toMatchObject({
-        changeKg: 0.5,
-        changePercent: 0.5,
-        averagePerMonthKg: 7.6,
+      expect(alex?.entries).toEqual([
+        { date: '2026-06-30', weightKg: 100.1, note: null, changeKg: null },
+        { date: '2026-07-01', weightKg: 100.2, note: null, changeKg: 0.1 },
+        { date: '2026-07-02', weightKg: 100.7, note: null, changeKg: 0.5 },
+      ]);
+
+      expect(alex?.stats).toEqual({
+        latest: { date: '2026-07-02', weightKg: 100.7 },
+        first: { date: '2026-06-30', weightKg: 100.1 },
+        changeKg: 0.6,
+        changePercent: 0.6,
+        averagePerMonthKg: 9.1,
+        lowest: { date: '2026-06-30', weightKg: 100.1 },
+        highest: { date: '2026-07-02', weightKg: 100.7 },
       });
     });
 
