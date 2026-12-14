@@ -9,14 +9,13 @@ import {
 } from 'recharts';
 import type { TooltipContentProps } from 'recharts';
 import type { ChartAnswer, ChartUser } from '../../../../shared/api.ts';
-import type { Period } from '../../../../shared/periods.ts';
 import { seriesColour, trendColour } from '../../../components/series/seriesColours.ts';
 import { useFormat } from '../../../features/format/index.ts';
 import { useText } from '../../../locales/index.ts';
-import { firstTimeOfEachLabel } from '../internal/axisTicks.ts';
 import { chartRows, weighInsOn, weightsDrawnIn } from '../internal/chartRows.ts';
 import type { ChartRow } from '../internal/chartRows.ts';
 import { hasEntriesInPeriod, hasLineInPeriod } from '../internal/chartUsers.ts';
+import { timeTicks } from '../internal/timeTicks.ts';
 import { weightTicks } from '../internal/weightTicks.ts';
 import { ChartTooltip } from './ChartTooltip.tsx';
 
@@ -25,14 +24,13 @@ export interface WeightChartProps {
   withTrend: boolean;
 }
 
-const PERIODS_WITH_MONTH_TICKS: Period[] = ['1Y', 'All'];
 const WEIGHT_LINE_WIDTH = 2;
 const TREND_LINE_WIDTH = 1.5;
 const TREND_DASHES = '6 4';
 const SINGLE_POINT_RADIUS = 4;
 const ACTIVE_POINT_RADIUS = 5;
 const MIN_TICK_GAP = 16;
-const CHART_MARGIN = { top: 8, right: 12, bottom: 0, left: 0 };
+const CHART_MARGIN = { top: 8, right: 24, bottom: 0, left: 0 };
 const AXIS_TICK = { fill: 'var(--color-dex-ink-muted)', fontSize: 12 };
 const AXIS_LINE_COLOUR = 'var(--color-dex-line)';
 const CURSOR = { stroke: 'var(--color-dex-field-border)' };
@@ -89,15 +87,8 @@ export const WeightChart = ({ answer: { period, users }, withTrend }: WeightChar
   const drawnUsers = users.filter(hasEntriesInPeriod);
   const rows = chartRows(drawnUsers, withTrend);
 
-  const formatTimeTick = PERIODS_WITH_MONTH_TICKS.includes(period.key)
-    ? formatMonthTick
-    : formatDayTick;
-
-  const timeTicks = firstTimeOfEachLabel(
-    rows.map(({ time }) => time),
-    formatTimeTick,
-  );
-
+  const { unit: timeUnit, times } = timeTicks(period);
+  const formatTimeTick = timeUnit === 'month' ? formatMonthTick : formatDayTick;
   const kgTicks = weightTicks(weightsDrawnIn(rows));
 
   const formatKgTick = kgTicks.every(Number.isInteger)
@@ -124,7 +115,8 @@ export const WeightChart = ({ answer: { period, users }, withTrend }: WeightChar
             type="number"
             scale="time"
             domain={[Date.parse(period.from), Date.parse(period.to)]}
-            ticks={timeTicks}
+            ticks={times}
+            interval="equidistantPreserveEnd"
             tickFormatter={formatTimeTick}
             minTickGap={MIN_TICK_GAP}
             tick={AXIS_TICK}

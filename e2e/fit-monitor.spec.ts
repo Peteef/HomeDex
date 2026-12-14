@@ -662,7 +662,7 @@ const periodButton = (page: Page, name: string) =>
 
 const trendSwitch = (page: Page) => page.getByRole('checkbox', { name: 'Trend' });
 const trendSwitchLabel = (page: Page) => page.locator('label').filter({ has: trendSwitch(page) });
-const chart = (page: Page) => page.getByRole('application', { name: /^Weights of/ });
+const chart = (page: Page) => page.getByRole('application', { name: /^(Weights of|Wagi:)/ });
 
 const weightLines = (page: Page) =>
   chart(page).locator('.recharts-line-curve:not([stroke-dasharray])');
@@ -693,7 +693,45 @@ const controlRows = async (page: Page) => ({
   addWeight: await middleOf(page.getByRole('button', { name: ADD_WEIGHT })),
 });
 
-const CHART_RIGHT_MARGIN = 12;
+interface Span {
+  left: number;
+  right: number;
+}
+
+const spansOf = (elements: Locator): Promise<Span[]> =>
+  elements.evaluateAll((all) =>
+    all.map((element) => {
+      const { left, right } = element.getBoundingClientRect();
+
+      return {
+        left,
+        right,
+      };
+    }),
+  );
+
+const timeLabels = (page: Page) =>
+  chart(page).locator('.recharts-xAxis-tick-labels .recharts-cartesian-axis-tick-value');
+
+const expectReadableTimeLabels = async (page: Page): Promise<void> => {
+  const [whole] = await spansOf(chart(page));
+  const labels = await spansOf(timeLabels(page));
+
+  expect(labels.length).toBeGreaterThanOrEqual(3);
+  expect(labels.at(0)?.left).toBeGreaterThanOrEqual(whole?.left ?? NaN);
+  expect(labels.at(-1)?.right).toBeLessThanOrEqual(whole?.right ?? NaN);
+
+  for (const [index, label] of labels.slice(1).entries()) {
+    expect(label.left).toBeGreaterThan(labels[index]?.right ?? NaN);
+  }
+};
+
+const gapsBetweenTimeLabels = async (page: Page): Promise<number[]> => {
+  const middles = (await spansOf(timeLabels(page))).map(({ left, right }) => (left + right) / 2);
+  return middles.slice(1).map((middle, index) => middle - (middles[index] ?? NaN));
+};
+
+const CHART_RIGHT_MARGIN = 24;
 
 const pointAtTheLastDate = async (page: Page, testInfo: TestInfo): Promise<void> => {
   const position = await chart(page).evaluate((svg, rightMargin) => {
@@ -800,6 +838,42 @@ test.describe('fit monitor chart', () => {
     expect(rows).toHaveLength(3);
     expect(new Set(rows).size).toBe(1);
   });
+
+  for (const { locale, year } of [
+    { locale: 'en-US', year: '1Y' },
+    { locale: 'pl-PL', year: '1R' },
+  ]) {
+    test.describe(`in ${locale}`, () => {
+      test.use({ locale });
+
+      test('should space the days evenly on 3M without overlap or cut labels', async ({ page }) => {
+        // When
+        await openSampleChart(page);
+
+        // Then
+        await expect(async () => {
+          await expectReadableTimeLabels(page);
+          const gaps = await gapsBetweenTimeLabels(page);
+          expect(Math.max(...gaps) - Math.min(...gaps)).toBeLessThan(1);
+        }).toPass();
+      });
+
+      test('should label months on 1Y without overlap or cut labels', async ({ page }) => {
+        // Given
+        await openSampleChart(page);
+
+        // When
+        await page.getByRole('button', { name: year, exact: true }).click();
+
+        // Then
+        await expect(timeLabels(page).last()).toHaveText(/2026$/);
+
+        await expect(async () => {
+          await expectReadableTimeLabels(page);
+        }).toPass();
+      });
+    });
+  }
 
   test('should hide the trend lines when the trend is turned off', async ({ page }) => {
     // Given
