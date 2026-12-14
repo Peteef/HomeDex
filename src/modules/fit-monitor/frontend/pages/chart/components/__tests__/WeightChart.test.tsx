@@ -173,16 +173,26 @@ describe('WeightChart', () => {
     expect(activePointColours(container)).toEqual(['var(--color-dex-series-2)']);
   });
 
-  it('should label each entry date by day and the weights with round whole numbers', () => {
+  it('should label every third day up to the last one, also before the first entry', () => {
     // When
     const { container } = render(<WeightChart answer={THREE_USERS} withTrend />);
 
     // Then
-    expect(tickLabels(container, 'xAxis')).toEqual(['Dec 1', 'Dec 5', 'Dec 8']);
+    const labels = tickLabels(container, 'xAxis');
+    expect(labels).toHaveLength(31);
+    expect(labels.slice(0, 3)).toEqual(['Sep 9', 'Sep 12', 'Sep 15']);
+    expect(labels.slice(-3)).toEqual(['Dec 2', 'Dec 5', 'Dec 8']);
+  });
+
+  it('should label the weights with round whole numbers', () => {
+    // When
+    const { container } = render(<WeightChart answer={THREE_USERS} withTrend />);
+
+    // Then
     expect(tickLabels(container, 'yAxis')).toEqual(['60', '80', '100', '120']);
   });
 
-  it('should label the time once per month over a year', () => {
+  it('should label the first day of each month over a year', () => {
     // Given
     const year: ChartAnswer = {
       ...THREE_USERS,
@@ -193,7 +203,20 @@ describe('WeightChart', () => {
     const { container } = render(<WeightChart answer={year} withTrend />);
 
     // Then
-    expect(tickLabels(container, 'xAxis')).toEqual(['Dec 2026']);
+    expect(tickLabels(container, 'xAxis')).toEqual([
+      'Jan 2026',
+      'Feb 2026',
+      'Mar 2026',
+      'Apr 2026',
+      'May 2026',
+      'Jun 2026',
+      'Jul 2026',
+      'Aug 2026',
+      'Sep 2026',
+      'Oct 2026',
+      'Nov 2026',
+      'Dec 2026',
+    ]);
   });
 
   it('should draw the only entry of the chart as one point', () => {
@@ -202,7 +225,6 @@ describe('WeightChart', () => {
 
     // Then
     expect(pointColours(container)).toEqual(['var(--color-dex-series-1)']);
-    expect(tickLabels(container, 'xAxis')).toEqual(['Dec 8']);
 
     expect(tickLabels(container, 'yAxis')).toEqual([
       '111.0',
@@ -295,6 +317,6 @@ describe('WeightChart', () => {
     ).toBeInTheDocument();
 
     expect(pointColours(container)).toEqual(['var(--color-dex-series-1)']);
-    expect(tickLabels(container, 'xAxis')).toEqual(['Dec 2026']);
+    expect(tickLabels(container, 'xAxis')).toEqual(['Dec 8']);
   });
 });
