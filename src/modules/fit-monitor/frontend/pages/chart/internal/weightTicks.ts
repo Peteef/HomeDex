@@ -1,4 +1,4 @@
-const ROUND_STEPS_KG = [0.5, 1, 2, 5, 10, 20, 50];
+const ROUND_STEPS_KG = [0.5, 1, 2, 5, 10, 20, 25, 50];
 const LARGEST_STEP_KG = 100;
 const MAX_TICKS = 6;
 const MIN_RANGE_KG = 2;

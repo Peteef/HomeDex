@@ -17,6 +17,20 @@ describe('weightTicks', () => {
     expect(weightTicks([95.2, 98.4])).toEqual([95, 96, 97, 98, 99]);
   });
 
+  it.each([
+    [2, [70.5, 78.2], [70, 72, 74, 76, 78, 80]],
+    [5, [70.5, 88.2], [70, 75, 80, 85, 90]],
+    [20, [61, 139], [60, 80, 100, 120, 140]],
+    [25, [50.8, 141.8], [50, 75, 100, 125, 150]],
+    [50, [20.5, 240], [0, 50, 100, 150, 200, 250]],
+  ])(
+    'should step by %i kg when smaller steps need more than six values',
+    (_step, weights, ticks) => {
+      // When / Then
+      expect(weightTicks(weights)).toEqual(ticks);
+    },
+  );
+
   it('should leave room on both sides of a single weight', () => {
     // When / Then
     expect(weightTicks([112])).toEqual([111, 111.5, 112, 112.5, 113]);
