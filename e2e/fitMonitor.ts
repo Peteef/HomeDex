@@ -140,12 +140,32 @@ const chartOf = (period: string) => ({
   users: period === PERIOD_WITHOUT_ENTRIES ? CHART_USERS.map(withoutEntriesInPeriod) : CHART_USERS,
 });
 
-export const stubChart = async (page: Page): Promise<void> => {
+const answerChart = async (page: Page, answerOf: (period: string) => object): Promise<void> => {
   await page.route(`**${API_PATH}/chart?**`, (route: Route) => {
     const period = new URL(route.request().url()).searchParams.get('period') ?? '';
-    return route.fulfill({ json: chartOf(period) });
+    return route.fulfill({ json: answerOf(period) });
   });
 };
+
+export const stubChart = (page: Page): Promise<void> => answerChart(page, chartOf);
+
+export interface StubbedPeriod {
+  key: string;
+  from: string;
+  to: string;
+}
+
+export const stubOneUserChart = (page: Page, period: StubbedPeriod): Promise<void> =>
+  answerChart(page, () => ({
+    today: period.to,
+    period,
+    users: [
+      chartUser(0, [
+        [period.from, 62, null],
+        [period.to, 78, null],
+      ]),
+    ],
+  }));
 
 const PROJECT_NAMES: string[] = Object.values(PROJECTS);
 
