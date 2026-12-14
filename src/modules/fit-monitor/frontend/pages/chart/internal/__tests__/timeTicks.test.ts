@@ -54,20 +54,27 @@ describe('timeTicks', () => {
 
   it('should include the month that starts on the first or the last day', () => {
     // When
-    const { unit, times } = timeTicks({ key: 'All', from: '2026-10-01', to: '2026-12-01' });
+    const { unit, times } = timeTicks({ key: 'All', from: '2026-08-01', to: '2026-12-01' });
 
     // Then
     expect(unit).toBe('month');
-    expect(datesOf(times)).toEqual(['2026-10-01', '2026-11-01', '2026-12-01']);
+
+    expect(datesOf(times)).toEqual([
+      '2026-08-01',
+      '2026-09-01',
+      '2026-10-01',
+      '2026-11-01',
+      '2026-12-01',
+    ]);
   });
 
-  it('should give days for All when it has fewer than three month starts', () => {
+  it('should give days for All when it has fewer than five month starts', () => {
     // When
-    const { unit, times } = timeTicks({ key: 'All', from: '2026-10-02', to: '2026-12-01' });
+    const { unit, times } = timeTicks({ key: 'All', from: '2026-08-02', to: '2026-12-15' });
 
     // Then
     expect(unit).toBe('day');
-    expect(times).toHaveLength(61);
+    expect(times).toHaveLength(136);
   });
 
   it('should give the one day of a period of a single day', () => {
