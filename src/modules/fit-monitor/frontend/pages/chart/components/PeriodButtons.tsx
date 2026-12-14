@@ -8,10 +8,10 @@ export interface PeriodButtonsProps {
 }
 
 const BUTTON_CLASSES =
-  'focus-visible:outline-dex-ink focus-visible:ring-dex-paper min-h-11 min-w-11 grow rounded-full px-3 text-sm font-bold transition-colors focus-visible:ring-2 focus-visible:outline-3 focus-visible:outline-offset-2';
+  'focus-visible:outline-dex-ink min-h-11 min-w-11 grow rounded-full border px-3 text-sm font-bold transition-colors focus-visible:outline-3 focus-visible:outline-offset-2';
 
-const CHOSEN_CLASSES = 'bg-dex-ink text-dex-paper';
-const OTHER_CLASSES = 'bg-dex-paper text-dex-ink hover:bg-dex-surface';
+const CHOSEN_CLASSES = 'bg-dex-ink border-dex-ink text-dex-paper';
+const OTHER_CLASSES = 'bg-dex-surface/90 border-dex-line text-dex-ink hover:bg-dex-surface';
 
 export const PeriodButtons = ({ period, onChoose }: PeriodButtonsProps) => {
   const text = useText('chart.periodButtons');

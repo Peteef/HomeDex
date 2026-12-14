@@ -76,7 +76,7 @@ const ONLY_NEWEST: ChartUser = {
 
 const lineStrokes = (container: HTMLElement) =>
   [...container.querySelectorAll('.recharts-line-curve')].map((line) =>
-    line.getAttribute('stroke-width') === '3.5'
+    line.hasAttribute('stroke-dasharray')
       ? `trend ${String(line.getAttribute('stroke'))}`
       : `weight ${String(line.getAttribute('stroke'))}`,
   );
