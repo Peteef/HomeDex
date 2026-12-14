@@ -23,7 +23,7 @@ describe('chart rows', () => {
   describe('chartRows', () => {
     it("should give one row per date with each user's weight", () => {
       // When
-      const rows = chartRows([ALEX_ON_CHART, ROBIN_ON_ALEX_DAYS], false);
+      const rows = chartRows([ALEX_ON_CHART, ROBIN_ON_ALEX_DAYS], []);
 
       // Then
       expect(rows).toEqual([
@@ -39,7 +39,7 @@ describe('chart rows', () => {
 
     it('should leave a user out of a row without their entry', () => {
       // When
-      const rows = chartRows([ALEX_ON_CHART, ROBIN_ON_CHART], false);
+      const rows = chartRows([ALEX_ON_CHART, ROBIN_ON_CHART], []);
 
       // Then
       expect(rows.map(({ date, entries }) => [date, Object.keys(entries)])).toEqual([
@@ -49,9 +49,12 @@ describe('chart rows', () => {
       ]);
     });
 
-    it('should add the trend when it is on', () => {
+    it('should add the trend of the trend users', () => {
       // When
-      const rows = chartRows([ALEX_ON_CHART, ROBIN_TWICE_ON_CHART], true);
+      const rows = chartRows(
+        [ALEX_ON_CHART, ROBIN_TWICE_ON_CHART],
+        [ALEX_ON_CHART, ROBIN_TWICE_ON_CHART],
+      );
 
       // Then
       expect(rows.map(({ date, trends }) => [date, trends])).toEqual([
@@ -61,20 +64,12 @@ describe('chart rows', () => {
       ]);
     });
 
-    it('should leave out the trend of a user with a single entry', () => {
+    it('should leave out the trend of every other user', () => {
       // When
-      const rows = chartRows([ROBIN_ON_CHART], true);
+      const rows = chartRows([ALEX_ON_CHART, ROBIN_ON_CHART], [ALEX_ON_CHART]);
 
       // Then
-      expect(rows.map(({ trends }) => trends)).toEqual([{}]);
-    });
-
-    it('should leave the trend out when it is off', () => {
-      // When
-      const rows = chartRows([ALEX_ON_CHART, ROBIN_ON_CHART], false);
-
-      // Then
-      expect(rows.map(({ trends }) => trends)).toEqual([{}, {}, {}]);
+      expect(rows.map(({ trends }) => trends)).toEqual([{ 1: 112.8 }, {}, { 1: 112.6 }]);
     });
 
     it('should give a row for a trend point on a date without an entry', () => {
@@ -85,7 +80,7 @@ describe('chart rows', () => {
       };
 
       // When
-      const rows = chartRows([trendOnly], true);
+      const rows = chartRows([trendOnly], [trendOnly]);
 
       // Then
       expect(rows.map(({ date }) => date)).toEqual(['2026-12-01', '2026-12-06', '2026-12-08']);
@@ -93,22 +88,22 @@ describe('chart rows', () => {
 
     it('should give no rows when nobody has entries', () => {
       // When / Then
-      expect(chartRows([], true)).toEqual([]);
+      expect(chartRows([], [])).toEqual([]);
     });
   });
 
   describe('weightsDrawnIn', () => {
     it('should give the weights and the trend of every row', () => {
       // When
-      const weights = weightsDrawnIn(chartRows([ALEX_ON_CHART], true));
+      const weights = weightsDrawnIn(chartRows([ALEX_ON_CHART], [ALEX_ON_CHART]));
 
       // Then
       expect(weights).toEqual([112.8, 112.8, 112.4, 112.6]);
     });
 
-    it('should leave the trend out when it is off', () => {
+    it('should give only the weights when nobody has a trend', () => {
       // When
-      const weights = weightsDrawnIn(chartRows([ALEX_ON_CHART], false));
+      const weights = weightsDrawnIn(chartRows([ALEX_ON_CHART], []));
 
       // Then
       expect(weights).toEqual([112.8, 112.4]);
@@ -118,7 +113,7 @@ describe('chart rows', () => {
   describe('weighInsOn', () => {
     it('should give every user with an entry that day, in the order of the users', () => {
       // Given
-      const [row] = chartRows([ALEX_ON_CHART, ROBIN_ON_ALEX_DAYS], false);
+      const [row] = chartRows([ALEX_ON_CHART, ROBIN_ON_ALEX_DAYS], []);
 
       // When
       const weighIns = row === undefined ? [] : weighInsOn(row, [ROBIN, SAM, ALEX]);
