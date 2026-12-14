@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { roundedKg, roundedToOneDecimal } from '../rounding.ts';
+import { roundedKg, roundedKgToTwoDecimals, roundedToOneDecimal } from '../rounding.ts';
 
 describe('rounding', () => {
   describe('roundedKg', () => {
@@ -13,6 +13,21 @@ describe('rounding', () => {
     ])('should give %s tenths as %s kg', (tenths, kg) => {
       // When / Then
       expect(roundedKg(tenths)).toBe(kg);
+    });
+  });
+
+  describe('roundedKgToTwoDecimals', () => {
+    it.each([
+      [1277, 127.7],
+      [800.7, 80.07],
+      [1003.3333333333334, 100.33],
+      [995.25, 99.53],
+      [995.24, 99.52],
+      [-995.25, -99.53],
+      [-995.24, -99.52],
+    ])('should give %s tenths as %s kg', (tenths, kg) => {
+      // When / Then
+      expect(roundedKgToTwoDecimals(tenths)).toBe(kg);
     });
   });
 
