@@ -26,8 +26,9 @@ export interface WeightChartProps {
 
 const PERIODS_WITH_MONTH_TICKS: Period[] = ['1Y', 'All'];
 const WEIGHT_MARGIN_KG = 1;
-const WEIGHT_LINE_WIDTH = 1.5;
-const TREND_LINE_WIDTH = 3.5;
+const WEIGHT_LINE_WIDTH = 2;
+const TREND_LINE_WIDTH = 1.5;
+const TREND_DASHES = '6 4';
 const DOT_RADIUS = 2.5;
 const ACTIVE_DOT_RADIUS = 5;
 const MIN_TICK_GAP = 16;
@@ -66,6 +67,7 @@ const trendLine = ({ id, colour }: ChartUser) => (
     dataKey={(row: ChartRow) => row.trends[id]}
     stroke={seriesColour(colour)}
     strokeWidth={TREND_LINE_WIDTH}
+    strokeDasharray={TREND_DASHES}
     dot={false}
     activeDot={false}
     connectNulls

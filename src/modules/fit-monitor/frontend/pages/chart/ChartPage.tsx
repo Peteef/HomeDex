@@ -5,7 +5,6 @@ import { useState } from 'react';
 import type { ChartAnswer } from '../../../shared/api.ts';
 import { DEFAULT_PERIOD } from '../../../shared/periods.ts';
 import type { Period } from '../../../shared/periods.ts';
-import { DexScreen } from '../../components/dex-screen/DexScreen.tsx';
 import { NoWeightsYet } from '../../components/no-weights-yet/NoWeightsYet.tsx';
 import { Section } from '../../components/section/Section.tsx';
 import { useOpenAddWeight } from '../../features/add-weight/index.ts';
@@ -49,7 +48,7 @@ export const ChartPage = () => {
     );
   };
 
-  const renderScreen = () => {
+  const renderChart = () => {
     if (chart.data !== undefined) {
       return (
         <div
@@ -70,16 +69,17 @@ export const ChartPage = () => {
 
   return (
     <Section heading={text.title}>
-      <Button className="self-start" onClick={openAddWeight}>
-        <Plus size={18} aria-hidden />
-        {actions.addWeight}
-      </Button>
-      <DexScreen
-        controls={<TrendSwitch on={withTrend} onToggle={setWithTrend} />}
-        wideControls={<PeriodButtons period={period} onChoose={setPeriod} />}
-      >
-        {renderScreen()}
-      </DexScreen>
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="flex basis-full lg:basis-auto">
+          <PeriodButtons period={period} onChoose={setPeriod} />
+        </div>
+        <TrendSwitch on={withTrend} onToggle={setWithTrend} />
+        <Button className="ml-auto" onClick={openAddWeight}>
+          <Plus size={18} aria-hidden />
+          {actions.addWeight}
+        </Button>
+      </div>
+      {renderChart()}
     </Section>
   );
 };

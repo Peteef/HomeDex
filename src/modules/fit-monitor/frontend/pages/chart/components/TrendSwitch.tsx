@@ -13,7 +13,7 @@ export const TrendSwitch = ({ on, onToggle }: TrendSwitchProps) => {
   const text = useText('chart.trendSwitch');
 
   return (
-    <label className="bg-dex-paper text-dex-ink hover:bg-dex-surface flex min-h-11 min-w-11 cursor-pointer items-center gap-2 rounded-full px-3 text-sm font-bold transition-colors">
+    <label className="bg-dex-surface/90 border-dex-line text-dex-ink hover:bg-dex-surface flex min-h-11 min-w-11 cursor-pointer items-center gap-2 rounded-full border px-3 text-sm font-bold transition-colors">
       <input
         type="checkbox"
         className="peer sr-only"
