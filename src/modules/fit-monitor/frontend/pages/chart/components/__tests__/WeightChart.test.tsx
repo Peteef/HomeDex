@@ -105,6 +105,16 @@ describe('WeightChart', () => {
     expect(chart()).toBeInTheDocument();
   });
 
+  it('should leave no title text that a browser would show as a second hint', () => {
+    // When
+    const { container } = render(<WeightChart answer={THREE_USERS} withTrend />);
+
+    // Then
+    const titles = [...container.querySelectorAll('title')].map((title) => title.textContent);
+    expect(titles.filter((text) => text !== '')).toEqual([]);
+    expect(container.querySelectorAll('[title]')).toHaveLength(0);
+  });
+
   it("should draw each user's weights as a solid line in their colour, without points", () => {
     // When
     const { container } = render(<WeightChart answer={answerWith(TWO_USERS)} withTrend />);

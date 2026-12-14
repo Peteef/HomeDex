@@ -108,7 +108,7 @@ export const WeightChart = ({ answer: { period, users }, withTrend }: WeightChar
   return (
     <div className="h-60 lg:h-90">
       <ResponsiveContainer width="100%" height="100%">
-        <LineChart data={rows} title={summary} margin={CHART_MARGIN}>
+        <LineChart data={rows} aria-label={summary} margin={CHART_MARGIN}>
           <CartesianGrid stroke={AXIS_LINE_COLOUR} vertical={false} />
           <XAxis
             dataKey="time"
