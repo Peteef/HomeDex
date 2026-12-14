@@ -662,27 +662,36 @@ const periodButton = (page: Page, name: string) =>
 
 const trendSwitch = (page: Page) => page.getByRole('checkbox', { name: 'Trend' });
 const trendSwitchLabel = (page: Page) => page.locator('label').filter({ has: trendSwitch(page) });
-const chartLines = (page: Page) => page.locator('.recharts-line-curve');
+const chart = (page: Page) => page.getByRole('application', { name: /^Weights of/ });
 
-const firstWeightLine = (page: Page) =>
-  page.locator('.recharts-line-curve[stroke-width="1.5"]').first();
+const weightLines = (page: Page) =>
+  chart(page).locator('.recharts-line-curve:not([stroke-dasharray])');
 
+const trendLines = (page: Page) => chart(page).locator('.recharts-line-curve[stroke-dasharray]');
 const tooltip = (page: Page) => page.locator('.recharts-tooltip-wrapper');
 
 const openSampleChart = async (page: Page): Promise<void> => {
   await stubEntries(page);
   await stubChart(page);
   await page.goto(FIT_MONITOR_PATH);
-  await expect(page.getByRole('list', { name: 'Legend' })).toBeVisible();
+  await expect(weightLines(page)).toHaveCount(3);
 };
 
+const CHART_RIGHT_MARGIN = 12;
+
 const pointAtTheLastDate = async (page: Page, testInfo: TestInfo): Promise<void> => {
-  const lastDot = page.locator('.recharts-line-dots').first().locator('circle').last();
+  const position = await chart(page).evaluate((svg, rightMargin) => {
+    const { width, height } = svg.getBoundingClientRect();
+    return {
+      x: width - rightMargin - 1,
+      y: height / 2,
+    };
+  }, CHART_RIGHT_MARGIN);
 
   if (isPhone(testInfo)) {
-    await lastDot.tap();
+    await chart(page).tap({ position });
   } else {
-    await lastDot.hover();
+    await chart(page).hover({ position });
   }
 };
 
@@ -700,7 +709,8 @@ test.describe('fit monitor chart', () => {
     // Then
     await expect(periodButton(page, '3M')).toHaveAttribute('aria-pressed', 'true');
     await expect(trendSwitch(page)).toBeChecked();
-    await expect(chartLines(page)).toHaveCount(6);
+    await expect(weightLines(page)).toHaveCount(3);
+    await expect(trendLines(page)).toHaveCount(3);
 
     await expect(page.getByRole('list', { name: 'Legend' }).getByRole('listitem')).toHaveText([
       'Alex',
@@ -715,11 +725,11 @@ test.describe('fit monitor chart', () => {
     ).toBeVisible();
   });
 
-  for (const [time, at, stroke] of [
-    ['day', MORNING, 'rgb(193, 21, 64)'],
-    ['night', LATE_EVENING, 'rgb(242, 140, 140)'],
+  for (const [time, at, weightColour, trendColour] of [
+    ['day', MORNING, 'rgb(193, 21, 64)', 'color(srgb 0.462745 0.105882 0.172549)'],
+    ['night', LATE_EVENING, 'rgb(242, 140, 140)', 'color(srgb 0.956863 0.739216 0.705882)'],
   ] as const) {
-    test(`should draw the first user's weights in the first series colour by ${time}`, async ({
+    test(`should draw the first user's weights in their colour and the trend in a deeper shade by ${time}`, async ({
       page,
     }) => {
       // Given
@@ -729,7 +739,8 @@ test.describe('fit monitor chart', () => {
       await openSampleChart(page);
 
       // Then
-      await expect(firstWeightLine(page)).toHaveCSS('stroke', stroke);
+      await expect(weightLines(page).first()).toHaveCSS('stroke', weightColour);
+      await expect(trendLines(page).first()).toHaveCSS('stroke', trendColour);
     });
   }
 
@@ -742,7 +753,8 @@ test.describe('fit monitor chart', () => {
 
     // Then
     await expect(trendSwitch(page)).not.toBeChecked();
-    await expect(chartLines(page)).toHaveCount(3);
+    await expect(trendLines(page)).toHaveCount(0);
+    await expect(weightLines(page)).toHaveCount(3);
   });
 
   test('should load the chosen period', async ({ page }) => {
@@ -760,7 +772,8 @@ test.describe('fit monitor chart', () => {
     await periodButton(page, '1Y').click();
 
     // Then
-    await expect(chartLines(page)).toHaveCount(6);
+    await expect(weightLines(page)).toHaveCount(3);
+    await expect(trendLines(page)).toHaveCount(3);
     await expect(periodButton(page, '1Y')).toHaveAttribute('aria-pressed', 'true');
   });
 
@@ -781,6 +794,7 @@ test.describe('fit monitor chart', () => {
     ]);
 
     await expect(tooltip(page)).toContainText('Tue, Dec 8, 2026');
+    await expect(chart(page).locator('.recharts-active-dot')).toHaveCount(3);
   });
 
   test('should make every control on the chart at least 44 pt large', async ({ page }) => {

@@ -5,6 +5,7 @@ import {
   CHART,
   NEWEST,
   OLDEST,
+  ROBIN_ENTRY,
   ROBIN_ON_CHART,
   SAM_WITHOUT_ENTRIES,
 } from '../../../../../shared/__tests__/fixtures.ts';
@@ -57,7 +58,15 @@ const lowestAndHighestWeightLabels = (container: HTMLElement) => {
 
 const ONE_DECIMAL = /^\d+\.\d$/;
 
-const dots = (container: HTMLElement) => container.querySelectorAll('.recharts-line-dots circle');
+const pointColours = (container: HTMLElement) =>
+  [...container.querySelectorAll('.recharts-line-dots circle')].map((point) =>
+    point.getAttribute('fill'),
+  );
+
+const activePointColours = (container: HTMLElement) =>
+  [...container.querySelectorAll('.recharts-active-dot circle')].map((point) =>
+    point.getAttribute('fill'),
+  );
 
 const answerWith = (
   users: ChartUser[],
@@ -74,12 +83,23 @@ const ONLY_NEWEST: ChartUser = {
   trend: [{ date: NEWEST.date, weightKg: NEWEST.weightKg }],
 };
 
-const lineStrokes = (container: HTMLElement) =>
-  [...container.querySelectorAll('.recharts-line-curve')].map((line) =>
-    line.hasAttribute('stroke-dasharray')
-      ? `trend ${String(line.getAttribute('stroke'))}`
-      : `weight ${String(line.getAttribute('stroke'))}`,
-  );
+const ROBIN_TWICE: ChartUser = {
+  ...ROBIN_ON_CHART,
+  entries: [{ ...ROBIN_ENTRY, date: OLDEST.date }, ROBIN_ENTRY],
+  trend: [
+    { date: OLDEST.date, weightKg: 64.2 },
+    { date: ROBIN_ENTRY.date, weightKg: 64.2 },
+  ],
+};
+
+const strokesOf = (container: HTMLElement, selector: string) =>
+  [...container.querySelectorAll(selector)].map((line) => line.getAttribute('stroke'));
+
+const solidLines = (container: HTMLElement) =>
+  strokesOf(container, '.recharts-line-curve:not([stroke-dasharray])');
+
+const dashedLines = (container: HTMLElement) =>
+  strokesOf(container, '.recharts-line-curve[stroke-dasharray]');
 
 describe('WeightChart', () => {
   beforeEach(renderLikeABrowser);
@@ -96,33 +116,60 @@ describe('WeightChart', () => {
     expect(chart()).toBeInTheDocument();
   });
 
-  it('should draw the weights and the trend of each user with entries in their colour', () => {
+  it("should draw each user's weights as a solid line in their colour, without points", () => {
     // When
-    const { container } = render(<WeightChart answer={THREE_USERS} withTrend />);
+    const { container } = render(
+      <WeightChart answer={answerWith([ALEX_ON_CHART, ROBIN_TWICE])} withTrend />,
+    );
 
     // Then
-    expect(lineStrokes(container)).toEqual([
-      'trend var(--color-dex-series-1)',
-      'trend var(--color-dex-series-2)',
-      'weight var(--color-dex-series-1)',
-      'weight var(--color-dex-series-2)',
+    expect(solidLines(container)).toEqual([
+      'var(--color-dex-series-1)',
+      'var(--color-dex-series-2)',
+    ]);
+
+    expect(pointColours(container)).toEqual([]);
+  });
+
+  it("should draw each user's trend as a dashed line in a deeper shade of their colour", () => {
+    // When
+    const { container } = render(
+      <WeightChart answer={answerWith([ALEX_ON_CHART, ROBIN_TWICE])} withTrend />,
+    );
+
+    // Then
+    expect(dashedLines(container)).toEqual([
+      'color-mix(in srgb, var(--color-dex-series-1) 50%, var(--color-dex-ink))',
+      'color-mix(in srgb, var(--color-dex-series-2) 50%, var(--color-dex-ink))',
     ]);
   });
 
   it('should draw only the weights when the trend is off', () => {
     // When
-    const { container } = render(<WeightChart answer={THREE_USERS} withTrend={false} />);
+    const { container } = render(
+      <WeightChart answer={answerWith([ALEX_ON_CHART, ROBIN_TWICE])} withTrend={false} />,
+    );
 
     // Then
-    expect(lineStrokes(container)).toEqual([
-      'weight var(--color-dex-series-1)',
-      'weight var(--color-dex-series-2)',
+    expect(solidLines(container)).toHaveLength(2);
+    expect(dashedLines(container)).toEqual([]);
+  });
+
+  it('should draw a point and no trend for a user with a single entry', () => {
+    // When
+    const { container } = render(<WeightChart answer={THREE_USERS} withTrend />);
+
+    // Then
+    expect(pointColours(container)).toEqual(['var(--color-dex-series-2)']);
+
+    expect(dashedLines(container)).toEqual([
+      'color-mix(in srgb, var(--color-dex-series-1) 50%, var(--color-dex-ink))',
     ]);
   });
 
-  it("should show the next date's weights when the right arrow moves along the chart", async () => {
+  it("should show the next date's weights and point when the right arrow moves along the chart", async () => {
     // Given
-    render(<WeightChart answer={THREE_USERS} withTrend />);
+    const { container } = render(<WeightChart answer={THREE_USERS} withTrend />);
 
     // When
     act(() => {
@@ -134,6 +181,7 @@ describe('WeightChart', () => {
     // Then
     expect(await screen.findByText('Sat, Dec 5, 2026')).toBeInTheDocument();
     expect(screen.getByRole('listitem')).toHaveTextContent('Robin64.2 kg—Morning');
+    expect(activePointColours(container)).toEqual(['var(--color-dex-series-2)']);
   });
 
   it('should label each entry date by day and the weights with one decimal', () => {
@@ -161,14 +209,12 @@ describe('WeightChart', () => {
     expect(tickLabels(container, 'xAxis')).toEqual(['Dec 2026']);
   });
 
-  it('should draw a single entry as one dot', () => {
+  it('should draw the only entry of the chart as one point', () => {
     // When
-    const { container } = render(
-      <WeightChart answer={answerWith([ONLY_NEWEST])} withTrend={false} />,
-    );
+    const { container } = render(<WeightChart answer={answerWith([ONLY_NEWEST])} withTrend />);
 
     // Then
-    expect(dots(container)).toHaveLength(1);
+    expect(pointColours(container)).toEqual(['var(--color-dex-series-1)']);
     expect(tickLabels(container, 'xAxis')).toEqual(['Dec 8']);
     expect(lowestAndHighestWeightLabels(container)).toEqual(['111.0', '114.0']);
   });
@@ -184,7 +230,6 @@ describe('WeightChart', () => {
     const { container } = render(<WeightChart answer={answerWith([steady])} withTrend={false} />);
 
     // Then
-    expect(dots(container)).toHaveLength(2);
     expect(lowestAndHighestWeightLabels(container)).toEqual(['111.0', '114.0']);
   });
 
@@ -193,7 +238,7 @@ describe('WeightChart', () => {
     const onlyToday = answerWith([ONLY_NEWEST], { key: 'All', from: NEWEST.date, to: NEWEST.date });
 
     // When
-    const { container } = render(<WeightChart answer={onlyToday} withTrend={false} />);
+    const { container } = render(<WeightChart answer={onlyToday} withTrend />);
 
     // Then
     expect(
@@ -202,7 +247,7 @@ describe('WeightChart', () => {
       }),
     ).toBeInTheDocument();
 
-    expect(dots(container)).toHaveLength(1);
+    expect(pointColours(container)).toEqual(['var(--color-dex-series-1)']);
     expect(tickLabels(container, 'xAxis')).toEqual(['Dec 2026']);
   });
 });

@@ -1,6 +1,6 @@
 import { useFormat } from '../../../features/format/index.ts';
-import { SeriesMark } from './SeriesMark.tsx';
 import type { WeighIn } from '../internal/chartRows.ts';
+import { SeriesMark } from './SeriesMark.tsx';
 
 export interface ChartTooltipItemProps {
   weighIn: WeighIn;

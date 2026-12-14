@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { ALEX_ON_CHART, SAM_WITHOUT_ENTRIES } from '../../../../../shared/__tests__/fixtures.ts';
-import { hasAnyEntry, hasEntriesInPeriod } from '../chartUsers.ts';
+import {
+  ALEX_ON_CHART,
+  ROBIN_ON_CHART,
+  SAM_WITHOUT_ENTRIES,
+} from '../../../../../shared/__tests__/fixtures.ts';
+import { hasAnyEntry, hasEntriesInPeriod, hasSingleEntryInPeriod } from '../chartUsers.ts';
 
 describe('chart users', () => {
   describe('hasAnyEntry', () => {
@@ -21,6 +25,15 @@ describe('chart users', () => {
       // When / Then
       expect(hasEntriesInPeriod(ALEX_ON_CHART)).toBe(true);
       expect(hasEntriesInPeriod({ ...ALEX_ON_CHART, entries: [] })).toBe(false);
+    });
+  });
+
+  describe('hasSingleEntryInPeriod', () => {
+    it('should tell whether the user has exactly one entry in the period', () => {
+      // When / Then
+      expect(hasSingleEntryInPeriod(ROBIN_ON_CHART)).toBe(true);
+      expect(hasSingleEntryInPeriod(ALEX_ON_CHART)).toBe(false);
+      expect(hasSingleEntryInPeriod(SAM_WITHOUT_ENTRIES)).toBe(false);
     });
   });
 });

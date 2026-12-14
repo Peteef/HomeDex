@@ -10,13 +10,13 @@ import {
 import type { TooltipContentProps } from 'recharts';
 import type { ChartAnswer, ChartUser } from '../../../../shared/api.ts';
 import type { Period } from '../../../../shared/periods.ts';
-import { seriesColour } from '../../../components/series/seriesColours.ts';
+import { seriesColour, trendColour } from '../../../components/series/seriesColours.ts';
 import { useFormat } from '../../../features/format/index.ts';
 import { useText } from '../../../locales/index.ts';
 import { firstTimeOfEachLabel } from '../internal/axisTicks.ts';
 import { chartRows, weighInsOn } from '../internal/chartRows.ts';
-import { hasEntriesInPeriod } from '../internal/chartUsers.ts';
 import type { ChartRow } from '../internal/chartRows.ts';
+import { hasEntriesInPeriod, hasSingleEntryInPeriod } from '../internal/chartUsers.ts';
 import { ChartTooltip } from './ChartTooltip.tsx';
 
 export interface WeightChartProps {
@@ -29,14 +29,14 @@ const WEIGHT_MARGIN_KG = 1;
 const WEIGHT_LINE_WIDTH = 2;
 const TREND_LINE_WIDTH = 1.5;
 const TREND_DASHES = '6 4';
-const DOT_RADIUS = 2.5;
-const ACTIVE_DOT_RADIUS = 5;
+const SINGLE_POINT_RADIUS = 4;
+const ACTIVE_POINT_RADIUS = 5;
 const MIN_TICK_GAP = 16;
 const CHART_MARGIN = { top: 8, right: 12, bottom: 0, left: 0 };
 const AXIS_TICK = { fill: 'var(--color-dex-ink-muted)', fontSize: 12 };
 const AXIS_LINE_COLOUR = 'var(--color-dex-line)';
 const CURSOR = { stroke: 'var(--color-dex-field-border)' };
-const ACTIVE_DOT_RING = 'var(--color-dex-paper)';
+const ACTIVE_POINT_RING = 'var(--color-dex-paper)';
 
 const lowestWeightTick = (lowestWeight: number): number =>
   Math.floor(lowestWeight - WEIGHT_MARGIN_KG);
@@ -44,17 +44,24 @@ const lowestWeightTick = (lowestWeight: number): number =>
 const highestWeightTick = (highestWeight: number): number =>
   Math.ceil(highestWeight + WEIGHT_MARGIN_KG);
 
-const weightLine = ({ id, colour }: ChartUser) => {
-  const stroke = seriesColour(colour);
+const hasTrendLine = ({ trend }: ChartUser): boolean => trend.length > 1;
+
+const weightLine = (user: ChartUser) => {
+  const stroke = seriesColour(user.colour);
 
   return (
     <Line
-      key={`weight-${String(id)}`}
-      dataKey={(row: ChartRow) => row.entries[id]?.weightKg}
+      key={`weight-${String(user.id)}`}
+      dataKey={(row: ChartRow) => row.entries[user.id]?.weightKg}
       stroke={stroke}
       strokeWidth={WEIGHT_LINE_WIDTH}
-      dot={{ r: DOT_RADIUS, fill: stroke, stroke }}
-      activeDot={{ r: ACTIVE_DOT_RADIUS, fill: stroke, stroke: ACTIVE_DOT_RING, strokeWidth: 2 }}
+      dot={hasSingleEntryInPeriod(user) && { r: SINGLE_POINT_RADIUS, fill: stroke }}
+      activeDot={{
+        r: ACTIVE_POINT_RADIUS,
+        fill: stroke,
+        stroke: ACTIVE_POINT_RING,
+        strokeWidth: 2,
+      }}
       connectNulls
       isAnimationActive={false}
     />
@@ -65,7 +72,7 @@ const trendLine = ({ id, colour }: ChartUser) => (
   <Line
     key={`trend-${String(id)}`}
     dataKey={(row: ChartRow) => row.trends[id]}
-    stroke={seriesColour(colour)}
+    stroke={trendColour(colour)}
     strokeWidth={TREND_LINE_WIDTH}
     strokeDasharray={TREND_DASHES}
     dot={false}
@@ -128,8 +135,8 @@ export const WeightChart = ({ answer: { period, users }, withTrend }: WeightChar
             width="auto"
           />
           <Tooltip content={renderTooltip} cursor={CURSOR} isAnimationActive={false} />
-          {withTrend && drawnUsers.map(trendLine)}
           {drawnUsers.map(weightLine)}
+          {withTrend && drawnUsers.filter(hasTrendLine).map(trendLine)}
         </LineChart>
       </ResponsiveContainer>
     </div>
