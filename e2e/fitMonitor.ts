@@ -88,7 +88,7 @@ const PERIOD_WITHOUT_ENTRIES = '1M';
 const TREND_ABOVE_WEIGHT_KG = 0.2;
 const TENTHS_PER_KG = 10;
 
-const CHART_USER_NAMES = ['Alex', 'Sam', 'Kim'];
+const CHART_USER_NAMES = ['Alex', 'Sam', 'Kim', 'Lee'];
 
 type ChartWeight = [date: string, weightKg: number, note: string | null];
 
@@ -124,25 +124,80 @@ const chartUser = (index: number, weights: ChartWeight[]) => ({
 });
 
 const CHART_USERS = [
-  chartUser(0, [
-    ['2026-12-01', 113.2, null],
-    ['2026-12-05', 115.1, null],
-    ['2026-12-08', 112.4, 'After the run'],
-  ]),
-  chartUser(1, [
-    ['2026-12-02', 61.8, null],
-    ['2026-12-08', 64.2, 'Morning'],
-  ]),
-  chartUser(2, [
-    ['2026-12-03', 80.1, null],
-    ['2026-12-08', 79.6, null],
-  ]),
+  {
+    ...chartUser(0, [
+      ['2026-12-01', 113.2, null],
+      ['2026-12-05', 115.1, null],
+      ['2026-12-08', 112.4, 'After the run'],
+    ]),
+    stats: {
+      latest: { date: '2026-12-08', weightKg: 112.4 },
+      first: { date: '2026-12-01', weightKg: 113.2 },
+      changeKg: -0.8,
+      changePercent: -0.7,
+      averagePerMonthKg: -2.5,
+      lowest: { date: '2026-12-08', weightKg: 112.4 },
+      highest: { date: '2026-12-05', weightKg: 115.1 },
+    },
+  },
+  {
+    ...chartUser(1, [
+      ['2026-12-02', 61.8, null],
+      ['2026-12-08', 64.2, 'Morning'],
+    ]),
+    stats: {
+      latest: { date: '2026-12-08', weightKg: 64.2 },
+      first: { date: '2026-12-02', weightKg: 61.8 },
+      changeKg: 2.4,
+      changePercent: 3.9,
+      averagePerMonthKg: 12.2,
+      lowest: { date: '2026-12-02', weightKg: 61.8 },
+      highest: { date: '2026-12-08', weightKg: 64.2 },
+    },
+  },
+  {
+    ...chartUser(2, [
+      ['2026-12-03', 80.1, null],
+      ['2026-12-08', 79.6, null],
+    ]),
+    stats: {
+      latest: { date: '2026-12-08', weightKg: 79.6 },
+      first: { date: '2026-12-03', weightKg: 80.1 },
+      changeKg: -0.5,
+      changePercent: -0.6,
+      averagePerMonthKg: -3,
+      lowest: { date: '2026-12-08', weightKg: 79.6 },
+      highest: { date: '2026-12-03', weightKg: 80.1 },
+    },
+  },
 ];
+
+const LATE_LAST_ENTRY_ON = '2026-11-30';
+const DAYS_SINCE_LATE_ENTRY = 8;
+
+const LATE_CHART_USER = {
+  ...chartUser(3, [
+    ['2026-11-20', 70.4, null],
+    [LATE_LAST_ENTRY_ON, 69.8, null],
+  ]),
+  stats: {
+    latest: { date: LATE_LAST_ENTRY_ON, weightKg: 69.8 },
+    first: { date: '2026-11-20', weightKg: 70.4 },
+    changeKg: -0.6,
+    changePercent: -0.9,
+    averagePerMonthKg: -1.8,
+    lowest: { date: LATE_LAST_ENTRY_ON, weightKg: 69.8 },
+    highest: { date: '2026-11-20', weightKg: 70.4 },
+  },
+  lastEntryOn: LATE_LAST_ENTRY_ON,
+  daysSinceLastEntry: DAYS_SINCE_LATE_ENTRY,
+};
 
 const withoutEntriesInPeriod = <User>(user: User) => ({
   ...user,
   entries: [],
   trend: [],
+  stats: null,
 });
 
 const chartOf = (period: string) => ({
@@ -159,6 +214,15 @@ const routeChart = async (page: Page, chartFor: (period: string) => object): Pro
 };
 
 export const stubChart = (page: Page): Promise<void> => routeChart(page, chartOf);
+
+export const stubChartWithLateWeighIn = (page: Page): Promise<void> =>
+  routeChart(page, (period) => {
+    const chart = chartOf(period);
+    return {
+      ...chart,
+      users: [...chart.users, LATE_CHART_USER],
+    };
+  });
 
 export interface StubbedPeriod {
   key: string;

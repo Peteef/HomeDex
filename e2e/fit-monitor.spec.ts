@@ -9,6 +9,7 @@ import {
   entryOnlyThisTestWrites,
   saveEntry,
   stubChart,
+  stubChartWithLateWeighIn,
   stubEntries,
   stubOneUserChart,
 } from './fitMonitor.ts';
@@ -1080,6 +1081,127 @@ test.describe('fit monitor chart', () => {
       expect(results.violations).toEqual([]);
 
       await testInfo.attach(`chart by ${time}.png`, {
+        body: await page.screenshot({ fullPage: true }),
+        contentType: 'image/png',
+      });
+    });
+  }
+});
+
+const entryCards = (page: Page) =>
+  page.getByRole('list', { name: 'Statistics' }).getByRole('listitem');
+
+const openCardsWithLateWeighIn = async (page: Page): Promise<void> => {
+  await stubEntries(page);
+  await stubChartWithLateWeighIn(page);
+  await page.goto(FIT_MONITOR_PATH);
+  await expect(entryCards(page)).toHaveCount(4);
+};
+
+const topsOf = async (cards: Locator): Promise<number[]> =>
+  Promise.all((await cards.all()).map(async (card) => (await card.boundingBox())?.y ?? 0));
+
+test.describe('fit monitor entry cards', () => {
+  test.beforeEach(async ({ page }) => {
+    await fixClock(page);
+    await signIn(page);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+  });
+
+  test('should show one card per user in Dex order under the chart', async ({ page }) => {
+    // When
+    await openCardsWithLateWeighIn(page);
+
+    // Then
+    await expect(entryCards(page).getByRole('heading', { level: 3 })).toHaveText([
+      'AlexYou',
+      'Kim',
+      'Lee',
+      'Sam',
+    ]);
+
+    await expect(entryCards(page).first()).toContainText('No. 001');
+    await expect(entryCards(page).first()).toContainText('112.4 kg−0.8 kg (−0.7%) in 3M');
+    await expect(entryCards(page).last()).toContainText('No. 004');
+
+    const chartBottom = await page
+      .getByRole('list', { name: 'Legend' })
+      .evaluate((legend) => legend.getBoundingClientRect().bottom);
+
+    const [firstTop] = await topsOf(entryCards(page));
+    expect(firstTop).toBeGreaterThan(chartBottom);
+  });
+
+  test('should show one card per row on a phone', async ({ page }, testInfo) => {
+    test.skip(!isPhone(testInfo), 'Desktops show several cards per row');
+
+    // When
+    await openCardsWithLateWeighIn(page);
+
+    // Then
+    const tops = await topsOf(entryCards(page));
+    expect(tops).toEqual(tops.toSorted((first, second) => first - second));
+    expect(new Set(tops).size).toBe(4);
+  });
+
+  test('should show two or more cards per row on desktop', async ({ page }, testInfo) => {
+    test.skip(isPhone(testInfo), 'Phones show one card per row');
+
+    // When
+    await openCardsWithLateWeighIn(page);
+
+    // Then
+    const [first, second] = await topsOf(entryCards(page));
+    expect(second).toBe(first);
+  });
+
+  test('should say so on every card when nobody has entries in the period', async ({ page }) => {
+    // Given
+    await openCardsWithLateWeighIn(page);
+
+    // When
+    await periodButton(page, '1M').click();
+
+    // Then
+    await expect(
+      entryCards(page).getByText('No weights in this period', { exact: true }),
+    ).toHaveCount(4);
+  });
+
+  for (const [time, at, lateColour] of [
+    ['day', MORNING, 'rgb(154, 24, 36)'],
+    ['night', LATE_EVENING, 'rgb(255, 177, 170)'],
+  ] as const) {
+    test(`should show a weigh-in 8 days old in red by ${time}`, async ({ page }) => {
+      // Given
+      await fixClock(page, at);
+
+      // When
+      await openCardsWithLateWeighIn(page);
+
+      // Then
+      await expect(page.getByText('8 days ago')).toHaveCSS('color', lateColour);
+
+      await expect(page.getByText('today', { exact: true }).first()).not.toHaveCSS(
+        'color',
+        lateColour,
+      );
+    });
+
+    test(`should have no accessibility or colour contrast violations on the cards by ${time}`, async ({
+      page,
+    }, testInfo) => {
+      // Given
+      await fixClock(page, at);
+      await openCardsWithLateWeighIn(page);
+
+      // When
+      const results = await new AxeBuilder({ page }).analyze();
+
+      // Then
+      expect(results.violations).toEqual([]);
+
+      await testInfo.attach(`entry cards by ${time}.png`, {
         body: await page.screenshot({ fullPage: true }),
         contentType: 'image/png',
       });

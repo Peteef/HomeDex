@@ -104,6 +104,75 @@ describe('useFormat', () => {
     });
   });
 
+  describe('formatChangePercent', () => {
+    it('should show the percent with one decimal and its sign in English', () => {
+      // When
+      const { result } = renderHook(useFormat);
+
+      // Then
+      expect(result.current.formatChangePercent(-14.3)).toBe('−14.3%');
+      expect(result.current.formatChangePercent(1)).toBe('+1.0%');
+      expect(result.current.formatChangePercent(0)).toBe('0.0%');
+    });
+
+    it('should show the minus sign and a decimal comma in Polish', async () => {
+      // Given
+      await inPolish();
+
+      // When
+      const { result } = renderHook(useFormat);
+
+      // Then
+      expect(result.current.formatChangePercent(-14.3)).toBe('−14,3%');
+    });
+  });
+
+  describe('formatShortDate', () => {
+    it('should show the day, the short month and the year in English', () => {
+      // When
+      const { result } = renderHook(useFormat);
+
+      // Then
+      expect(result.current.formatShortDate('2026-01-02')).toBe('Jan 2, 2026');
+    });
+
+    it('should show them in Polish', async () => {
+      // Given
+      await inPolish();
+
+      // When
+      const { result } = renderHook(useFormat);
+
+      // Then
+      expect(result.current.formatShortDate('2026-12-08')).toBe('8 gru 2026');
+    });
+  });
+
+  describe('formatDaysAgo', () => {
+    it('should say today, yesterday and the days ago in English', () => {
+      // When
+      const { result } = renderHook(useFormat);
+
+      // Then
+      expect(result.current.formatDaysAgo(0)).toBe('today');
+      expect(result.current.formatDaysAgo(1)).toBe('yesterday');
+      expect(result.current.formatDaysAgo(9)).toBe('9 days ago');
+    });
+
+    it('should say them in Polish', async () => {
+      // Given
+      await inPolish();
+
+      // When
+      const { result } = renderHook(useFormat);
+
+      // Then
+      expect(result.current.formatDaysAgo(0)).toBe('dzisiaj');
+      expect(result.current.formatDaysAgo(2)).toBe('przedwczoraj');
+      expect(result.current.formatDaysAgo(9)).toBe('9 dni temu');
+    });
+  });
+
   describe('formatDate', () => {
     it('should show the weekday, day, short month and year in English', () => {
       // When
