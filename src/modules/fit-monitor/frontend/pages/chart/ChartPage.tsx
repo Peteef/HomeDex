@@ -2,7 +2,7 @@ import { Button, LoadFailed, LoadingStatus } from '#platform/frontend';
 import { valueIf } from '#platform/shared';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
-import type { ChartAnswer } from '../../../shared/api.ts';
+import type { ChartAnswer, ChartUser } from '../../../shared/api.ts';
 import { DEFAULT_PERIOD } from '../../../shared/periods.ts';
 import type { Period } from '../../../shared/periods.ts';
 import { NoWeightsYet } from '../../components/no-weights-yet/NoWeightsYet.tsx';
@@ -12,12 +12,18 @@ import { useChart } from '../../features/chart/index.ts';
 import { useText } from '../../locales/index.ts';
 import { ChartLegend } from './components/ChartLegend.tsx';
 import { EmptyPeriod } from './components/EmptyPeriod.tsx';
+import { EntryCards } from './components/EntryCards.tsx';
+import { PartnerMark } from './components/PartnerMark.tsx';
 import { PeriodButtons } from './components/PeriodButtons.tsx';
 import { TrendSwitch } from './components/TrendSwitch.tsx';
 import { WeightChart } from './components/WeightChart.tsx';
 import { hasAnyEntry, hasEntriesInPeriod } from './internal/chartUsers.ts';
 
 const LOADING_NEXT_PERIOD_CLASSES = 'opacity-50';
+
+const partnerOf = ({ username, colour }: ChartUser) => (
+  <PartnerMark username={username} colour={colour} />
+);
 
 export const ChartPage = () => {
   const text = useText('chart');
@@ -36,15 +42,24 @@ export const ChartPage = () => {
       return <NoWeightsYet onAddWeight={openAddWeight} />;
     }
 
+    return (
+      <div className="flex flex-col gap-4">
+        {renderChartOrEmptyPeriod(chart)}
+        <EntryCards users={chart.users} period={chart.period.key} partnerOf={partnerOf} />
+      </div>
+    );
+  };
+
+  const renderChartOrEmptyPeriod = (chart: ChartAnswer) => {
     if (!chart.users.some(hasEntriesInPeriod)) {
       return <EmptyPeriod />;
     }
 
     return (
-      <>
+      <div>
         <WeightChart chart={chart} withTrend={withTrend} />
         <ChartLegend users={chart.users} />
-      </>
+      </div>
     );
   };
 
