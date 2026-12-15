@@ -35,6 +35,7 @@ const AXIS_TICK = { fill: 'var(--color-dex-ink-muted)', fontSize: 12 };
 const AXIS_LINE_COLOUR = 'var(--color-dex-line)';
 const CURSOR = { stroke: 'var(--color-dex-field-border)' };
 const ACTIVE_POINT_RING = 'var(--color-dex-paper)';
+const LINE_ACROSS_GAPS_WITHOUT_ANIMATION = { connectNulls: true, isAnimationActive: false };
 
 const weightLine = (user: ChartUser) => {
   const stroke = seriesColour(user.colour);
@@ -52,8 +53,7 @@ const weightLine = (user: ChartUser) => {
         stroke: ACTIVE_POINT_RING,
         strokeWidth: 2,
       }}
-      connectNulls
-      isAnimationActive={false}
+      {...LINE_ACROSS_GAPS_WITHOUT_ANIMATION}
     />
   );
 };
@@ -67,8 +67,7 @@ const trendLine = ({ id, colour }: ChartUser) => (
     strokeDasharray={TREND_DASHES}
     dot={false}
     activeDot={false}
-    connectNulls
-    isAnimationActive={false}
+    {...LINE_ACROSS_GAPS_WITHOUT_ANIMATION}
   />
 );
 
