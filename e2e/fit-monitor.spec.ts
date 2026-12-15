@@ -9,7 +9,7 @@ import {
   entryOnlyThisTestWrites,
   saveEntry,
   stubChart,
-  stubChartWithLateWeighIn,
+  stubChartForCards,
   stubEntries,
   stubOneUserChart,
 } from './fitMonitor.ts';
@@ -1091,18 +1091,27 @@ test.describe('fit monitor chart', () => {
 const entryCards = (page: Page) =>
   page.getByRole('list', { name: 'Statistics' }).getByRole('listitem');
 
-const openCardsWithLateWeighIn = async (page: Page): Promise<void> => {
+const openCards = async (page: Page): Promise<void> => {
   await stubEntries(page);
-  await stubChartWithLateWeighIn(page);
+  await stubChartForCards(page);
   await page.goto(FIT_MONITOR_PATH);
   await expect(entryCards(page)).toHaveCount(4);
 };
 
-const topOf = async (card: Locator): Promise<number> => {
-  await expect(card).toBeVisible();
-  const box = await card.boundingBox();
+const NO_BOX = { x: Number.NaN, y: Number.NaN, width: Number.NaN, height: Number.NaN };
+
+const boxOf = async (locator: Locator) => {
+  await expect(locator).toBeVisible();
+  const box = await locator.boundingBox();
   expect(box).not.toBeNull();
-  return box?.y ?? Number.NaN;
+  return box ?? NO_BOX;
+};
+
+const topOf = async (card: Locator): Promise<number> => (await boxOf(card)).y;
+
+const rightOf = async (locator: Locator): Promise<number> => {
+  const { x, width } = await boxOf(locator);
+  return x + width;
 };
 
 const topsOf = async (cards: Locator): Promise<number[]> =>
@@ -1115,9 +1124,11 @@ test.describe('fit monitor entry cards', () => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
   });
 
-  test('should show one card per user in Dex order under the chart', async ({ page }) => {
+  test('should show one card per user with entries, sorted by username, under the chart', async ({
+    page,
+  }) => {
     // When
-    await openCardsWithLateWeighIn(page);
+    await openCards(page);
 
     // Then
     await expect(entryCards(page).getByRole('heading', { level: 3 })).toHaveText([
@@ -1127,9 +1138,7 @@ test.describe('fit monitor entry cards', () => {
       'Sam',
     ]);
 
-    await expect(entryCards(page).first()).toContainText('No. 001');
     await expect(entryCards(page).first()).toContainText('112.4 kg−0.8 kg (−0.7%) in 3M');
-    await expect(entryCards(page).last()).toContainText('No. 004');
 
     const chartBottom = await page
       .getByRole('list', { name: 'Legend' })
@@ -1143,7 +1152,7 @@ test.describe('fit monitor entry cards', () => {
     test.skip(!isPhone(testInfo), 'Desktops show several cards per row');
 
     // When
-    await openCardsWithLateWeighIn(page);
+    await openCards(page);
 
     // Then
     const tops = await topsOf(entryCards(page));
@@ -1155,16 +1164,36 @@ test.describe('fit monitor entry cards', () => {
     test.skip(isPhone(testInfo), 'Phones show one card per row');
 
     // When
-    await openCardsWithLateWeighIn(page);
+    await openCards(page);
 
     // Then
     const [first, second] = await topsOf(entryCards(page));
     expect(second).toBe(first);
   });
 
+  test('should put the date of the lowest under its value, on the right', async ({ page }) => {
+    // When
+    await openCards(page);
+
+    // Then
+    const card = entryCards(page).first();
+    const lowestDate = page.getByText('Dec 8, 2026', { exact: true });
+    const lowest = card.getByRole('definition').filter({ has: lowestDate });
+    const date = lowest.getByText('Dec 8, 2026', { exact: true });
+    const lowestBox = await boxOf(lowest);
+
+    expect(await topOf(date)).toBeGreaterThan(lowestBox.y + lowestBox.height / 2);
+    expect(await rightOf(date)).toBeCloseTo(await rightOf(lowest), 0);
+
+    expect(await rightOf(lowest)).toBeCloseTo(
+      await rightOf(card.getByRole('definition').first()),
+      0,
+    );
+  });
+
   test('should say so on every card when nobody has entries in the period', async ({ page }) => {
     // Given
-    await openCardsWithLateWeighIn(page);
+    await openCards(page);
 
     // When
     await periodButton(page, '1M').click();
@@ -1184,7 +1213,7 @@ test.describe('fit monitor entry cards', () => {
       await fixClock(page, at);
 
       // When
-      await openCardsWithLateWeighIn(page);
+      await openCards(page);
 
       // Then
       await expect(page.getByText('8 days ago')).toHaveCSS('color', lateColour);
@@ -1200,7 +1229,7 @@ test.describe('fit monitor entry cards', () => {
     }, testInfo) => {
       // Given
       await fixClock(page, at);
-      await openCardsWithLateWeighIn(page);
+      await openCards(page);
 
       // When
       const results = await new AxeBuilder({ page }).analyze();
@@ -1219,7 +1248,7 @@ test.describe('fit monitor entry cards', () => {
     }, testInfo) => {
       // Given
       await fixClock(page, at);
-      await openCardsWithLateWeighIn(page);
+      await openCards(page);
       await periodButton(page, '1M').click();
 
       await expect(

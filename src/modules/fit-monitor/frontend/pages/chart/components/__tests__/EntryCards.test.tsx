@@ -11,14 +11,10 @@ import { EntryCards } from '../EntryCards.tsx';
 const partnerOf = ({ username }: ChartUser) => <span>Partner of {username}</span>;
 
 describe('EntryCards', () => {
-  it('should list one card per user in Dex order', () => {
+  it('should list one card per user sorted by username', () => {
     // When
     render(
-      <EntryCards
-        users={[SAM_WITHOUT_ENTRIES, ROBIN_ON_CHART, ALEX_ON_CHART]}
-        period="3M"
-        partnerOf={partnerOf}
-      />,
+      <EntryCards users={[ROBIN_ON_CHART, ALEX_ON_CHART]} period="3M" partnerOf={partnerOf} />,
     );
 
     // Then
@@ -27,13 +23,6 @@ describe('EntryCards', () => {
     expect(cards.map((card) => within(card).getByRole('heading').textContent)).toEqual([
       'AlexYou',
       'Robin',
-      'Sam',
-    ]);
-
-    expect(cards.map((card) => within(card).getByText(/^No\./).textContent)).toEqual([
-      'No. 001',
-      'No. 002',
-      'No. 003',
     ]);
   });
 
@@ -49,27 +38,37 @@ describe('EntryCards', () => {
     expect(screen.getByText('Partner of Robin')).toBeInTheDocument();
   });
 
-  it('should choose the card by what each user has', () => {
+  it('should choose the card by what each user has in the period', () => {
     // Given
     const robinWithoutEntriesInPeriod = { ...ROBIN_ON_CHART, entries: [], trend: [], stats: null };
 
     // When
     render(
       <EntryCards
-        users={[ALEX_ON_CHART, robinWithoutEntriesInPeriod, SAM_WITHOUT_ENTRIES]}
+        users={[ALEX_ON_CHART, robinWithoutEntriesInPeriod]}
         period="3M"
         partnerOf={partnerOf}
       />,
     );
 
     // Then
-    const [alex, robin, sam] = screen.getAllByRole('listitem').map((card) => card.textContent);
+    const [alex, robin] = screen.getAllByRole('listitem').map((card) => card.textContent);
     expect(alex).toContain('112.4 kg');
     expect(alex).toContain('today');
     expect(alex).not.toContain('No weights');
     expect(robin).toContain('No weights in this period');
     expect(robin).toContain('3 days ago');
-    expect(sam).toContain('No weights yet');
-    expect(sam).not.toContain('Last weigh-in');
+  });
+
+  it('should give no card to a user without any entry', () => {
+    // When
+    render(
+      <EntryCards users={[SAM_WITHOUT_ENTRIES, ALEX_ON_CHART]} period="3M" partnerOf={partnerOf} />,
+    );
+
+    // Then
+    expect(
+      screen.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent),
+    ).toEqual(['AlexYou']);
   });
 });

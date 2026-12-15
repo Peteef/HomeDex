@@ -7,18 +7,10 @@ import { EmptyEntryCard } from '../EmptyEntryCard.tsx';
 describe('EmptyEntryCard', () => {
   it('should say there are no weights in this period and show the last weigh-in', () => {
     // When
-    render(
-      <EmptyEntryCard
-        dexNo={3}
-        user={ROBIN}
-        daysSinceLastEntry={120}
-        partner={<span>Partner</span>}
-      />,
-    );
+    render(<EmptyEntryCard user={ROBIN} daysSinceLastEntry={120} partner={<span>Partner</span>} />);
 
     // Then
     expect(screen.getByRole('heading', { level: 3 })).toHaveTextContent(/^Robin$/);
-    expect(screen.getByText('No. 003')).toBeInTheDocument();
     expect(screen.getByText('Partner')).toBeInTheDocument();
     expect(screen.getByText('No weights in this period')).toBeInTheDocument();
     expect(screen.getByRole('term')).toHaveTextContent('Last weigh-in');
@@ -30,10 +22,10 @@ describe('EmptyEntryCard', () => {
     await act(() => i18next.changeLanguage('pl'));
 
     // When
-    render(<EmptyEntryCard dexNo={1} user={ROBIN} daysSinceLastEntry={1} partner={null} />);
+    render(<EmptyEntryCard user={ROBIN} daysSinceLastEntry={1} partner={null} />);
 
     // Then
-    expect(screen.getByText('Brak wpisów w tym okresie')).toBeInTheDocument();
+    expect(screen.getByText('Brak wag w tym okresie')).toBeInTheDocument();
     expect(screen.getByRole('definition')).toHaveTextContent('wczoraj');
   });
 });

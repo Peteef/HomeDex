@@ -76,7 +76,6 @@ export default {
       label: 'Statystyki',
     },
     entryCardHeader: {
-      dexNumber: 'Nr {{number}}',
       you: 'Ty',
     },
     entryCard: {
@@ -87,15 +86,12 @@ export default {
         '1Y': 'w 1R',
         All: 'łącznie',
       },
-      averagePerMonth: 'Średnio na miesiąc',
+      changePerMonth: 'Zmiana na miesiąc',
       lowest: 'Najniższa',
       highest: 'Najwyższa',
     },
     emptyEntryCard: {
-      message: 'Brak wpisów w tym okresie',
-    },
-    noWeightsYetEntryCard: {
-      message: 'Nie ma jeszcze żadnej wagi',
+      message: 'Brak wag w tym okresie',
     },
     lastWeighIn: {
       label: 'Ostatnie ważenie',
