@@ -218,6 +218,37 @@ const smallControls = (page: Page) =>
       .map(({ name }) => name);
   }, MIN_TOUCH_TARGET);
 
+const COLOUR_ROUNDING = 1;
+const RGBA_CHANNELS = 4;
+
+const pixelsOfChangeAndToken = (page: Page, text: string, token: string) =>
+  page
+    .getByText(text, { exact: true })
+    .locator('visible=true')
+    .evaluate((element, tokenName) => {
+      const pixelOf = (colour: string): number[] => {
+        const canvas = document.createElement('canvas');
+        canvas.width = 1;
+        canvas.height = 1;
+        const context = canvas.getContext('2d');
+
+        if (context === null) {
+          return [];
+        }
+
+        context.fillStyle = colour;
+        context.fillRect(0, 0, 1, 1);
+        return [...context.getImageData(0, 0, 1, 1).data];
+      };
+
+      const tokenColour = getComputedStyle(document.documentElement).getPropertyValue(tokenName);
+
+      return {
+        change: pixelOf(getComputedStyle(element).color),
+        expected: pixelOf(tokenColour),
+      };
+    }, token);
+
 const openSampleEntries = async (page: Page): Promise<void> => {
   await stubEntries(page);
   await page.goto(FIT_MONITOR_ENTRIES_PATH);
@@ -298,7 +329,9 @@ test.describe('fit monitor entries', () => {
     await expect(region.getByRole('textbox')).toHaveCount(0);
   });
 
-  test('should show a loss, a gain and no change in three different colours', async ({ page }) => {
+  test('should show a large loss in green, a large gain in red and no change in the neutral colour', async ({
+    page,
+  }) => {
     // Given
     await openSampleEntries(page);
 
@@ -306,16 +339,20 @@ test.describe('fit monitor entries', () => {
     await picker(page).selectOption({ label: E2E_SECOND_USER.username });
 
     // Then
-    const colours = await Promise.all(
-      ['−2.7 kg', '+2.4 kg', '—'].map((text) =>
-        page
-          .getByText(text, { exact: true })
-          .locator('visible=true')
-          .evaluate((element) => getComputedStyle(element).color),
-      ),
-    );
+    for (const [text, token] of [
+      ['−2.7 kg', '--color-dex-green-text'],
+      ['+2.4 kg', '--color-dex-red-text'],
+      ['—', '--color-dex-ink-muted'],
+    ] as const) {
+      const { change, expected } = await pixelsOfChangeAndToken(page, text, token);
+      expect(change).toHaveLength(RGBA_CHANNELS);
 
-    expect(new Set(colours).size).toBe(3);
+      const differences = change.map((channel, index) =>
+        Math.abs(channel - (expected[index] ?? 0)),
+      );
+
+      expect(Math.max(...differences)).toBeLessThanOrEqual(COLOUR_ROUNDING);
+    }
   });
 
   test('should show the undo notice above the tab bar on a phone', async ({ page }, testInfo) => {
