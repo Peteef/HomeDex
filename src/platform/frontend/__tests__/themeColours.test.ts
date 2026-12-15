@@ -37,14 +37,20 @@ describe('themeColours', () => {
   });
 
   describe('tokenValue', () => {
-    it('should give the value written in the stylesheet when the token is a colour', () => {
+    it('should give the value as written when the palette has the token', () => {
+      // Given
+      const palette = new Map([['glass', 'rgb(1 2 3 / 0.5)']]);
+
       // When / Then
-      expect(tokenValue(DAY_PALETTE, 'dex-glass')).toBe('rgb(255 248 238 / 0.78)');
+      expect(tokenValue(palette, 'glass')).toBe('rgb(1 2 3 / 0.5)');
     });
 
     it('should throw when the palette has no such token', () => {
+      // Given
+      const palette = new Map([['glass', 'rgb(1 2 3 / 0.5)']]);
+
       // When / Then
-      expect(() => tokenValue(DAY_PALETTE, 'dex-missing')).toThrow('Missing token dex-missing');
+      expect(() => tokenValue(palette, 'missing')).toThrow('Missing token missing');
     });
   });
 
