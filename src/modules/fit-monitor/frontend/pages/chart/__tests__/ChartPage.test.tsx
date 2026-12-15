@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   ALEX_ON_CHART,
   CHART,
+  ROBIN_ON_CHART,
   ROUTES,
   SAM_WITHOUT_ENTRIES,
 } from '../../../../shared/__tests__/fixtures.ts';
@@ -41,7 +42,7 @@ const NOBODY_WEIGHED_IN: ChartAnswer = { ...CHART, users: [SAM_WITHOUT_ENTRIES] 
 
 const NOTHING_IN_PERIOD: ChartAnswer = {
   ...CHART,
-  users: [{ ...ALEX_ON_CHART, entries: [], trend: [] }, SAM_WITHOUT_ENTRIES],
+  users: [{ ...ALEX_ON_CHART, entries: [], trend: [], stats: null }, SAM_WITHOUT_ENTRIES],
 };
 
 describe('ChartPage', () => {
@@ -107,6 +108,37 @@ describe('ChartPage', () => {
     ).toEqual(['Alex', 'Robin']);
   });
 
+  it('should show one card per shown user in Dex order', async () => {
+    // Given
+    const chart: ChartAnswer = {
+      ...CHART,
+      users: [ROBIN_ON_CHART, SAM_WITHOUT_ENTRIES, ALEX_ON_CHART],
+    };
+
+    // When
+    renderPage({ [ROUTES.chart3M]: ok(chart) });
+
+    // Then
+    const cards = await screen.findByRole('list', { name: 'Statistics' });
+
+    expect(
+      within(cards)
+        .getAllByRole('heading', { level: 3 })
+        .map((heading) => heading.textContent),
+    ).toEqual(['AlexYou', 'Robin', 'Sam']);
+  });
+
+  it('should show the cards when nobody has entries in the period', async () => {
+    // When
+    renderPage({ [ROUTES.chart3M]: ok(NOTHING_IN_PERIOD) });
+
+    // Then
+    const cards = await screen.findByRole('list', { name: 'Statistics' });
+
+    expect(within(cards).getByText('No weights in this period')).toBeInTheDocument();
+    expect(within(cards).getByText('No weights yet')).toBeInTheDocument();
+  });
+
   it('should show the empty state when nobody has entries', async () => {
     // Given
     const { openAddWeight } = renderPage({ [ROUTES.chart3M]: ok(NOBODY_WEIGHED_IN) });
@@ -123,6 +155,7 @@ describe('ChartPage', () => {
     expect(addWeightButtons).toHaveLength(2);
     expect(openAddWeight).toHaveBeenCalledTimes(2);
     expect(screen.queryByRole('list', { name: 'Legend' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('list', { name: 'Statistics' })).not.toBeInTheDocument();
   });
 
   it('should say so when nobody has entries in the period', async () => {

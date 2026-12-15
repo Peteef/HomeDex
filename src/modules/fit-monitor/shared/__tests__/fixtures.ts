@@ -1,4 +1,4 @@
-import type { ChartAnswer, ChartUser, Entry, ShownUser, StatusAnswer } from '../api.ts';
+import type { ChartAnswer, ChartUser, Entry, ShownUser, Stats, StatusAnswer } from '../api.ts';
 
 export const TODAY = '2026-12-08';
 
@@ -41,6 +41,26 @@ export const STATUS: StatusAnswer = {
 
 export const SAM: ShownUser = { id: 3, username: 'Sam', isYou: false, colour: 3 };
 
+export const ALEX_STATS: Stats = {
+  latest: { date: NEWEST.date, weightKg: 112.4 },
+  first: { date: OLDEST.date, weightKg: 112.8 },
+  changeKg: -0.4,
+  changePercent: -0.4,
+  averagePerMonthKg: -1.7,
+  lowest: { date: NEWEST.date, weightKg: 112.4 },
+  highest: { date: OLDEST.date, weightKg: 112.8 },
+};
+
+export const ROBIN_STATS: Stats = {
+  latest: { date: ROBIN_ENTRY.date, weightKg: 64.2 },
+  first: { date: ROBIN_ENTRY.date, weightKg: 64.2 },
+  changeKg: 0,
+  changePercent: 0,
+  averagePerMonthKg: null,
+  lowest: { date: ROBIN_ENTRY.date, weightKg: 64.2 },
+  highest: { date: ROBIN_ENTRY.date, weightKg: 64.2 },
+};
+
 export const ALEX_ON_CHART: ChartUser = {
   ...ALEX,
   entries: [OLDEST, NEWEST],
@@ -48,7 +68,7 @@ export const ALEX_ON_CHART: ChartUser = {
     { date: OLDEST.date, weightKg: 112.8 },
     { date: NEWEST.date, weightKg: 112.6 },
   ],
-  stats: null,
+  stats: ALEX_STATS,
   lastEntryOn: NEWEST.date,
   daysSinceLastEntry: 0,
 };
@@ -57,7 +77,7 @@ export const ROBIN_ON_CHART: ChartUser = {
   ...ROBIN,
   entries: [ROBIN_ENTRY],
   trend: [{ date: ROBIN_ENTRY.date, weightKg: 64.2 }],
-  stats: null,
+  stats: ROBIN_STATS,
   lastEntryOn: ROBIN_ENTRY.date,
   daysSinceLastEntry: 3,
 };
