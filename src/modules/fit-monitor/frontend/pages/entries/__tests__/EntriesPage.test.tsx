@@ -2,7 +2,7 @@ import { fakeApi, ok, status, withProviders } from '#platform/frontend/testing';
 import type { ApiCall, FakeResponse } from '#platform/frontend/testing';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { Outlet, Route, Routes } from 'react-router';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   ALEX,
   NEWEST,
@@ -23,6 +23,7 @@ const loadedRoutes = {
 };
 
 const NO_CONTENT: FakeResponse = { status: 204 };
+const BLOB_URL = 'blob:http://localhost/csv';
 
 const fakeServerOfYourEntries = () => {
   let entries: Entry[] = [NEWEST, OLDEST];
@@ -84,6 +85,10 @@ const loaded = async () => {
 };
 
 describe('EntriesPage', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it('should be a region named Entries', async () => {
     // When
     renderPage();
@@ -426,5 +431,133 @@ describe('EntriesPage', () => {
 
     // Then
     expect(await screen.findByText("Couldn't save the entry. Try again.")).toBeInTheDocument();
+  });
+
+  it('should offer to import and export your entries', async () => {
+    // When
+    renderPage();
+    await loaded();
+
+    // Then
+    expect(screen.getByRole('button', { name: 'Import CSV' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Export CSV' })).toBeInTheDocument();
+  });
+
+  it('should offer only the import when you have no entries', async () => {
+    // When
+    renderPage({ [ROUTES.ownEntries]: ok({ today: TODAY, user: ALEX, entries: [] }) });
+    await screen.findByText('No weights yet. Add your first one.');
+
+    // Then
+    expect(screen.getByRole('button', { name: 'Import CSV' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Export CSV' })).not.toBeInTheDocument();
+  });
+
+  it("should offer no import or export on another user's entries", async () => {
+    // Given
+    renderPage();
+    await loaded();
+
+    // When
+    fireEvent.change(picker(), { target: { value: '2' } });
+
+    // Then
+    await waitFor(() => {
+      expect(tableDates()).toEqual(['Sat, Dec 5, 2026']);
+    });
+
+    expect(screen.queryByRole('button', { name: 'Import CSV' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Export CSV' })).not.toBeInTheDocument();
+  });
+
+  it('should download your entries oldest first as a CSV file named after you and today', async () => {
+    // Given
+    const createObjectURL = vi.fn<(blob: Blob) => string>().mockReturnValue(BLOB_URL);
+
+    vi.stubGlobal(
+      'URL',
+      class extends URL {
+        static override createObjectURL = createObjectURL;
+        static override revokeObjectURL = vi.fn();
+      },
+    );
+
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockReturnValue();
+    renderPage();
+    await loaded();
+
+    // When
+    fireEvent.click(screen.getByRole('button', { name: 'Export CSV' }));
+
+    // Then
+    const [link] = click.mock.contexts as HTMLAnchorElement[];
+    expect(link?.download).toBe('fit-monitor-Alex-2026-12-08.csv');
+
+    expect(await createObjectURL.mock.calls[0]?.[0].text()).toBe(
+      'date,weight,note\r\n2026-12-01,112.8,\r\n2026-12-08,112.4,After the run',
+    );
+  });
+
+  it('should import a CSV file after its preview and refresh your entries', async () => {
+    // Given
+    const imported: Entry = { date: '2026-11-30', weightKg: 113.5, note: null, changeKg: null };
+    let entries: Entry[] = [NEWEST, OLDEST];
+
+    const api = renderPage({
+      [ROUTES.ownEntries]: () => ok({ today: TODAY, user: ALEX, entries }),
+      [ROUTES.importEntries]: () => {
+        entries = [...entries, imported];
+        return ok({ added: 1, replaced: 0, unchanged: 1 });
+      },
+    }).api;
+
+    await loaded();
+    fireEvent.click(screen.getByRole('button', { name: 'Import CSV' }));
+    const dialog = screen.getByRole('dialog', { name: 'Import CSV' });
+
+    const file = new File(
+      ['date,weight,note\n2026-11-30,"113,5",\n2026-12-01,112.8,\n2026-12-09,80,'],
+      'weights.csv',
+      { type: 'text/csv' },
+    );
+
+    fireEvent.change(within(dialog).getByLabelText('Choose a CSV file'), {
+      target: { files: [file] },
+    });
+
+    expect(await within(dialog).findByRole('status')).toHaveTextContent(
+      '1 new, 1 unchanged, 1 row has an error',
+    );
+
+    expect(within(dialog).getByRole('listitem')).toHaveTextContent(
+      'Row 4: the date is after today',
+    );
+
+    // When
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Import' }));
+
+    // Then
+    expect(await within(dialog).findByText('Added 1, replaced 0.')).toBeInTheDocument();
+
+    expect(api.callsTo(ROUTES.importEntries)[0]?.body).toEqual({
+      rows: [{ date: '2026-11-30', weightKg: 113.5, note: null }],
+    });
+
+    await waitFor(() => {
+      expect(tableDates()).toEqual(['Tue, Dec 8, 2026', 'Tue, Dec 1, 2026', 'Mon, Nov 30, 2026']);
+    });
+  });
+
+  it('should close the import dialog', async () => {
+    // Given
+    renderPage();
+    await loaded();
+    fireEvent.click(screen.getByRole('button', { name: 'Import CSV' }));
+
+    // When
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+
+    // Then
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 });
