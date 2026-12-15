@@ -92,8 +92,10 @@ export default {
       highest: 'Najwyższa',
     },
     emptyEntryCard: {
-      noWeightsInPeriod: 'Brak wpisów w tym okresie',
-      noWeightsYet: 'Nie ma jeszcze żadnej wagi',
+      message: 'Brak wpisów w tym okresie',
+    },
+    noWeightsYetEntryCard: {
+      message: 'Nie ma jeszcze żadnej wagi',
     },
     lastWeighIn: {
       label: 'Ostatnie ważenie',

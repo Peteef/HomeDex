@@ -6,6 +6,7 @@ import { dexOrder } from '../internal/dexOrder.ts';
 import type { DexEntry } from '../internal/dexOrder.ts';
 import { EmptyEntryCard } from './EmptyEntryCard.tsx';
 import { EntryCard } from './EntryCard.tsx';
+import { NoWeightsYetEntryCard } from './NoWeightsYetEntryCard.tsx';
 
 export interface EntryCardsProps {
   users: ChartUser[];
@@ -19,12 +20,30 @@ export const EntryCards = ({ users, period, partnerOf }: EntryCardsProps) => {
   const card = ({ dexNo, user }: DexEntry) => {
     const partner = partnerOf(user);
 
+    if (user.daysSinceLastEntry === null) {
+      return <NoWeightsYetEntryCard dexNo={dexNo} user={user} partner={partner} />;
+    }
+
     if (user.stats === null) {
-      return <EmptyEntryCard dexNo={dexNo} user={user} partner={partner} />;
+      return (
+        <EmptyEntryCard
+          dexNo={dexNo}
+          user={user}
+          daysSinceLastEntry={user.daysSinceLastEntry}
+          partner={partner}
+        />
+      );
     }
 
     return (
-      <EntryCard dexNo={dexNo} user={user} stats={user.stats} period={period} partner={partner} />
+      <EntryCard
+        dexNo={dexNo}
+        user={user}
+        stats={user.stats}
+        daysSinceLastEntry={user.daysSinceLastEntry}
+        period={period}
+        partner={partner}
+      />
     );
   };
 

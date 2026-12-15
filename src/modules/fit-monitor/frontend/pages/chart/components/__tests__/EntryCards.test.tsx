@@ -49,16 +49,27 @@ describe('EntryCards', () => {
     expect(screen.getByText('Partner of Robin')).toBeInTheDocument();
   });
 
-  it('should show the empty card for a user without statistics', () => {
+  it('should choose the card by what each user has', () => {
+    // Given
+    const robinWithoutEntriesInPeriod = { ...ROBIN_ON_CHART, entries: [], trend: [], stats: null };
+
     // When
     render(
-      <EntryCards users={[ALEX_ON_CHART, SAM_WITHOUT_ENTRIES]} period="3M" partnerOf={partnerOf} />,
+      <EntryCards
+        users={[ALEX_ON_CHART, robinWithoutEntriesInPeriod, SAM_WITHOUT_ENTRIES]}
+        period="3M"
+        partnerOf={partnerOf}
+      />,
     );
 
     // Then
-    const [alex, sam] = screen.getAllByRole('listitem').map((card) => card.textContent);
+    const [alex, robin, sam] = screen.getAllByRole('listitem').map((card) => card.textContent);
     expect(alex).toContain('112.4 kg');
+    expect(alex).toContain('today');
     expect(alex).not.toContain('No weights');
+    expect(robin).toContain('No weights in this period');
+    expect(robin).toContain('3 days ago');
     expect(sam).toContain('No weights yet');
+    expect(sam).not.toContain('Last weigh-in');
   });
 });
