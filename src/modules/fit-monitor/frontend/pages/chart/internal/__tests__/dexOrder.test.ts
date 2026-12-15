@@ -6,7 +6,7 @@ import {
 } from '../../../../../shared/__tests__/fixtures.ts';
 import { dexOrder, formatDexNo } from '../dexOrder.ts';
 
-describe('dexOrder', () => {
+describe('dex order', () => {
   describe('dexOrder', () => {
     it('should sort by folded username', () => {
       // Given
@@ -23,11 +23,25 @@ describe('dexOrder', () => {
       expect(ordered.map(({ user }) => user.username)).toEqual(['adam', 'Ewa', 'Łucja']);
     });
 
-    it('should sort by id when the folded usernames are equal', () => {
+    it('should sort by id when the usernames differ only in case', () => {
       // Given
       const users = [
-        { ...ROBIN_ON_CHART, username: 'Zoe' },
-        { ...ALEX_ON_CHART, username: 'zoe' },
+        { ...ROBIN_ON_CHART, username: 'zoe' },
+        { ...ALEX_ON_CHART, username: 'Zoe' },
+      ];
+
+      // When
+      const ordered = dexOrder(users);
+
+      // Then
+      expect(ordered.map(({ user }) => user.id)).toEqual([1, 2]);
+    });
+
+    it('should sort by id when the usernames differ only in accents', () => {
+      // Given
+      const users = [
+        { ...ROBIN_ON_CHART, username: 'Emile' },
+        { ...ALEX_ON_CHART, username: 'Émile' },
       ];
 
       // When
