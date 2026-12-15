@@ -10,6 +10,5 @@ const toCells = ({ date, weightKg, note }: Entry): string[] => [
   note ?? '',
 ];
 
-// Takes the entries newest first, as the API lists them.
-export const entriesCsv = (entries: Entry[]): string =>
-  Papa.unparse({ fields: HEADER, data: entries.toReversed().map(toCells) });
+export const entriesCsv = (newestFirst: Entry[]): string =>
+  Papa.unparse({ fields: HEADER, data: newestFirst.toReversed().map(toCells) });
