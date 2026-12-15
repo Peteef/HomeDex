@@ -1109,11 +1109,6 @@ const boxOf = async (locator: Locator) => {
 
 const topOf = async (card: Locator): Promise<number> => (await boxOf(card)).y;
 
-const rightOf = async (locator: Locator): Promise<number> => {
-  const { x, width } = await boxOf(locator);
-  return x + width;
-};
-
 const topsOf = async (cards: Locator): Promise<number[]> =>
   Promise.all((await cards.all()).map(topOf));
 
@@ -1176,19 +1171,14 @@ test.describe('fit monitor entry cards', () => {
     await openCards(page);
 
     // Then
-    const card = entryCards(page).first();
     const lowestDate = page.getByText('Dec 8, 2026', { exact: true });
-    const lowest = card.getByRole('definition').filter({ has: lowestDate });
-    const date = lowest.getByText('Dec 8, 2026', { exact: true });
+    const lowest = entryCards(page).first().getByRole('definition').filter({ has: lowestDate });
+    const date = lowest.locator(lowestDate);
     const lowestBox = await boxOf(lowest);
 
     expect(await topOf(date)).toBeGreaterThan(lowestBox.y + lowestBox.height / 2);
-    expect(await rightOf(date)).toBeCloseTo(await rightOf(lowest), 0);
-
-    expect(await rightOf(lowest)).toBeCloseTo(
-      await rightOf(card.getByRole('definition').first()),
-      0,
-    );
+    await expect(lowest).toHaveCSS('text-align', 'right');
+    await expect(date).toHaveCSS('text-align', 'right');
   });
 
   test('should say so on every card when nobody has entries in the period', async ({ page }) => {

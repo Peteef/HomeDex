@@ -1,6 +1,9 @@
 import type { ChartUser } from '../../../../shared/api.ts';
 
-export const hasAnyEntry = ({ lastEntryOn }: ChartUser): boolean => lastEntryOn !== null;
+export type WeighedInUser = ChartUser & { daysSinceLastEntry: number };
+
+export const hasAnyEntry = (user: ChartUser): user is WeighedInUser =>
+  user.daysSinceLastEntry !== null;
 
 export const hasEntriesInPeriod = ({ entries }: ChartUser): boolean => entries.length > 0;
 

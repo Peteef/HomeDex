@@ -18,6 +18,12 @@ describe('chart users', () => {
       // When / Then
       expect(hasAnyEntry({ ...ALEX_ON_CHART, entries: [] })).toBe(true);
     });
+
+    it('should go by the days since the last entry', () => {
+      // When / Then
+      expect(hasAnyEntry({ ...ALEX_ON_CHART, daysSinceLastEntry: 8 })).toBe(true);
+      expect(hasAnyEntry({ ...ALEX_ON_CHART, daysSinceLastEntry: null })).toBe(false);
+    });
   });
 
   describe('hasEntriesInPeriod', () => {
