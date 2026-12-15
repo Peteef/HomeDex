@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { domainErrorHandler } from '#platform/backend';
 import type { CurrentUser } from '#platform/backend';
 import { BAD_REQUEST, NO_CONTENT } from '#platform/shared';
-import type { EntriesAnswer } from '../../shared/api.ts';
+import type { EntriesAnswer, ImportAnswer } from '../../shared/api.ts';
 import { EntryError } from '../domain/entries/index.ts';
 import type { EntriesService } from '../domain/entries/index.ts';
 import { UserError } from '../domain/users/index.ts';
@@ -13,6 +13,7 @@ import { rejectInvalidDate } from './params.ts';
 
 const INVALID_ACCOUNT_RESPONSE = { error: 'Invalid account' };
 const INVALID_ENTRY_RESPONSE = { error: 'Invalid entry' };
+const INVALID_IMPORT_RESPONSE = { error: 'Invalid import' };
 
 const DIGITS = /^\d+$/;
 
@@ -25,6 +26,10 @@ const accountIdSchema = z
 const entriesQuerySchema = z.object({ account: accountIdSchema.optional() });
 
 const entryBodySchema = z.object({ weightKg: z.number(), note: z.string().nullable() });
+
+const importBodySchema = z.object({
+  rows: z.array(entryBodySchema.extend({ date: z.string() })),
+});
 
 export interface EntriesRoutesOptions {
   entries: EntriesService;
@@ -72,6 +77,18 @@ export const entriesRoutes = ({
 
     entries.save(currentUser(req).id, req.params.date, body.data);
     res.status(NO_CONTENT).end();
+  });
+
+  router.post('/entries/import', (req, res) => {
+    const body = importBodySchema.safeParse(req.body);
+
+    if (!body.success) {
+      res.status(BAD_REQUEST).json(INVALID_IMPORT_RESPONSE);
+      return;
+    }
+
+    const answer: ImportAnswer = entries.importRows(currentUser(req).id, body.data.rows);
+    res.json(answer);
   });
 
   router.delete('/entries/:date', (req, res) => {
