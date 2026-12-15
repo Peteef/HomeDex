@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 const MODULE_DIR = path.resolve(import.meta.dirname, '../../..');
 const ENTRIES = '/api/m/fit-monitor/entries';
 const TODAY = '2026-06-08';
+const IMPORT = `${ENTRIES}/import`;
 
 interface ShownUserBody {
   id: number;
@@ -26,7 +27,7 @@ const start = async () => {
 
     const get = (query = '') => request(app).get(`${ENTRIES}${query}`).set('Cookie', cookie);
 
-    const write = (method: 'put' | 'delete', url: string, body: unknown = {}) =>
+    const write = (method: 'put' | 'post' | 'delete', url: string, body: unknown = {}) =>
       request(app)
         [method](url)
         .set('Cookie', cookie)
@@ -38,6 +39,8 @@ const start = async () => {
 
     const del = (date: string) => write('delete', `${ENTRIES}/${date}`);
 
+    const importRows = (body: unknown) => write('post', IMPORT, body);
+
     const entries = async () => ((await get()).body as EntriesBody).entries;
 
     const id = async () => ((await get()).body as EntriesBody).user.id;
@@ -46,6 +49,7 @@ const start = async () => {
       get,
       put,
       del,
+      importRows,
       entries,
       id,
     };
@@ -319,6 +323,117 @@ describe('entries routes', () => {
       // Then
       expect(response.status).toBe(400);
       expect(response.body).toEqual({ error: 'Invalid entry' });
+    });
+  });
+
+  describe('POST /entries/import', () => {
+    it('should keep the import behind the login', async () => {
+      // Given
+      const { app } = await start();
+
+      // When
+      const response = await request(app)
+        .post(IMPORT)
+        .set('Content-Type', 'application/json')
+        .send(JSON.stringify({ rows: [] }));
+
+      // Then
+      expect(response.status).toBe(401);
+    });
+
+    it('should answer the counts and save the rows to the signed-in account', async () => {
+      // Given
+      const { as } = await start();
+      const alex = await as('Alex');
+      await alex.put('2026-06-01', { weightKg: 100, note: null });
+      await alex.put('2026-06-02', { weightKg: 99.5, note: null });
+
+      // When
+      const response = await alex.importRows({
+        rows: [
+          { date: '2026-06-01', weightKg: 100, note: null },
+          { date: '2026-06-02', weightKg: 99, note: 'Long walk' },
+          { date: '2026-06-03', weightKg: 98.5, note: null },
+        ],
+      });
+
+      // Then
+      expect(response.status).toBe(200);
+      expect(response.body).toEqual({ added: 1, replaced: 1, unchanged: 1 });
+
+      expect(await alex.entries()).toEqual([
+        { date: '2026-06-03', weightKg: 98.5, note: null, changeKg: -0.5 },
+        { date: '2026-06-02', weightKg: 99, note: 'Long walk', changeKg: -1 },
+        { date: '2026-06-01', weightKg: 100, note: null, changeKg: null },
+      ]);
+    });
+
+    it('should accept 5000 rows with 200-character notes', async () => {
+      // Given
+      const { as } = await start();
+      const alex = await as('Alex');
+      const today = Temporal.PlainDate.from(TODAY);
+
+      const rows = Array.from({ length: 5000 }, (_, daysBack) => ({
+        date: today.subtract({ days: daysBack }).toString(),
+        weightKg: 127.7,
+        note: 'a'.repeat(200),
+      }));
+
+      // When
+      const response = await alex.importRows({ rows });
+
+      // Then
+      expect(response.status).toBe(200);
+      expect(response.body).toEqual({ added: 5000, replaced: 0, unchanged: 0 });
+    });
+
+    it('should answer 413 above the body limit', async () => {
+      // Given
+      const { as } = await start();
+      const alex = await as('Alex');
+
+      // When
+      const response = await alex.importRows({ rows: [], padding: 'a'.repeat(2048 * 1024) });
+
+      // Then
+      expect(response.status).toBe(413);
+    });
+
+    it('should answer 400 and save nothing when a row is invalid', async () => {
+      // Given
+      const { as } = await start();
+      const alex = await as('Alex');
+
+      // When
+      const response = await alex.importRows({
+        rows: [
+          { date: '2026-06-01', weightKg: 100, note: null },
+          { date: '2026-06-09', weightKg: 100, note: null },
+        ],
+      });
+
+      // Then
+      expect(response.status).toBe(400);
+      expect(response.body).toEqual({ error: 'The date is after today' });
+      expect(await alex.entries()).toEqual([]);
+    });
+
+    it.each([
+      ['no rows', {}],
+      ['a row without a date', { rows: [{ weightKg: 100, note: null }] }],
+      ['a weight as text', { rows: [{ date: TODAY, weightKg: '100', note: null }] }],
+    ])('should answer 400 when the body has %s', async (_, body) => {
+      // Given
+      const { as } = await start();
+      const alex = await as('Alex');
+
+      // When
+      const response = await alex.importRows(body);
+
+      // Then
+      expect(response.status).toBe(400);
+      expect(response.body).toEqual({ error: 'Invalid import' });
     });
   });
 
