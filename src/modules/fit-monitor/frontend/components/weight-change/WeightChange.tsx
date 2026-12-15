@@ -1,10 +1,13 @@
+import type { ReactNode } from 'react';
 import { changeColour } from './changeColour.ts';
 
 export interface WeightChangeProps {
   changeKg: number | null;
-  text: string;
+  children: ReactNode;
 }
 
-export const WeightChange = ({ changeKg, text }: WeightChangeProps) => (
-  <span style={{ color: changeColour(changeKg) }}>{text}</span>
+export const WeightChange = ({ changeKg, children }: WeightChangeProps) => (
+  <span className="tabular-nums" style={{ color: changeColour(changeKg) }}>
+    {children}
+  </span>
 );

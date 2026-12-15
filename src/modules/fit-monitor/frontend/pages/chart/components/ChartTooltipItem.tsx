@@ -16,9 +16,7 @@ export const ChartTooltipItem = ({ weighIn: { user, entry } }: ChartTooltipItemP
         <SeriesMark colour={user.colour} />
         <span className="font-bold">{user.username}</span>
         <span className="tabular-nums">{formatWeight(entry.weightKg)}</span>
-        <span className="tabular-nums">
-          <WeightChange changeKg={entry.changeKg} text={formatChange(entry.changeKg)} />
-        </span>
+        <WeightChange changeKg={entry.changeKg}>{formatChange(entry.changeKg)}</WeightChange>
       </span>
       {entry.note !== null && (
         <span className="text-dex-ink-muted pl-6 break-words">{entry.note}</span>

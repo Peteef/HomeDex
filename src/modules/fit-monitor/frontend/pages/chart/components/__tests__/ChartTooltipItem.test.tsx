@@ -17,7 +17,7 @@ describe('ChartTooltipItem', () => {
     expect(screen.getByText('After the run')).toBeInTheDocument();
   });
 
-  it('should colour a loss green by its size', () => {
+  it('should colour the change 40% green when the weight drops by 0.4 kg', () => {
     // When
     render(inList(<ChartTooltipItem weighIn={{ user: ALEX, entry: NEWEST }} />));
 

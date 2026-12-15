@@ -19,8 +19,8 @@ export const ReadOnlyEntryTableRow = ({ entry }: ReadOnlyEntryTableRowProps) => 
       <td className={`${CELL_CLASSES} whitespace-nowrap tabular-nums`}>
         {formatWeight(entry.weightKg)}
       </td>
-      <td className={`${CELL_CLASSES} font-bold whitespace-nowrap tabular-nums`}>
-        <WeightChange changeKg={entry.changeKg} text={formatChange(entry.changeKg)} />
+      <td className={`${CELL_CLASSES} font-bold whitespace-nowrap`}>
+        <WeightChange changeKg={entry.changeKg}>{formatChange(entry.changeKg)}</WeightChange>
       </td>
       <td className={`${CELL_CLASSES} break-words`}>{entry.note}</td>
     </tr>

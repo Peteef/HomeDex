@@ -35,8 +35,8 @@ export const EntryTableRow = ({
         onSave={(changed) => onSave({ date, weightKg: changed, note })}
         onLostSaveFailure={onLostSaveFailure}
       />
-      <td className="px-4 py-1 font-bold whitespace-nowrap tabular-nums">
-        <WeightChange changeKg={entry.changeKg} text={formatChange(entry.changeKg)} />
+      <td className="px-4 py-1 font-bold whitespace-nowrap">
+        <WeightChange changeKg={entry.changeKg}>{formatChange(entry.changeKg)}</WeightChange>
       </td>
       <EditableNoteCell
         entry={entry}

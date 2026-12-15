@@ -31,7 +31,7 @@ describe('ReadOnlyEntryTableRow', () => {
     expect(within(row).queryByRole('button')).not.toBeInTheDocument();
   });
 
-  it('should colour a gain red by its size', () => {
+  it('should colour the change 80% red when the weight rises by 0.8 kg', () => {
     // When
     renderRow({ ...ROBIN_ENTRY, changeKg: 0.8 });
 
