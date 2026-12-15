@@ -1098,8 +1098,15 @@ const openCardsWithLateWeighIn = async (page: Page): Promise<void> => {
   await expect(entryCards(page)).toHaveCount(4);
 };
 
+const topOf = async (card: Locator): Promise<number> => {
+  await expect(card).toBeVisible();
+  const box = await card.boundingBox();
+  expect(box).not.toBeNull();
+  return box?.y ?? Number.NaN;
+};
+
 const topsOf = async (cards: Locator): Promise<number[]> =>
-  Promise.all((await cards.all()).map(async (card) => (await card.boundingBox())?.y ?? 0));
+  Promise.all((await cards.all()).map(topOf));
 
 test.describe('fit monitor entry cards', () => {
   test.beforeEach(async ({ page }) => {
@@ -1202,6 +1209,30 @@ test.describe('fit monitor entry cards', () => {
       expect(results.violations).toEqual([]);
 
       await testInfo.attach(`entry cards by ${time}.png`, {
+        body: await page.screenshot({ fullPage: true }),
+        contentType: 'image/png',
+      });
+    });
+
+    test(`should have no accessibility or colour contrast violations on the empty cards by ${time}`, async ({
+      page,
+    }, testInfo) => {
+      // Given
+      await fixClock(page, at);
+      await openCardsWithLateWeighIn(page);
+      await periodButton(page, '1M').click();
+
+      await expect(
+        entryCards(page).getByText('No weights in this period', { exact: true }),
+      ).toHaveCount(4);
+
+      // When
+      const results = await new AxeBuilder({ page }).analyze();
+
+      // Then
+      expect(results.violations).toEqual([]);
+
+      await testInfo.attach(`empty entry cards by ${time}.png`, {
         body: await page.screenshot({ fullPage: true }),
         contentType: 'image/png',
       });
