@@ -1,7 +1,8 @@
+import fs from 'node:fs/promises';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import type { Locator, Page, TestInfo } from '@playwright/test';
-import { E2E_SECOND_USER, PROJECTS } from './fixtures.ts';
+import { E2E_SECOND_USER, E2E_USER, PROJECTS } from './fixtures.ts';
 import {
   deleteEntry,
   FIT_MONITOR_ENTRIES_PATH,
@@ -187,6 +188,29 @@ const phoneList = (page: Page) =>
 const picker = (page: Page) => page.getByRole('combobox', { name: 'Whose entries' });
 const addDialog = (page: Page) => page.getByRole('dialog', { name: 'Add weight' });
 const editSheet = (page: Page) => page.getByRole('dialog', { name: 'Edit entry' });
+const importDialog = (page: Page) => page.getByRole('dialog', { name: 'Import CSV' });
+const IMPORT_CSV = 'Import CSV';
+const EXPORT_CSV = 'Export CSV';
+
+const SAMPLE_CSV_WITH_ERRORS = [
+  'date,weight,note,calories',
+  '2026-11-30,"113,5",Morning,2100',
+  '2026-12-01,113.2,,2300',
+  '2026-12-09,80,,',
+  '2026-11-29,1270,,',
+].join('\n');
+
+const chooseCsv = async (page: Page, csv: string): Promise<void> => {
+  await importDialog(page)
+    .getByLabel('Choose a CSV file')
+    .setInputFiles({ name: 'weights.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
+};
+
+const openImportPreview = async (page: Page): Promise<void> => {
+  await page.getByRole('button', { name: IMPORT_CSV }).click();
+  await chooseCsv(page, SAMPLE_CSV_WITH_ERRORS);
+  await expect(importDialog(page).getByRole('status')).toBeVisible();
+};
 
 const weightInputInEdit = (page: Page) =>
   entriesTable(page).getByRole('textbox', { name: /^Weight on/ });
@@ -377,6 +401,87 @@ test.describe('fit monitor entries', () => {
     );
   });
 
+  test('should download your entries oldest first as a CSV file', async ({ page }) => {
+    // Given
+    await openSampleEntries(page);
+    const download = page.waitForEvent('download');
+
+    // When
+    await page.getByRole('button', { name: EXPORT_CSV }).click();
+
+    // Then
+    const file = await download;
+    expect(file.suggestedFilename()).toBe(`fit-monitor-${E2E_USER.username}-2026-12-08.csv`);
+    const lines = (await fs.readFile(await file.path(), 'utf8')).split('\r\n');
+
+    expect(lines.slice(0, 3)).toEqual([
+      'date,weight,note',
+      '2026-12-01,113.2,',
+      '2026-12-05,112.0,"Late dinner with friends, then a long walk home through the park in the rain"',
+    ]);
+  });
+
+  test("should offer no import or export on another user's entries", async ({ page }) => {
+    // Given
+    await openSampleEntries(page);
+    await expect(page.getByRole('button', { name: IMPORT_CSV })).toBeVisible();
+
+    // When
+    await picker(page).selectOption({ label: E2E_SECOND_USER.username });
+
+    // Then
+    await expect(page.getByText('Morning').locator('visible=true')).toBeVisible();
+    await expect(page.getByRole('button', { name: IMPORT_CSV })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: EXPORT_CSV })).toHaveCount(0);
+  });
+
+  test('should preview a CSV file with its errors', async ({ page }) => {
+    // Given
+    await openSampleEntries(page);
+
+    // When
+    await openImportPreview(page);
+
+    // Then
+    const dialog = importDialog(page);
+
+    await expect(dialog.getByRole('status')).toHaveText('1 new, 1 unchanged, 2 rows have errors');
+
+    await expect(dialog.getByRole('listitem')).toHaveText([
+      'Row 4: the date is after today',
+      'Row 5: the weight is out of range (20 to 300 kg)',
+    ]);
+  });
+
+  test('should refuse a file over 1 MB before the preview', async ({ page }) => {
+    // Given
+    await openSampleEntries(page);
+    await page.getByRole('button', { name: IMPORT_CSV }).click();
+
+    // When
+    await chooseCsv(page, `date,weight\n${'a'.repeat(1_048_576)}`);
+
+    // Then
+    await expect(importDialog(page).getByRole('alert')).toHaveText('The file is larger than 1 MB.');
+
+    await expect(importDialog(page).getByRole('status')).toHaveCount(0);
+  });
+
+  test('should make every control in the import dialog at least 44 pt large', async ({ page }) => {
+    // Given
+    await openSampleEntries(page);
+    await page.getByRole('button', { name: IMPORT_CSV }).click();
+    const onFileStep = await smallControls(page);
+
+    // When
+    await chooseCsv(page, SAMPLE_CSV_WITH_ERRORS);
+    await expect(importDialog(page).getByRole('status')).toBeVisible();
+    const onPreview = await smallControls(page);
+
+    // Then
+    expect([...onFileStep, ...onPreview]).toEqual([]);
+  });
+
   test('should make every control on Entries at least 44 pt large', async ({ page }, testInfo) => {
     // Given
     await openSampleEntries(page);
@@ -447,6 +552,26 @@ test.describe('fit monitor entries', () => {
 
       await testInfo.attach(`another user's entries by ${time}.png`, {
         body: await page.screenshot({ fullPage: true }),
+        contentType: 'image/png',
+      });
+    });
+
+    test(`should have no accessibility or colour contrast violations in the import dialog by ${time}`, async ({
+      page,
+    }, testInfo) => {
+      // Given
+      await fixClock(page, at);
+      await openSampleEntries(page);
+      await openImportPreview(page);
+
+      // When
+      const results = await new AxeBuilder({ page }).analyze();
+
+      // Then
+      expect(results.violations).toEqual([]);
+
+      await testInfo.attach(`import dialog by ${time}.png`, {
+        body: await page.screenshot(),
         contentType: 'image/png',
       });
     });
@@ -684,6 +809,55 @@ test.describe('fit monitor entries', () => {
       await expect(row).toHaveCount(1);
 
       await deleteEntry(page, owned.date);
+    });
+
+    test('should import a CSV file after its preview', async ({ page }, testInfo) => {
+      skipUnlessRealApiProject(testInfo);
+      // Given
+      const added = entryOnlyThisTestWrites(testInfo.project.name, 7);
+      const replaced = entryOnlyThisTestWrites(testInfo.project.name, 8);
+      await deleteEntry(page, added.date);
+      await saveEntry(page, replaced.date, Number(replaced.weight));
+      await page.goto(FIT_MONITOR_ENTRIES_PATH);
+      await page.getByRole('button', { name: IMPORT_CSV }).click();
+
+      // When
+      await chooseCsv(
+        page,
+        [
+          'date,weight,note',
+          `${added.date},${added.weight},Imported`,
+          `${replaced.date},"${replaced.otherWeight.replace('.', ',')}",`,
+          '2099-01-01,80,',
+          `${added.date},${added.otherWeight},`,
+        ].join('\n'),
+      );
+
+      // Then
+      const dialog = importDialog(page);
+
+      await expect(dialog.getByRole('status')).toHaveText(
+        '1 new, 1 replaces an existing entry, 2 rows have errors',
+      );
+
+      await expect(dialog.getByRole('listitem')).toHaveText([
+        'Row 4: the date is after today',
+        'Row 5: the date is already in an earlier row',
+      ]);
+
+      // When
+      await dialog.getByRole('button', { name: 'Import', exact: true }).click();
+
+      // Then
+      await expect(dialog.getByRole('status')).toHaveText('Added 1, replaced 1.');
+      await dialog.getByRole('button', { name: 'Close' }).last().click();
+      await expect(dialog).toBeHidden();
+      await expect(entryRow(page, testInfo, added.weight)).toContainText('Imported');
+      await expect(entryRow(page, testInfo, replaced.otherWeight)).toHaveCount(1);
+      await expect(entryRow(page, testInfo, replaced.weight)).toHaveCount(0);
+
+      await deleteEntry(page, added.date);
+      await deleteEntry(page, replaced.date);
     });
 
     test.describe('in Polish', () => {
