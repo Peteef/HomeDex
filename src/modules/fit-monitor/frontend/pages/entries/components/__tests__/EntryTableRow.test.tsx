@@ -41,7 +41,9 @@ describe('EntryTableRow', () => {
       within(row).getByRole('button', { name: 'Weight on Tue, Dec 8, 2026: 112.4 kg' }),
     ).toBeInTheDocument();
 
-    expect(within(row).getByRole('cell', { name: '−0.4 kg' })).toBeInTheDocument();
+    expect(within(row).getByText('−0.4 kg').style.color).toBe(
+      'color-mix(in oklab, var(--color-dex-green-text) 40%, var(--color-dex-ink-muted))',
+    );
 
     expect(
       within(row).getByRole('button', { name: 'Note on Tue, Dec 8, 2026: After the run' }),

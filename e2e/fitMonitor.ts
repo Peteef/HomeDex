@@ -26,7 +26,8 @@ export const SAMPLE_ENTRIES = [
 ];
 
 export const SAMPLE_OTHER_ENTRIES = [
-  { date: '2026-12-06', weightKg: 64.2, note: 'Morning', changeKg: -0.3 },
+  { date: '2026-12-06', weightKg: 64.2, note: 'Morning', changeKg: -2.7 },
+  { date: '2026-12-04', weightKg: 66.9, note: null, changeKg: 2.4 },
   { date: '2026-12-02', weightKg: 64.5, note: null, changeKg: null },
 ];
 

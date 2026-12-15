@@ -298,6 +298,26 @@ test.describe('fit monitor entries', () => {
     await expect(region.getByRole('textbox')).toHaveCount(0);
   });
 
+  test('should show a loss, a gain and no change in three different colours', async ({ page }) => {
+    // Given
+    await openSampleEntries(page);
+
+    // When
+    await picker(page).selectOption({ label: E2E_SECOND_USER.username });
+
+    // Then
+    const colours = await Promise.all(
+      ['−2.7 kg', '+2.4 kg', '—'].map((text) =>
+        page
+          .getByText(text, { exact: true })
+          .locator('visible=true')
+          .evaluate((element) => getComputedStyle(element).color),
+      ),
+    );
+
+    expect(new Set(colours).size).toBe(3);
+  });
+
   test('should show the undo notice above the tab bar on a phone', async ({ page }, testInfo) => {
     test.skip(!isPhone(testInfo), 'Desktops have no tab bar');
 
