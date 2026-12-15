@@ -1,4 +1,5 @@
 import type { Entry } from '../../../../shared/api.ts';
+import { WeightChange } from '../../../components/weight-change/WeightChange.tsx';
 import type { EntryValues } from '../../../features/entries/index.ts';
 import { useFormat } from '../../../features/format/index.ts';
 import { DeleteEntryButton } from './DeleteEntryButton.tsx';
@@ -34,8 +35,8 @@ export const EntryTableRow = ({
         onSave={(changed) => onSave({ date, weightKg: changed, note })}
         onLostSaveFailure={onLostSaveFailure}
       />
-      <td className="text-dex-ink-muted px-4 py-1 font-bold whitespace-nowrap tabular-nums">
-        {formatChange(entry.changeKg)}
+      <td className="px-4 py-1 font-bold whitespace-nowrap tabular-nums">
+        <WeightChange changeKg={entry.changeKg} text={formatChange(entry.changeKg)} />
       </td>
       <EditableNoteCell
         entry={entry}

@@ -1,4 +1,5 @@
 import type { Entry } from '../../../../shared/api.ts';
+import { WeightChange } from '../../../components/weight-change/WeightChange.tsx';
 import { useFormat } from '../../../features/format/index.ts';
 
 export interface ReadOnlyEntryTableRowProps {
@@ -18,8 +19,8 @@ export const ReadOnlyEntryTableRow = ({ entry }: ReadOnlyEntryTableRowProps) => 
       <td className={`${CELL_CLASSES} whitespace-nowrap tabular-nums`}>
         {formatWeight(entry.weightKg)}
       </td>
-      <td className={`${CELL_CLASSES} text-dex-ink-muted font-bold whitespace-nowrap tabular-nums`}>
-        {formatChange(entry.changeKg)}
+      <td className={`${CELL_CLASSES} font-bold whitespace-nowrap tabular-nums`}>
+        <WeightChange changeKg={entry.changeKg} text={formatChange(entry.changeKg)} />
       </td>
       <td className={`${CELL_CLASSES} break-words`}>{entry.note}</td>
     </tr>

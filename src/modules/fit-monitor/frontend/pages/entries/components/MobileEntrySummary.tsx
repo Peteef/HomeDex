@@ -1,4 +1,5 @@
 import type { Entry } from '../../../../shared/api.ts';
+import { WeightChange } from '../../../components/weight-change/WeightChange.tsx';
 import { useFormat } from '../../../features/format/index.ts';
 
 export interface MobileEntrySummaryProps {
@@ -17,8 +18,8 @@ export const MobileEntrySummary = ({ entry }: MobileEntrySummaryProps) => {
         {formatWeight(entry.weightKg)}
       </span>
       <span className={`${MUTED_CLASSES} min-w-0 font-semibold break-words`}>{entry.note}</span>
-      <span className={`${MUTED_CLASSES} text-right font-bold whitespace-nowrap tabular-nums`}>
-        {formatChange(entry.changeKg)}
+      <span className="text-right text-sm font-bold whitespace-nowrap tabular-nums">
+        <WeightChange changeKg={entry.changeKg} text={formatChange(entry.changeKg)} />
       </span>
     </span>
   );
