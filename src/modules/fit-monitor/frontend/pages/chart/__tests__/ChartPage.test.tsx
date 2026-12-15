@@ -9,6 +9,7 @@ import {
   ROBIN_ON_CHART,
   ROUTES,
   SAM_WITHOUT_ENTRIES,
+  TODAY,
 } from '../../../../shared/__tests__/fixtures.ts';
 import type { ChartAnswer } from '../../../../shared/api.ts';
 import type { AddWeightContext } from '../../../features/add-weight/index.ts';
@@ -126,6 +127,32 @@ describe('ChartPage', () => {
         .getAllByRole('heading', { level: 3 })
         .map((heading) => heading.textContent),
     ).toEqual(['AlexYou', 'Robin', 'Sam']);
+
+    const partnerMarks = within(cards)
+      .getAllByRole('listitem')
+      .map((card) => card.querySelector('[aria-hidden="true"]'));
+
+    expect(partnerMarks.map((mark) => mark?.textContent)).toEqual(['A', 'R', 'S']);
+
+    expect(partnerMarks.map((mark) => mark?.getAttribute('style'))).toEqual([
+      'border-color: var(--color-dex-series-1);',
+      'border-color: var(--color-dex-series-2);',
+      'border-color: var(--color-dex-series-3);',
+    ]);
+  });
+
+  it('should show the change over the period of the answer on the cards', async () => {
+    // Given
+    const chart1Y: ChartAnswer = { ...CHART, period: { key: '1Y', from: '2025-12-08', to: TODAY } };
+    renderPage({ [ROUTES.chart3M]: ok(CHART), [ROUTES.chart1Y]: ok(chart1Y) });
+    expect(await screen.findAllByText('in 3M')).toHaveLength(2);
+
+    // When
+    fireEvent.click(periodButton('1Y'));
+
+    // Then
+    expect(await screen.findAllByText('in 1Y')).toHaveLength(2);
+    expect(screen.queryByText('in 3M')).not.toBeInTheDocument();
   });
 
   it('should show the cards when nobody has entries in the period', async () => {
