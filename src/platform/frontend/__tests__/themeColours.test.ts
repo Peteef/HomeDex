@@ -25,12 +25,12 @@ const themePalette = (theme: string): ThemePalette => {
 
 describe('themeColours', () => {
   describe('THEME_PALETTES', () => {
-    it('should list the day theme first and then every theme of the stylesheet', () => {
+    it('should list the day theme first when the stylesheet has other themes', () => {
       // When / Then
       expect(THEME_PALETTES.map(([theme]) => theme)).toEqual(['day', 'night']);
     });
 
-    it('should give the day palette as the day theme', () => {
+    it('should give the day palette when the theme is day', () => {
       // When / Then
       expect(themePalette('day')).toBe(DAY_PALETTE);
     });
@@ -99,7 +99,7 @@ describe('themeColours', () => {
   });
 
   describe('tokenOver', () => {
-    it("should lay the token's colour over the background with the token's alpha", () => {
+    it("should lay the token's colour over the background when the token has an alpha", () => {
       // Given
       const palette = new Map([['glass', 'rgb(100 200 0 / 0.25)']]);
 
