@@ -200,11 +200,13 @@ const withoutEntriesInPeriod = <User>(user: User) => ({
   stats: null,
 });
 
-const chartOf = (period: string) => ({
-  today: TODAY,
-  period: { key: period, from: CHART_PERIOD_STARTS[period], to: TODAY },
-  users: period === PERIOD_WITHOUT_ENTRIES ? CHART_USERS.map(withoutEntriesInPeriod) : CHART_USERS,
-});
+const chartOf =
+  <User>(users: User[]) =>
+  (period: string) => ({
+    today: TODAY,
+    period: { key: period, from: CHART_PERIOD_STARTS[period], to: TODAY },
+    users: period === PERIOD_WITHOUT_ENTRIES ? users.map(withoutEntriesInPeriod) : users,
+  });
 
 const routeChart = async (page: Page, chartFor: (period: string) => object): Promise<void> => {
   await page.route(`**${API_PATH}/chart?**`, (route: Route) => {
@@ -213,16 +215,10 @@ const routeChart = async (page: Page, chartFor: (period: string) => object): Pro
   });
 };
 
-export const stubChart = (page: Page): Promise<void> => routeChart(page, chartOf);
+export const stubChart = (page: Page): Promise<void> => routeChart(page, chartOf(CHART_USERS));
 
 export const stubChartWithLateWeighIn = (page: Page): Promise<void> =>
-  routeChart(page, (period) => {
-    const chart = chartOf(period);
-    return {
-      ...chart,
-      users: [...chart.users, LATE_CHART_USER],
-    };
-  });
+  routeChart(page, chartOf([...CHART_USERS, LATE_CHART_USER]));
 
 export interface StubbedPeriod {
   key: string;
