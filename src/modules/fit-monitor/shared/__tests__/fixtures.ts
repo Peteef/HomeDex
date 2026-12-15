@@ -9,6 +9,7 @@ export const ROUTES = {
   robinEntries: 'GET /api/m/fit-monitor/entries?account=2',
   putNewest: 'PUT /api/m/fit-monitor/entries/2026-12-08',
   deleteNewest: 'DELETE /api/m/fit-monitor/entries/2026-12-08',
+  importEntries: 'POST /api/m/fit-monitor/entries/import',
   chart3M: 'GET /api/m/fit-monitor/chart?period=3M',
   chart1Y: 'GET /api/m/fit-monitor/chart?period=1Y',
 } as const;
