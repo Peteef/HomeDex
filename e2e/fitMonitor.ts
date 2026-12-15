@@ -86,14 +86,24 @@ const CHART_PERIOD_STARTS: Record<string, string> = {
 
 const PERIOD_WITHOUT_ENTRIES = '1M';
 const TREND_ABOVE_WEIGHT_KG = 0.2;
-const CHANGE_SINCE_PREVIOUS_KG = -0.4;
+const TENTHS_PER_KG = 10;
 
 const CHART_USER_NAMES = ['Alex', 'Sam', 'Kim'];
 
-const chartUser = (
-  index: number,
-  weights: [date: string, weightKg: number, note: string | null][],
-) => ({
+type ChartWeight = [date: string, weightKg: number, note: string | null];
+
+const changeSincePrevious = (weights: ChartWeight[], position: number): number | null => {
+  const previous = weights[position - 1];
+  const current = weights[position];
+
+  if (previous === undefined || current === undefined) {
+    return null;
+  }
+
+  return Math.round((current[1] - previous[1]) * TENTHS_PER_KG) / TENTHS_PER_KG;
+};
+
+const chartUser = (index: number, weights: ChartWeight[]) => ({
   id: index + 1,
   username: CHART_USER_NAMES[index],
   isYou: index === 0,
@@ -102,7 +112,7 @@ const chartUser = (
     date,
     weightKg,
     note,
-    changeKg: position === 0 ? null : CHANGE_SINCE_PREVIOUS_KG,
+    changeKg: changeSincePrevious(weights, position),
   })),
   trend: weights.map(([date, weightKg]) => ({
     date,
@@ -116,11 +126,11 @@ const chartUser = (
 const CHART_USERS = [
   chartUser(0, [
     ['2026-12-01', 113.2, null],
-    ['2026-12-05', 112, null],
+    ['2026-12-05', 115.1, null],
     ['2026-12-08', 112.4, 'After the run'],
   ]),
   chartUser(1, [
-    ['2026-12-02', 64.5, null],
+    ['2026-12-02', 61.8, null],
     ['2026-12-08', 64.2, 'Morning'],
   ]),
   chartUser(2, [
