@@ -1107,6 +1107,13 @@ const boxOf = async (locator: Locator) => {
   return box ?? NO_BOX;
 };
 
+const valueLeftOf = async (definition: Locator): Promise<number> =>
+  definition.evaluate((element) => {
+    const range = document.createRange();
+    range.selectNodeContents(element.lastChild ?? element);
+    return range.getBoundingClientRect().left;
+  });
+
 const topOf = async (card: Locator): Promise<number> => (await boxOf(card)).y;
 
 const topsOf = async (cards: Locator): Promise<number[]> =>
@@ -1166,7 +1173,9 @@ test.describe('fit monitor entry cards', () => {
     expect(second).toBe(first);
   });
 
-  test('should put the date of the lowest under its value, on the right', async ({ page }) => {
+  test('should put the date of the lowest on its line, left of the value on the right', async ({
+    page,
+  }) => {
     // When
     await openCards(page);
 
@@ -1175,10 +1184,12 @@ test.describe('fit monitor entry cards', () => {
     const lowest = entryCards(page).first().getByRole('definition').filter({ has: lowestDate });
     const date = lowest.locator(lowestDate);
     const lowestBox = await boxOf(lowest);
+    const dateBox = await boxOf(date);
+    const termBox = await boxOf(entryCards(page).first().getByText('Lowest', { exact: true }));
 
-    expect(await topOf(date)).toBeGreaterThan(lowestBox.y + lowestBox.height / 2);
+    expect(lowestBox.height).toBeLessThan(termBox.height * 1.5);
+    expect(dateBox.x + dateBox.width).toBeLessThanOrEqual(await valueLeftOf(lowest));
     await expect(lowest).toHaveCSS('text-align', 'right');
-    await expect(date).toHaveCSS('text-align', 'right');
   });
 
   test('should say so on every card when nobody has entries in the period', async ({ page }) => {

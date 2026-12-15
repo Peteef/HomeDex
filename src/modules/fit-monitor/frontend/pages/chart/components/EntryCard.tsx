@@ -23,8 +23,8 @@ export const EntryCard = ({ user, stats, daysSinceLastEntry, period, partner }: 
 
   const weightOn = ({ date, weightKg }: DatedWeight) => (
     <>
+      <span className="text-dex-ink-muted mr-2 text-xs font-normal">{formatShortDate(date)}</span>
       {formatWeight(weightKg)}
-      <span className="text-dex-ink-muted block text-xs font-normal">{formatShortDate(date)}</span>
     </>
   );
 
