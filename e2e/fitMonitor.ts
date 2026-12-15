@@ -140,14 +140,14 @@ const chartOf = (period: string) => ({
   users: period === PERIOD_WITHOUT_ENTRIES ? CHART_USERS.map(withoutEntriesInPeriod) : CHART_USERS,
 });
 
-const answerChart = async (page: Page, answerOf: (period: string) => object): Promise<void> => {
+const routeChart = async (page: Page, chartFor: (period: string) => object): Promise<void> => {
   await page.route(`**${API_PATH}/chart?**`, (route: Route) => {
     const period = new URL(route.request().url()).searchParams.get('period') ?? '';
-    return route.fulfill({ json: answerOf(period) });
+    return route.fulfill({ json: chartFor(period) });
   });
 };
 
-export const stubChart = (page: Page): Promise<void> => answerChart(page, chartOf);
+export const stubChart = (page: Page): Promise<void> => routeChart(page, chartOf);
 
 export interface StubbedPeriod {
   key: string;
@@ -156,7 +156,7 @@ export interface StubbedPeriod {
 }
 
 export const stubOneUserChart = (page: Page, period: StubbedPeriod): Promise<void> =>
-  answerChart(page, () => ({
+  routeChart(page, () => ({
     today: period.to,
     period,
     users: [

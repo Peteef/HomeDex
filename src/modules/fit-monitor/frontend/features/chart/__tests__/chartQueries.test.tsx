@@ -29,7 +29,7 @@ describe('useChart', () => {
     });
   });
 
-  it('should keep the previous answer while the next period loads', async () => {
+  it('should keep the previous chart while the next period loads', async () => {
     // Given
     fakeApi({
       [ROUTES.chart3M]: ok(CHART),

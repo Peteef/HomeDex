@@ -25,42 +25,42 @@ export const ChartPage = () => {
   const openAddWeight = useOpenAddWeight();
   const [period, setPeriod] = useState<Period>(DEFAULT_PERIOD);
   const [withTrend, setWithTrend] = useState(true);
-  const chart = useChart(period);
+  const chartQuery = useChart(period);
 
   const retry = (): void => {
-    void chart.refetch();
+    void chartQuery.refetch();
   };
 
-  const renderAnswer = (answer: ChartAnswer) => {
-    if (!answer.users.some(hasAnyEntry)) {
+  const renderChartOrEmptyState = (chart: ChartAnswer) => {
+    if (!chart.users.some(hasAnyEntry)) {
       return <NoWeightsYet onAddWeight={openAddWeight} />;
     }
 
-    if (!answer.users.some(hasEntriesInPeriod)) {
+    if (!chart.users.some(hasEntriesInPeriod)) {
       return <EmptyPeriod />;
     }
 
     return (
       <>
-        <WeightChart answer={answer} withTrend={withTrend} />
-        <ChartLegend users={answer.users} />
+        <WeightChart chart={chart} withTrend={withTrend} />
+        <ChartLegend users={chart.users} />
       </>
     );
   };
 
-  const renderChart = () => {
-    if (chart.data !== undefined) {
+  const renderChartQueryState = () => {
+    if (chartQuery.data !== undefined) {
       return (
         <div
-          aria-busy={chart.isPlaceholderData}
-          className={valueIf(chart.isPlaceholderData, LOADING_NEXT_PERIOD_CLASSES)}
+          aria-busy={chartQuery.isPlaceholderData}
+          className={valueIf(chartQuery.isPlaceholderData, LOADING_NEXT_PERIOD_CLASSES)}
         >
-          {renderAnswer(chart.data)}
+          {renderChartOrEmptyState(chartQuery.data)}
         </div>
       );
     }
 
-    if (chart.isError) {
+    if (chartQuery.isError) {
       return <LoadFailed message={text.loadFailed} onRetry={retry} />;
     }
 
@@ -79,7 +79,7 @@ export const ChartPage = () => {
           {actions.addWeight}
         </Button>
       </div>
-      {renderChart()}
+      {renderChartQueryState()}
     </Section>
   );
 };

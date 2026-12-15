@@ -61,7 +61,7 @@ const activePointColours = (container: HTMLElement) =>
     point.getAttribute('fill'),
   );
 
-const answerWith = (
+const chartWith = (
   users: ChartUser[],
   period: ChartAnswer['period'] = CHART.period,
 ): ChartAnswer => ({
@@ -99,7 +99,7 @@ describe('WeightChart', () => {
 
   it('should sum up whose weights it shows and the dates of the period', () => {
     // When
-    render(<WeightChart answer={THREE_USERS} withTrend />);
+    render(<WeightChart chart={THREE_USERS} withTrend />);
 
     // Then
     expect(chart()).toBeInTheDocument();
@@ -107,7 +107,7 @@ describe('WeightChart', () => {
 
   it('should leave no title text that a browser would show as a second hint', () => {
     // When
-    const { container } = render(<WeightChart answer={THREE_USERS} withTrend />);
+    const { container } = render(<WeightChart chart={THREE_USERS} withTrend />);
 
     // Then
     const titles = [...container.querySelectorAll('title')].map((title) => title.textContent);
@@ -117,7 +117,7 @@ describe('WeightChart', () => {
 
   it("should draw each user's weights as a solid line in their colour, without points", () => {
     // When
-    const { container } = render(<WeightChart answer={answerWith(TWO_USERS)} withTrend />);
+    const { container } = render(<WeightChart chart={chartWith(TWO_USERS)} withTrend />);
 
     // Then
     expect(solidLines(container)).toEqual([
@@ -130,7 +130,7 @@ describe('WeightChart', () => {
 
   it("should draw each user's trend as a thinner dashed line in their colour mixed with the text colour", () => {
     // When
-    const { container } = render(<WeightChart answer={answerWith(TWO_USERS)} withTrend />);
+    const { container } = render(<WeightChart chart={chartWith(TWO_USERS)} withTrend />);
 
     // Then
     expect(dashedLines(container)).toEqual([
@@ -147,7 +147,7 @@ describe('WeightChart', () => {
 
   it('should draw only the weights when the trend is off', () => {
     // When
-    const { container } = render(<WeightChart answer={answerWith(TWO_USERS)} withTrend={false} />);
+    const { container } = render(<WeightChart chart={chartWith(TWO_USERS)} withTrend={false} />);
 
     // Then
     expect(solidLines(container)).toHaveLength(2);
@@ -156,7 +156,7 @@ describe('WeightChart', () => {
 
   it('should draw a point and no trend for a user with a single entry', () => {
     // When
-    const { container } = render(<WeightChart answer={THREE_USERS} withTrend />);
+    const { container } = render(<WeightChart chart={THREE_USERS} withTrend />);
 
     // Then
     expect(pointColours(container)).toEqual(['var(--color-dex-series-2)']);
@@ -168,7 +168,7 @@ describe('WeightChart', () => {
 
   it("should show the next date's weights and their points when the right arrow moves along the chart", async () => {
     // Given
-    const { container } = render(<WeightChart answer={answerWith(TWO_USERS)} withTrend />);
+    const { container } = render(<WeightChart chart={chartWith(TWO_USERS)} withTrend />);
 
     // When
     act(() => {
@@ -185,7 +185,7 @@ describe('WeightChart', () => {
 
   it('should label every third day up to the last one, also before the first entry', () => {
     // When
-    const { container } = render(<WeightChart answer={THREE_USERS} withTrend />);
+    const { container } = render(<WeightChart chart={THREE_USERS} withTrend />);
 
     // Then
     const labels = tickLabels(container, 'xAxis');
@@ -196,7 +196,7 @@ describe('WeightChart', () => {
 
   it('should label the weights with round whole numbers', () => {
     // When
-    const { container } = render(<WeightChart answer={THREE_USERS} withTrend />);
+    const { container } = render(<WeightChart chart={THREE_USERS} withTrend />);
 
     // Then
     expect(tickLabels(container, 'yAxis')).toEqual(['60', '80', '100', '120']);
@@ -210,7 +210,7 @@ describe('WeightChart', () => {
     };
 
     // When
-    const { container } = render(<WeightChart answer={year} withTrend />);
+    const { container } = render(<WeightChart chart={year} withTrend />);
 
     // Then
     expect(tickLabels(container, 'xAxis')).toEqual([
@@ -231,7 +231,7 @@ describe('WeightChart', () => {
 
   it('should draw the only entry of the chart as one point', () => {
     // When
-    const { container } = render(<WeightChart answer={answerWith([ONLY_NEWEST])} withTrend />);
+    const { container } = render(<WeightChart chart={chartWith([ONLY_NEWEST])} withTrend />);
 
     // Then
     expect(pointColours(container)).toEqual(['var(--color-dex-series-1)']);
@@ -257,7 +257,7 @@ describe('WeightChart', () => {
 
       // When
       const { container } = render(
-        <WeightChart answer={answerWith([trendOfEarlierWeights])} withTrend={withTrend} />,
+        <WeightChart chart={chartWith([trendOfEarlierWeights])} withTrend={withTrend} />,
       );
 
       // Then
@@ -283,9 +283,7 @@ describe('WeightChart', () => {
     };
 
     // When
-    const { container } = render(
-      <WeightChart answer={answerWith([trendAboveWeights])} withTrend />,
-    );
+    const { container } = render(<WeightChart chart={chartWith([trendAboveWeights])} withTrend />);
 
     // Then
     expect(tickLabels(container, 'yAxis')).toEqual(['112', '113', '114', '115', '116']);
@@ -299,7 +297,7 @@ describe('WeightChart', () => {
     };
 
     // When
-    const { container } = render(<WeightChart answer={answerWith([steady])} withTrend={false} />);
+    const { container } = render(<WeightChart chart={chartWith([steady])} withTrend={false} />);
 
     // Then
     expect(tickLabels(container, 'yAxis')).toEqual([
@@ -314,10 +312,10 @@ describe('WeightChart', () => {
 
   it('should sum up a period of a single day with one date', () => {
     // Given
-    const onlyToday = answerWith([ONLY_NEWEST], { key: 'All', from: NEWEST.date, to: NEWEST.date });
+    const onlyToday = chartWith([ONLY_NEWEST], { key: 'All', from: NEWEST.date, to: NEWEST.date });
 
     // When
-    const { container } = render(<WeightChart answer={onlyToday} withTrend />);
+    const { container } = render(<WeightChart chart={onlyToday} withTrend />);
 
     // Then
     expect(
