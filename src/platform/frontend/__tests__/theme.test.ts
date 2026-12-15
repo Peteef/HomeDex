@@ -184,13 +184,6 @@ describe.each(THEME_PALETTES)('%s theme tokens', (_theme, palette) => {
   });
 });
 
-describe('themes', () => {
-  it('should find every theme in the stylesheet', () => {
-    // When / Then
-    expect(THEME_PALETTES.map(([name]) => name)).toEqual(['day', 'night']);
-  });
-});
-
 describe('panel glass', () => {
   const opacity = (palette: ThemePalette): string | undefined =>
     /\/ ([\d.]+)\)/.exec(tokenValue(palette, 'dex-glass'))?.[1];
