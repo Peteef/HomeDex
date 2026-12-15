@@ -16,7 +16,7 @@ describe('MobileEntrySummary', () => {
     expect(parts(container)).toEqual(['Tue, Dec 8, 2026', '112.4 kg', 'After the run', '−0.4 kg']);
   });
 
-  it('should colour a loss green by its size', () => {
+  it('should colour the change 40% green when the weight drops by 0.4 kg', () => {
     // When
     render(<MobileEntrySummary entry={NEWEST} />);
 
