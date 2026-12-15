@@ -20,7 +20,7 @@ import { weightTicks } from '../internal/weightTicks.ts';
 import { ChartTooltip } from './ChartTooltip.tsx';
 
 export interface WeightChartProps {
-  answer: ChartAnswer;
+  chart: ChartAnswer;
   withTrend: boolean;
 }
 
@@ -72,7 +72,7 @@ const trendLine = ({ id, colour }: ChartUser) => (
   />
 );
 
-export const WeightChart = ({ answer: { period, users }, withTrend }: WeightChartProps) => {
+export const WeightChart = ({ chart: { period, users }, withTrend }: WeightChartProps) => {
   const text = useText('chart.weightChart');
 
   const {

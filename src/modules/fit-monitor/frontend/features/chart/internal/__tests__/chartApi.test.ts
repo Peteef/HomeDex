@@ -9,10 +9,10 @@ describe('chart API', () => {
     const api = fakeApi({ [ROUTES.chart1Y]: ok(CHART) });
 
     // When
-    const answer = await fetchChart('1Y');
+    const chart = await fetchChart('1Y');
 
     // Then
-    expect(answer).toEqual(CHART);
+    expect(chart).toEqual(CHART);
     expect(api.callsTo(ROUTES.chart1Y)).toHaveLength(1);
   });
 });
