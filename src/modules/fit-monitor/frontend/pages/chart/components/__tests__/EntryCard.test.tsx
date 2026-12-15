@@ -1,28 +1,20 @@
 import { act, render, screen } from '@testing-library/react';
 import i18next from 'i18next';
 import { describe, expect, it } from 'vitest';
-import {
-  ALEX_ON_CHART,
-  ALEX_STATS,
-  ROBIN_ON_CHART,
-  ROBIN_STATS,
-} from '../../../../../shared/__tests__/fixtures.ts';
-import type { ChartUser, Stats } from '../../../../../shared/api.ts';
-import type { Period } from '../../../../../shared/periods.ts';
+import { ALEX, ALEX_STATS, ROBIN, ROBIN_STATS } from '../../../../../shared/__tests__/fixtures.ts';
 import { EntryCard } from '../EntryCard.tsx';
+import type { EntryCardProps } from '../EntryCard.tsx';
 
-const renderCard = (
-  user: ChartUser = ALEX_ON_CHART,
-  stats: Stats = ALEX_STATS,
-  period: Period = '3M',
-) =>
+const renderCard = (props: Partial<EntryCardProps> = {}) =>
   render(
     <EntryCard
       dexNo={1}
-      user={user}
-      stats={stats}
-      period={period}
+      user={ALEX}
+      stats={ALEX_STATS}
+      daysSinceLastEntry={0}
+      period="3M"
       partner={<span>Partner</span>}
+      {...props}
     />,
   );
 
@@ -61,7 +53,7 @@ describe('EntryCard', () => {
 
   it('should name the whole period for All', () => {
     // When
-    renderCard(ALEX_ON_CHART, ALEX_STATS, 'All');
+    renderCard({ period: 'All' });
 
     // Then
     expect(screen.getByText('in total')).toBeInTheDocument();
@@ -79,7 +71,7 @@ describe('EntryCard', () => {
 
   it('should show a dash when there is no monthly average', () => {
     // When
-    renderCard(ROBIN_ON_CHART, ROBIN_STATS);
+    renderCard({ user: ROBIN, stats: ROBIN_STATS });
 
     // Then
     expect(valueOf('Average per month')).toHaveTextContent(/^—$/);
@@ -95,7 +87,7 @@ describe('EntryCard', () => {
 
   it('should show the last weigh-in in red when it is 7 days old', () => {
     // When
-    renderCard({ ...ALEX_ON_CHART, daysSinceLastEntry: 7 });
+    renderCard({ daysSinceLastEntry: 7 });
 
     // Then
     expect(screen.getByText('7 days ago')).toHaveClass('text-dex-red-text');
@@ -103,7 +95,7 @@ describe('EntryCard', () => {
 
   it('should show it in ink when it is 6 days old', () => {
     // When
-    renderCard({ ...ALEX_ON_CHART, daysSinceLastEntry: 6 });
+    renderCard({ daysSinceLastEntry: 6 });
 
     // Then
     expect(screen.getByText('6 days ago')).toHaveClass('text-dex-ink');
@@ -114,7 +106,7 @@ describe('EntryCard', () => {
     await act(() => i18next.changeLanguage('pl'));
 
     // When
-    renderCard({ ...ALEX_ON_CHART, daysSinceLastEntry: 2 });
+    renderCard({ daysSinceLastEntry: 2 });
 
     // Then
     expect(screen.getByText('112,4 kg', OUTSIDE_THE_ROWS)).toBeInTheDocument();

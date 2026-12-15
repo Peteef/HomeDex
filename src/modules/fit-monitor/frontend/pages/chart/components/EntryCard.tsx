@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { ChartUser, DatedWeight, Stats } from '../../../../shared/api.ts';
+import type { DatedWeight, ShownUser, Stats } from '../../../../shared/api.ts';
 import type { Period } from '../../../../shared/periods.ts';
 import { WeightChange } from '../../../components/weight-change/WeightChange.tsx';
 import { useFormat } from '../../../features/format/index.ts';
@@ -11,13 +11,21 @@ import { StatRow } from './StatRow.tsx';
 
 export interface EntryCardProps {
   dexNo: number;
-  user: ChartUser;
+  user: ShownUser;
   stats: Stats;
+  daysSinceLastEntry: number;
   period: Period;
   partner: ReactNode;
 }
 
-export const EntryCard = ({ dexNo, user, stats, period, partner }: EntryCardProps) => {
+export const EntryCard = ({
+  dexNo,
+  user,
+  stats,
+  daysSinceLastEntry,
+  period,
+  partner,
+}: EntryCardProps) => {
   const text = useText('chart.entryCard');
   const { formatWeight, formatChange, formatChangePercent, formatShortDate } = useFormat();
 
@@ -47,9 +55,7 @@ export const EntryCard = ({ dexNo, user, stats, period, partner }: EntryCardProp
         <StatRow label={text.averagePerMonth}>{formatChange(stats.averagePerMonthKg)}</StatRow>
         <StatRow label={text.lowest}>{weightOn(stats.lowest)}</StatRow>
         <StatRow label={text.highest}>{weightOn(stats.highest)}</StatRow>
-        {user.daysSinceLastEntry !== null && (
-          <LastWeighIn daysSinceLastEntry={user.daysSinceLastEntry} />
-        )}
+        <LastWeighIn daysSinceLastEntry={daysSinceLastEntry} />
       </dl>
     </EntryCardFrame>
   );

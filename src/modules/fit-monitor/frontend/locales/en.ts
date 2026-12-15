@@ -89,8 +89,10 @@ export default {
       highest: 'Highest',
     },
     emptyEntryCard: {
-      noWeightsInPeriod: 'No weights in this period',
-      noWeightsYet: 'No weights yet',
+      message: 'No weights in this period',
+    },
+    noWeightsYetEntryCard: {
+      message: 'No weights yet',
     },
     lastWeighIn: {
       label: 'Last weigh-in',
