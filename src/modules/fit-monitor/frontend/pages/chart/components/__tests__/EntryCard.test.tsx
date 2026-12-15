@@ -79,15 +79,15 @@ describe('EntryCard', () => {
     expect(screen.getByText('—').style.color).toBe('var(--color-dex-ink-muted)');
   });
 
-  it('should show the lowest and the highest with their dates on a line under them', () => {
+  it('should show the lowest and the highest with their dates before them', () => {
     // When
     renderCard();
 
     // Then
-    expect(valueOf('Lowest')).toHaveTextContent(/^112\.4 kgDec 8, 2026$/);
-    expect(valueOf('Highest')).toHaveTextContent(/^112\.8 kgDec 1, 2026$/);
-    expect(screen.getByText('Dec 8, 2026')).toHaveClass('block');
-    expect(screen.getByText('Dec 1, 2026')).toHaveClass('block');
+    expect(valueOf('Lowest')).toHaveTextContent(/^Dec 8, 2026112\.4 kg$/);
+    expect(valueOf('Highest')).toHaveTextContent(/^Dec 1, 2026112\.8 kg$/);
+    expect(screen.getByText('Dec 8, 2026')).toHaveClass('text-dex-ink-muted');
+    expect(screen.getByText('Dec 1, 2026')).toHaveClass('text-dex-ink-muted');
   });
 
   it('should mark your own card', () => {
@@ -126,7 +126,7 @@ describe('EntryCard', () => {
     expect(screen.getByText('−0,4 kg (−0,4%)')).toBeInTheDocument();
     expect(screen.getByText('w 3M')).toBeInTheDocument();
     expect(valueOf('Zmiana na miesiąc')).toHaveTextContent(/^−1,7 kg$/);
-    expect(valueOf('Najniższa')).toHaveTextContent(/^112,4 kg8 gru 2026$/);
+    expect(valueOf('Najniższa')).toHaveTextContent(/^8 gru 2026112,4 kg$/);
     expect(valueOf('Ostatnie ważenie')).toHaveTextContent(/^przedwczoraj$/);
   });
 });
