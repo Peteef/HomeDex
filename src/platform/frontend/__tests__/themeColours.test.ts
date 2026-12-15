@@ -124,12 +124,20 @@ describe('themeColours', () => {
       expect(ratio).toBe(21);
     });
 
-    it('should give the same ratio when the colours swap places', () => {
+    it('should weigh red, green and blue as WCAG does when the colour is not grey', () => {
       // When
-      const ratios = [contrastRatio(WHITE, [200, 32, 47]), contrastRatio([200, 32, 47], WHITE)];
+      const ratio = contrastRatio([200, 32, 47], WHITE);
 
       // Then
-      expect(ratios[0]).toBe(ratios[1]);
+      expect(ratio).toBeCloseTo(5.67, 2);
+    });
+
+    it('should give the same ratio when the colours swap places', () => {
+      // When
+      const ratio = contrastRatio(WHITE, [200, 32, 47]);
+
+      // Then
+      expect(ratio).toBeCloseTo(5.67, 2);
     });
 
     it('should give 1:1 when the colours are the same', () => {
