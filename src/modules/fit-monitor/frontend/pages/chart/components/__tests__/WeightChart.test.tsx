@@ -115,6 +115,18 @@ describe('WeightChart', () => {
     expect(container.querySelectorAll('[title]')).toHaveLength(0);
   });
 
+  it('should draw the lines at their full length at once', () => {
+    // When
+    const { container } = render(<WeightChart chart={chartWith(TWO_USERS)} withTrend />);
+
+    // Then
+    const dashes = [...container.querySelectorAll('.recharts-line-curve')].map((line) =>
+      line.getAttribute('stroke-dasharray'),
+    );
+
+    expect(dashes).toEqual([null, null, '6 4', '6 4']);
+  });
+
   it("should draw each user's weights as a solid line in their colour, without points", () => {
     // When
     const { container } = render(<WeightChart chart={chartWith(TWO_USERS)} withTrend />);
