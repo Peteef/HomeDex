@@ -109,7 +109,7 @@ describe('ChartPage', () => {
     ).toEqual(['Alex', 'Robin']);
   });
 
-  it('should show one card per shown user in Dex order', async () => {
+  it('should show one card per shown user with entries, sorted by username', async () => {
     // Given
     const chart: ChartAnswer = {
       ...CHART,
@@ -126,18 +126,25 @@ describe('ChartPage', () => {
       within(cards)
         .getAllByRole('heading', { level: 3 })
         .map((heading) => heading.textContent),
-    ).toEqual(['AlexYou', 'Robin', 'Sam']);
+    ).toEqual(['AlexYou', 'Robin']);
+  });
+
+  it('should mark each card with the initial and the series colour of its user', async () => {
+    // When
+    renderPage();
+
+    // Then
+    const cards = await screen.findByRole('list', { name: 'Statistics' });
 
     const partnerMarks = within(cards)
       .getAllByRole('listitem')
       .map((card) => card.querySelector('[aria-hidden="true"]'));
 
-    expect(partnerMarks.map((mark) => mark?.textContent)).toEqual(['A', 'R', 'S']);
+    expect(partnerMarks.map((mark) => mark?.textContent)).toEqual(['A', 'R']);
 
     expect(partnerMarks.map((mark) => mark?.getAttribute('style'))).toEqual([
       'border-color: var(--color-dex-series-1);',
       'border-color: var(--color-dex-series-2);',
-      'border-color: var(--color-dex-series-3);',
     ]);
   });
 
@@ -155,15 +162,16 @@ describe('ChartPage', () => {
     expect(screen.queryByText('in 3M')).not.toBeInTheDocument();
   });
 
-  it('should show the cards when nobody has entries in the period', async () => {
+  it('should show the cards of users with entries when nobody has entries in the period', async () => {
     // When
     renderPage({ [ROUTES.chart3M]: ok(NOTHING_IN_PERIOD) });
 
     // Then
     const cards = await screen.findByRole('list', { name: 'Statistics' });
 
-    expect(within(cards).getByText('No weights in this period')).toBeInTheDocument();
-    expect(within(cards).getByText('No weights yet')).toBeInTheDocument();
+    expect(within(cards).getByRole('listitem')).toHaveTextContent(
+      /^AAlexYouNo weights in this periodLast weigh-in/,
+    );
   });
 
   it('should show the empty state when nobody has entries', async () => {

@@ -88,7 +88,7 @@ const PERIOD_WITHOUT_ENTRIES = '1M';
 const TREND_ABOVE_WEIGHT_KG = 0.2;
 const TENTHS_PER_KG = 10;
 
-const CHART_USER_NAMES = ['Alex', 'Sam', 'Kim', 'Lee'];
+const CHART_USER_NAMES = ['Alex', 'Sam', 'Kim', 'Lee', 'Pat'];
 
 type ChartWeight = [date: string, weightKg: number, note: string | null];
 
@@ -193,6 +193,12 @@ const LATE_CHART_USER = {
   daysSinceLastEntry: DAYS_SINCE_LATE_ENTRY,
 };
 
+const NEVER_WEIGHED_IN_CHART_USER = {
+  ...chartUser(4, []),
+  lastEntryOn: null,
+  daysSinceLastEntry: null,
+};
+
 const withoutEntriesInPeriod = <User>(user: User) => ({
   ...user,
   entries: [],
@@ -217,8 +223,8 @@ const routeChart = async (page: Page, chartFor: (period: string) => object): Pro
 
 export const stubChart = (page: Page): Promise<void> => routeChart(page, chartOf(CHART_USERS));
 
-export const stubChartWithLateWeighIn = (page: Page): Promise<void> =>
-  routeChart(page, chartOf([...CHART_USERS, LATE_CHART_USER]));
+export const stubChartForCards = (page: Page): Promise<void> =>
+  routeChart(page, chartOf([...CHART_USERS, LATE_CHART_USER, NEVER_WEIGHED_IN_CHART_USER]));
 
 export interface StubbedPeriod {
   key: string;

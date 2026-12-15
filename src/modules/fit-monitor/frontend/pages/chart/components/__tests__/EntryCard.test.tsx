@@ -8,7 +8,6 @@ import type { EntryCardProps } from '../EntryCard.tsx';
 const renderCard = (props: Partial<EntryCardProps> = {}) =>
   render(
     <EntryCard
-      dexNo={1}
       user={ALEX}
       stats={ALEX_STATS}
       daysSinceLastEntry={0}
@@ -59,22 +58,36 @@ describe('EntryCard', () => {
     expect(screen.getByText('in total')).toBeInTheDocument();
   });
 
-  it('should show the average per month, the lowest and the highest with their dates', () => {
+  it('should show the change per month with its sign in its colour', () => {
     // When
     renderCard();
 
     // Then
-    expect(valueOf('Average per month')).toHaveTextContent(/^−1\.7 kg$/);
-    expect(valueOf('Lowest')).toHaveTextContent(/^112\.4 kg · Dec 8, 2026$/);
-    expect(valueOf('Highest')).toHaveTextContent(/^112\.8 kg · Dec 1, 2026$/);
+    expect(valueOf('Change per month')).toHaveTextContent(/^−1\.7 kg$/);
+
+    expect(screen.getByText('−1.7 kg').style.color).toBe(
+      'color-mix(in oklab, var(--color-dex-green-text) 100%, var(--color-dex-ink-muted))',
+    );
   });
 
-  it('should show a dash when there is no monthly average', () => {
+  it('should show a muted dash when there is no change per month', () => {
     // When
     renderCard({ user: ROBIN, stats: ROBIN_STATS });
 
     // Then
-    expect(valueOf('Average per month')).toHaveTextContent(/^—$/);
+    expect(valueOf('Change per month')).toHaveTextContent(/^—$/);
+    expect(screen.getByText('—').style.color).toBe('var(--color-dex-ink-muted)');
+  });
+
+  it('should show the lowest and the highest with their dates on a line under them', () => {
+    // When
+    renderCard();
+
+    // Then
+    expect(valueOf('Lowest')).toHaveTextContent(/^112\.4 kgDec 8, 2026$/);
+    expect(valueOf('Highest')).toHaveTextContent(/^112\.8 kgDec 1, 2026$/);
+    expect(screen.getByText('Dec 8, 2026')).toHaveClass('block');
+    expect(screen.getByText('Dec 1, 2026')).toHaveClass('block');
   });
 
   it('should mark your own card', () => {
@@ -112,8 +125,8 @@ describe('EntryCard', () => {
     expect(screen.getByText('112,4 kg', OUTSIDE_THE_ROWS)).toBeInTheDocument();
     expect(screen.getByText('−0,4 kg (−0,4%)')).toBeInTheDocument();
     expect(screen.getByText('w 3M')).toBeInTheDocument();
-    expect(valueOf('Średnio na miesiąc')).toHaveTextContent(/^−1,7 kg$/);
-    expect(valueOf('Najniższa')).toHaveTextContent(/^112,4 kg · 8 gru 2026$/);
+    expect(valueOf('Zmiana na miesiąc')).toHaveTextContent(/^−1,7 kg$/);
+    expect(valueOf('Najniższa')).toHaveTextContent(/^112,4 kg8 gru 2026$/);
     expect(valueOf('Ostatnie ważenie')).toHaveTextContent(/^przedwczoraj$/);
   });
 });

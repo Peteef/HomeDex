@@ -73,7 +73,6 @@ export default {
       label: 'Statistics',
     },
     entryCardHeader: {
-      dexNumber: 'No. {{number}}',
       you: 'You',
     },
     entryCard: {
@@ -84,15 +83,12 @@ export default {
         '1Y': 'in 1Y',
         All: 'in total',
       },
-      averagePerMonth: 'Average per month',
+      changePerMonth: 'Change per month',
       lowest: 'Lowest',
       highest: 'Highest',
     },
     emptyEntryCard: {
       message: 'No weights in this period',
-    },
-    noWeightsYetEntryCard: {
-      message: 'No weights yet',
     },
     lastWeighIn: {
       label: 'Last weigh-in',

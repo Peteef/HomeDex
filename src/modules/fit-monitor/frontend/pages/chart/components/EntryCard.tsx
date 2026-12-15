@@ -10,7 +10,6 @@ import { LastWeighIn } from './LastWeighIn.tsx';
 import { StatRow } from './StatRow.tsx';
 
 export interface EntryCardProps {
-  dexNo: number;
   user: ShownUser;
   stats: Stats;
   daysSinceLastEntry: number;
@@ -18,27 +17,20 @@ export interface EntryCardProps {
   partner: ReactNode;
 }
 
-export const EntryCard = ({
-  dexNo,
-  user,
-  stats,
-  daysSinceLastEntry,
-  period,
-  partner,
-}: EntryCardProps) => {
+export const EntryCard = ({ user, stats, daysSinceLastEntry, period, partner }: EntryCardProps) => {
   const text = useText('chart.entryCard');
   const { formatWeight, formatChange, formatChangePercent, formatShortDate } = useFormat();
 
   const weightOn = ({ date, weightKg }: DatedWeight) => (
     <>
       {formatWeight(weightKg)}
-      <span className="text-dex-ink-muted font-normal"> · {formatShortDate(date)}</span>
+      <span className="text-dex-ink-muted block text-xs font-normal">{formatShortDate(date)}</span>
     </>
   );
 
   return (
     <EntryCardFrame>
-      <EntryCardHeader dexNo={dexNo} user={user} partner={partner}>
+      <EntryCardHeader user={user} partner={partner}>
         <div className="flex flex-col items-end text-right">
           <span className="text-2xl leading-tight font-extrabold tabular-nums">
             {formatWeight(stats.latest.weightKg)}
@@ -52,7 +44,11 @@ export const EntryCard = ({
         </div>
       </EntryCardHeader>
       <dl className="flex flex-col gap-1 text-sm">
-        <StatRow label={text.averagePerMonth}>{formatChange(stats.averagePerMonthKg)}</StatRow>
+        <StatRow label={text.changePerMonth}>
+          <WeightChange changeKg={stats.averagePerMonthKg}>
+            {formatChange(stats.averagePerMonthKg)}
+          </WeightChange>
+        </StatRow>
         <StatRow label={text.lowest}>{weightOn(stats.lowest)}</StatRow>
         <StatRow label={text.highest}>{weightOn(stats.highest)}</StatRow>
         <LastWeighIn daysSinceLastEntry={daysSinceLastEntry} />
