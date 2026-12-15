@@ -35,7 +35,7 @@ const otherThemePalettes = (): [string, ThemePalette][] =>
     new Map([...DAY_PALETTE, ...colourTokens(block(selector))]),
   ]);
 
-export const THEME_PALETTES: [string, ThemePalette][] = [
+export const THEME_PALETTES: readonly (readonly [string, ThemePalette])[] = [
   [DAY_THEME, DAY_PALETTE],
   ...otherThemePalettes(),
 ];
