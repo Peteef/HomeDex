@@ -72,6 +72,32 @@ export default {
     emptyPeriod: {
       message: 'Brak wag w tym okresie.',
     },
+    entryCards: {
+      label: 'Statystyki',
+    },
+    entryCardHeader: {
+      dexNumber: 'Nr {{number}}',
+      you: 'Ty',
+    },
+    entryCard: {
+      changeIn: {
+        '1M': 'w 1M',
+        '3M': 'w 3M',
+        '6M': 'w 6M',
+        '1Y': 'w 1R',
+        All: 'łącznie',
+      },
+      averagePerMonth: 'Średnio na miesiąc',
+      lowest: 'Najniższa',
+      highest: 'Najwyższa',
+    },
+    emptyEntryCard: {
+      noWeightsInPeriod: 'Brak wpisów w tym okresie',
+      noWeightsYet: 'Nie ma jeszcze żadnej wagi',
+    },
+    lastWeighIn: {
+      label: 'Ostatnie ważenie',
+    },
   },
   entries: {
     title: 'Wpisy',

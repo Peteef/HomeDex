@@ -19,6 +19,16 @@ const WHOLE_NUMBER_FORMAT: Intl.NumberFormatOptions = {
 
 const CHANGE_FORMAT: Intl.NumberFormatOptions = { ...WEIGHT_FORMAT, signDisplay: 'exceptZero' };
 
+const CHANGE_PERCENT_FORMAT: Intl.NumberFormatOptions = {
+  ...NUMBER_FORMAT,
+  style: 'percent',
+  signDisplay: 'exceptZero',
+};
+
+const PERCENT = 100;
+
+const DAYS_AGO_FORMAT: Intl.RelativeTimeFormatOptions = { numeric: 'auto' };
+
 const TIME_ZONE_OF_PARSED_CALENDAR_DATES = 'UTC';
 
 const DATE_FORMAT: Intl.DateTimeFormatOptions = {
@@ -41,7 +51,7 @@ const MONTH_TICK_FORMAT: Intl.DateTimeFormatOptions = {
   timeZone: TIME_ZONE_OF_PARSED_CALENDAR_DATES,
 };
 
-const PERIOD_FORMAT: Intl.DateTimeFormatOptions = {
+const SHORT_DATE_FORMAT: Intl.DateTimeFormatOptions = {
   day: 'numeric',
   month: 'short',
   year: 'numeric',
@@ -61,7 +71,10 @@ interface Format {
   formatWeightNumber: (weightKg: number) => string;
   formatWholeWeightNumber: (weightKg: number) => string;
   formatChange: (changeKg: number | null) => string;
+  formatChangePercent: (changePercent: number) => string;
   formatDate: (date: string) => string;
+  formatShortDate: (date: string) => string;
+  formatDaysAgo: (days: number) => string;
   formatDayTick: (time: number) => string;
   formatMonthTick: (time: number) => string;
   formatPeriod: (from: string, to: string) => string;
@@ -73,10 +86,12 @@ const formatOf = (language: string): Format => {
   const wholeNumberFormat = new Intl.NumberFormat(language, WHOLE_NUMBER_FORMAT);
   const weightFormat = new Intl.NumberFormat(language, WEIGHT_FORMAT);
   const changeFormat = new Intl.NumberFormat(language, CHANGE_FORMAT);
+  const changePercentFormat = new Intl.NumberFormat(language, CHANGE_PERCENT_FORMAT);
   const dateFormat = new Intl.DateTimeFormat(language, DATE_FORMAT);
+  const shortDateFormat = new Intl.DateTimeFormat(language, SHORT_DATE_FORMAT);
+  const daysAgoFormat = new Intl.RelativeTimeFormat(language, DAYS_AGO_FORMAT);
   const dayTickFormat = new Intl.DateTimeFormat(language, DAY_TICK_FORMAT);
   const monthTickFormat = new Intl.DateTimeFormat(language, MONTH_TICK_FORMAT);
-  const periodFormat = new Intl.DateTimeFormat(language, PERIOD_FORMAT);
   const namesFormat = new Intl.ListFormat(language, NAMES_FORMAT);
 
   const formatWeight = (weightKg: number): string => weightFormat.format(weightKg);
@@ -93,14 +108,24 @@ const formatOf = (language: string): Format => {
     return changeFormat.formatToParts(changeKg).map(withMinusSign).join('');
   };
 
+  const formatChangePercent = (changePercent: number): string =>
+    changePercentFormat
+      .formatToParts(changePercent / PERCENT)
+      .map(withMinusSign)
+      .join('');
+
   const formatDate = (date: string): string => dateFormat.format(new Date(date));
+
+  const formatShortDate = (date: string): string => shortDateFormat.format(new Date(date));
+
+  const formatDaysAgo = (days: number): string => daysAgoFormat.format(-days, 'day');
 
   const formatDayTick = (time: number): string => dayTickFormat.format(time);
 
   const formatMonthTick = (time: number): string => monthTickFormat.format(time);
 
   const formatPeriod = (from: string, to: string): string =>
-    periodFormat.formatRange(Date.parse(from), Date.parse(to));
+    shortDateFormat.formatRange(Date.parse(from), Date.parse(to));
 
   const formatNames = (names: string[]): string => namesFormat.format(names);
 
@@ -109,7 +134,10 @@ const formatOf = (language: string): Format => {
     formatWeightNumber,
     formatWholeWeightNumber,
     formatChange,
+    formatChangePercent,
     formatDate,
+    formatShortDate,
+    formatDaysAgo,
     formatDayTick,
     formatMonthTick,
     formatPeriod,
