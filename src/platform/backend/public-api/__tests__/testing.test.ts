@@ -82,6 +82,24 @@ describe('module test kit', () => {
       expect(second.body).toEqual({ today: '2026-04-02' });
     });
 
+    it('should list the accounts that signed in when a module calls accounts', async () => {
+      // Given
+      const { app, signIn } = await moduleTestApp(NOTES);
+      await signIn('Misty');
+      const cookie = await signIn('Ash');
+
+      // When
+      const response = await request(app).get('/api/m/notes/accounts').set('Cookie', cookie);
+
+      // Then
+      expect(response.body).toEqual({
+        accounts: [
+          { id: 1, username: 'Misty' },
+          { id: 2, username: 'Ash' },
+        ],
+      });
+    });
+
     it("should list the module's tile with the count on its badge", async () => {
       // Given
       const { app, signIn } = await moduleTestApp(COUNTED);

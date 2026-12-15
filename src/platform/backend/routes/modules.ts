@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import type { AccountsService } from '../domain/accounts/index.ts';
 import { jsonBody } from '../infrastructure/http/jsonBody.ts';
 import { moduleContext } from '../infrastructure/modules/moduleContext.ts';
 import type { TileBadges } from '../infrastructure/modules/tileBadges.ts';
@@ -7,6 +8,7 @@ import type { Storage } from '../infrastructure/storage/index.ts';
 
 export interface ModulesRoutesOptions {
   modules: LoadedModule[];
+  accounts: AccountsService;
   storage: Storage;
   today: () => string;
   tileBadges: TileBadges;
@@ -34,12 +36,13 @@ export const moduleApiRoutes = ({
   storage,
   today,
   tileBadges,
+  accounts,
 }: ModulesRoutesOptions): Router => {
   const router = Router();
 
   for (const { manifest, register } of modules) {
     if (register !== null) {
-      const ctx = moduleContext(manifest.id, storage, today, tileBadges);
+      const ctx = moduleContext(manifest.id, storage, today, tileBadges, () => accounts.list());
       register(ctx);
       router.use(`/${manifest.id}`, jsonBody(manifest.requestBodyLimitKb), ctx.router);
     }

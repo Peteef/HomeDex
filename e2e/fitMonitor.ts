@@ -1,0 +1,213 @@
+import type { Page, Route } from '@playwright/test';
+import { E2E_SECOND_USER, E2E_USER, PROJECTS } from './fixtures.ts';
+
+export const FIT_MONITOR_PATH = '/m/fit-monitor';
+export const FIT_MONITOR_ENTRIES_PATH = `${FIT_MONITOR_PATH}/entries`;
+
+const API_PATH = '/api/m/fit-monitor';
+const TODAY = '2026-12-08';
+const OTHER_USER_ID = 2;
+
+export const SAMPLE_USERS = [
+  { id: 1, username: E2E_USER.username, isYou: true, colour: 1 },
+  { id: OTHER_USER_ID, username: E2E_SECOND_USER.username, isYou: false, colour: 2 },
+];
+
+export const SAMPLE_ENTRIES = [
+  { date: '2026-12-08', weightKg: 112.4, note: 'After the run', changeKg: -0.4 },
+  { date: '2026-12-07', weightKg: 112.8, note: null, changeKg: 0.8 },
+  {
+    date: '2026-12-05',
+    weightKg: 112,
+    note: 'Late dinner with friends, then a long walk home through the park in the rain',
+    changeKg: -1.2,
+  },
+  { date: '2026-12-01', weightKg: 113.2, note: null, changeKg: null },
+];
+
+export const SAMPLE_OTHER_ENTRIES = [
+  { date: '2026-12-06', weightKg: 64.2, note: 'Morning', changeKg: -2.7 },
+  { date: '2026-12-04', weightKg: 66.9, note: null, changeKg: 2.4 },
+  { date: '2026-12-02', weightKg: 64.5, note: null, changeKg: null },
+];
+
+const STATUS = {
+  today: TODAY,
+  lastEntryOn: TODAY,
+  daysSinceLastEntry: 0,
+  reminderDue: false,
+};
+
+const entriesOf = (url: URL) =>
+  url.searchParams.get('account') === String(OTHER_USER_ID)
+    ? { today: TODAY, user: SAMPLE_USERS[1], entries: SAMPLE_OTHER_ENTRIES }
+    : { today: TODAY, user: SAMPLE_USERS[0], entries: SAMPLE_ENTRIES };
+
+export const stubEntries = async (page: Page): Promise<void> => {
+  let deletedDates: string[] = [];
+
+  const answer = (route: Route) => {
+    const url = new URL(route.request().url());
+    const method = route.request().method();
+
+    if (method === 'DELETE') {
+      deletedDates = [...deletedDates, url.pathname.split('/').at(-1) ?? ''];
+    }
+
+    if (method !== 'GET') {
+      return route.fulfill({ status: 204 });
+    }
+
+    const resource = url.pathname.slice(API_PATH.length);
+    const shown = entriesOf(url);
+
+    const bodies: Record<string, unknown> = {
+      '/status': STATUS,
+      '/users': { users: SAMPLE_USERS },
+      '/entries': {
+        ...shown,
+        entries: shown.entries.filter(({ date }) => !deletedDates.includes(date)),
+      },
+    };
+
+    return route.fulfill({ json: bodies[resource] ?? {} });
+  };
+
+  await page.route(`**${API_PATH}/**`, answer);
+};
+
+const CHART_PERIOD_STARTS: Record<string, string> = {
+  '1M': '2026-11-08',
+  '3M': '2026-09-08',
+  '6M': '2026-06-08',
+  '1Y': '2025-12-08',
+  All: '2026-12-01',
+};
+
+const PERIOD_WITHOUT_ENTRIES = '1M';
+const TREND_ABOVE_WEIGHT_KG = 0.2;
+const TENTHS_PER_KG = 10;
+
+const CHART_USER_NAMES = ['Alex', 'Sam', 'Kim'];
+
+type ChartWeight = [date: string, weightKg: number, note: string | null];
+
+const changeSincePrevious = (weights: ChartWeight[], position: number): number | null => {
+  const previous = weights[position - 1];
+  const current = weights[position];
+
+  if (previous === undefined || current === undefined) {
+    return null;
+  }
+
+  return Math.round((current[1] - previous[1]) * TENTHS_PER_KG) / TENTHS_PER_KG;
+};
+
+const chartUser = (index: number, weights: ChartWeight[]) => ({
+  id: index + 1,
+  username: CHART_USER_NAMES[index],
+  isYou: index === 0,
+  colour: index + 1,
+  entries: weights.map(([date, weightKg, note], position) => ({
+    date,
+    weightKg,
+    note,
+    changeKg: changeSincePrevious(weights, position),
+  })),
+  trend: weights.map(([date, weightKg]) => ({
+    date,
+    weightKg: weightKg + TREND_ABOVE_WEIGHT_KG,
+  })),
+  stats: null,
+  lastEntryOn: TODAY,
+  daysSinceLastEntry: 0,
+});
+
+const CHART_USERS = [
+  chartUser(0, [
+    ['2026-12-01', 113.2, null],
+    ['2026-12-05', 115.1, null],
+    ['2026-12-08', 112.4, 'After the run'],
+  ]),
+  chartUser(1, [
+    ['2026-12-02', 61.8, null],
+    ['2026-12-08', 64.2, 'Morning'],
+  ]),
+  chartUser(2, [
+    ['2026-12-03', 80.1, null],
+    ['2026-12-08', 79.6, null],
+  ]),
+];
+
+const withoutEntriesInPeriod = <User>(user: User) => ({
+  ...user,
+  entries: [],
+  trend: [],
+});
+
+const chartOf = (period: string) => ({
+  today: TODAY,
+  period: { key: period, from: CHART_PERIOD_STARTS[period], to: TODAY },
+  users: period === PERIOD_WITHOUT_ENTRIES ? CHART_USERS.map(withoutEntriesInPeriod) : CHART_USERS,
+});
+
+const routeChart = async (page: Page, chartFor: (period: string) => object): Promise<void> => {
+  await page.route(`**${API_PATH}/chart?**`, (route: Route) => {
+    const period = new URL(route.request().url()).searchParams.get('period') ?? '';
+    return route.fulfill({ json: chartFor(period) });
+  });
+};
+
+export const stubChart = (page: Page): Promise<void> => routeChart(page, chartOf);
+
+export interface StubbedPeriod {
+  key: string;
+  from: string;
+  to: string;
+}
+
+export const stubOneUserChart = (page: Page, period: StubbedPeriod): Promise<void> =>
+  routeChart(page, () => ({
+    today: period.to,
+    period,
+    users: [
+      chartUser(0, [
+        [period.from, 62, null],
+        [period.to, 78, null],
+      ]),
+    ],
+  }));
+
+const PROJECT_NAMES: string[] = Object.values(PROJECTS);
+
+export interface EntryOnlyThisTestWrites {
+  date: string;
+  weight: string;
+  otherWeight: string;
+}
+
+const YEAR_BEFORE_OTHER_ENTRIES = '2020';
+const WEIGHT_TENS_OF_FIRST_PROJECT = 4;
+
+export const entryOnlyThisTestWrites = (
+  projectName: string,
+  slot: number,
+): EntryOnlyThisTestWrites => {
+  const projectIndex = PROJECT_NAMES.indexOf(projectName);
+  const monthOfProject = String(projectIndex + 1).padStart(2, '0');
+  const weightTensOfProject = String(WEIGHT_TENS_OF_FIRST_PROJECT + projectIndex);
+
+  return {
+    date: `${YEAR_BEFORE_OTHER_ENTRIES}-${monthOfProject}-${String(slot).padStart(2, '0')}`,
+    weight: `${weightTensOfProject}0.${String(slot)}`,
+    otherWeight: `${weightTensOfProject}5.${String(slot)}`,
+  };
+};
+
+export const saveEntry = async (page: Page, date: string, weightKg: number): Promise<void> => {
+  await page.request.put(`${API_PATH}/entries/${date}`, { data: { weightKg, note: null } });
+};
+
+export const deleteEntry = async (page: Page, date: string): Promise<void> => {
+  await page.request.delete(`${API_PATH}/entries/${date}`, { data: {} });
+};

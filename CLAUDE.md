@@ -41,7 +41,7 @@ Before opening a pull request:
 The current stack, not a limit: when a task needs something it lacks, look for a library first.
 
 - TypeScript strict with `erasableSyntaxOnly`, on the Node.js LTS in `.nvmrc`. The backend runs `.ts` directly through Node's type stripping, with no build step, so relative imports end in `.ts` (the typecheck enforces the rest). Calendar dates use the built-in `Temporal`, in server code only, since not every browser has it.
-- Frontend: React, Vite, React Router, TanStack Query, Tailwind CSS 4, `lucide-react`, `i18next` with `react-i18next`. Backend: Express. `zod` validates config, requests and manifests. Storage: SQLite (`better-sqlite3`) behind a thin storage layer. Tooling: Prettier, ESLint, Vitest, Playwright, Husky with lint-staged, GitHub Actions.
+- Frontend: React, Vite, React Router, TanStack Query, Tailwind CSS 4, Recharts, `lucide-react`, `i18next` with `react-i18next`. Backend: Express. `zod` validates config, requests and manifests. Storage: SQLite (`better-sqlite3`) behind a thin storage layer. Tooling: Prettier, ESLint, Vitest, Playwright, Husky with lint-staged, GitHub Actions.
 - One npm package; modules are folders. `dependencies` holds only what the server imports at run time; libraries only the browser bundle uses are `devDependencies`, so the Docker image stays small.
 - Dependabot opens the version bumps; the comments in `.github/dependabot.yml` say which ones go by hand and what moves with them. A daily scheduled task merges the safe ones and gives the rest to the owner (`docs/dependabot.md`).
 
@@ -57,7 +57,7 @@ e2e/                   Playwright tests
 tests/                 tests of the repository itself (lint boundaries, module contract, dev proxy, Docker smoke test)
 scripts/               development and CI scripts, left out of the Docker image
 docs/                  releases.md
-assets/                scene art, loaded at runtime from ASSETS_DIR
+assets/                scene and module art, loaded at runtime from ASSETS_DIR
 ```
 
 ### Platform and modules
@@ -88,7 +88,7 @@ assets/                scene art, loaded at runtime from ASSETS_DIR
 
 - Code documents itself. Comment only what the code cannot say (a hidden constraint, a workaround, surprising behavior, a non-obvious decision), and remove redundant comments on sight. Comments never cite PRDs, requirement ids or task numbers; those belong in the PR. Test section markers are the exception.
 - Name your own paths, defaults, file names, ports and messages as constants. Library-defined names, route paths in `routes/` and expected values in tests stay literal. HTTP status codes come from `shared/http/status.ts`, imported by name (`BAD_REQUEST`).
-- Leave an optional key out; never set it to `undefined`. Use `includeIf`, `valueIf`, `definedProps` and `lookup` from `#platform/shared` (examples in the module guide) instead of ternaries. Keep a ternary only when the value needs the condition to narrow its type, is built by calling a function on an optional value, or is `null`.
+- Leave an optional key out; never set it to `undefined`. Use `includeIf`, `valueIf`, `definedProps`, `lookup` and `applyIfNotNull` from `#platform/shared` (examples in the module guide) instead of ternaries. Keep a ternary only when the value needs the condition to narrow its type, is built by calling a function on an optional value, or is `null` while its source value is not `null`.
 - Types stay in the file that owns them. Model types shared within a folder go to its `types.ts`, error classes to `errors.ts`; prop types stay with their component. No global `types.ts`.
 - Inline only a function with a one-statement body (a JSX handler, a callback argument); anything longer becomes a named `const` (`onChange={pick}`). Exceptions at any length: route handlers in `routes/`, React hook bodies, `new Promise` executors, `db.transaction` bodies and test callbacks.
 - Immutable by default: `toSorted`, `map`, `filter`, `flatMap`, not `sort`, `push` or a `Map` filled in a loop. Mutation needs a stated reason, such as performance or a library API.
@@ -105,10 +105,11 @@ assets/                scene art, loaded at runtime from ASSETS_DIR
 
 ## UI and text
 
-- Functional elements sit in a translucent panel over a layered background scene. Text contrast is at least 4.5:1 on any background, and touch targets are at least 44 pt.
+- Functional elements sit in a translucent panel over a layered background scene. Text contrast is at least 4.5:1 on any background, and touch targets are at least 44 pt, from a minimum width and height (`min-h-11 min-w-11`), never from text and padding alone, because the font differs per device.
 - Colors, radii and fonts come from the `@theme` tokens in `index.css` (system fonts only), never raw values such as `bg-white`, so every component follows every theme.
 - The `@theme` tokens are the day theme. Another theme is a `:root[data-theme='<name>']` block in `index.css` that overrides some of them, its name in `Theme` (`lib/theme`) and its art in `sceneLayers.ts`. The time-of-day schedule picks the theme, and the contrast test checks each block.
-- Scene art loads only from `ASSETS_DIR`; PWA icons live in `public/`. Animation is optional and respects reduced motion.
+- Scene and module art load only from `ASSETS_DIR`; PWA icons live in `public/`. Animation is optional and respects reduced motion.
+- Desktop is the default and has a plain name; a phone-only variant gets the prefix `Mobile` (`TabList` and `MobileTabBar`).
 - Pokémon wording: Dex numbers ("No. 001", the place in the sorted list, not stored) and "Dex" for the tiles; pinned tiles come first, with no name of their own.
 - All UI text lives in TypeScript locale files, one per language: `platform/frontend/locales/` (namespace `platform`) and each module's `frontend/locales/` (namespace = module id). Keys follow the folders, and `common.<kind>` holds only text two or more places share with the same meaning. Read text with `useText('<section>')`; the module guide's Text section shows the layout.
 - English is the source language and types the others (`as const satisfies Translation<typeof en>`). Other languages (today Polish) read naturally, not word for word, and avoid gendered forms. A new language needs its code in `LANGUAGE_CODES` (`shared/i18n/languages.ts`), its flag in `lib/i18n/languages.ts`, and its files.

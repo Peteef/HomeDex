@@ -132,7 +132,7 @@ Settings come from environment variables, read from `.env`; `.env.example` lists
 | `PORT`             | `3000`                            | Port the server listens on                                                                     |
 | `HOST`             | `0.0.0.0`                         | Address to listen on (all interfaces, so phones can connect)                                   |
 | `DATA_DIR`         | `./data`                          | Where HomeDex keeps its data, the SQLite database included                                     |
-| `ASSETS_DIR`       | `./assets`                        | Folder with the background art                                                                 |
+| `ASSETS_DIR`       | `./assets`                        | Folder with the background and module art                                                      |
 
 ## Development
 
@@ -214,12 +214,16 @@ e2e/           end-to-end tests
 tests/         tests of the repository itself
 scripts/       development and CI scripts
 docs/          project documentation
-assets/        background art, loaded at runtime from ASSETS_DIR
+assets/        background and module art, loaded at runtime from ASSETS_DIR
 ```
 
 Unit tests sit in `__tests__/` folders next to the code they test.
 
 A module is a folder in `src/modules/` with its own pages, API and data. The platform finds it on its own, and removing it means deleting the folder. The guide is in [src/modules/README.md](src/modules/README.md).
+
+Art lives in `assets/`: the scene in `assets/scene/`, a module's art in `assets/modules/<id>/`. Both are committed, and the Docker build copies `assets/` into the image, so the server shows them with no extra step. The server serves a module's art at `/media/modules/<id>/`.
+
+While a module's page is open, the scene shows the module's own `assets/modules/<id>/scene/day/background.webp` or `scene/night/background.webp` for the current theme, when the file exists, and the normal scene otherwise. Give it the same size and layout as the normal scene's backgrounds (1408 × 768 px), so it is cropped and panned the same way.
 
 ### Workflow
 

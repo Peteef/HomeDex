@@ -1,11 +1,11 @@
 import type { Logger } from '../logger.ts';
 import { ModuleError } from './errors.ts';
 
-export type TileBadgeCount = () => number;
+export type TileBadgeCount = (accountId: number) => number;
 
 export interface TileBadges {
   set: (moduleId: string, count: TileBadgeCount, logger: Logger) => void;
-  countOnBadge: (moduleId: string) => number;
+  countOnBadge: (moduleId: string, accountId: number) => number;
 }
 
 interface RegisteredBadge {
@@ -13,12 +13,12 @@ interface RegisteredBadge {
   logger: Logger;
 }
 
-const safeCount = ({ count, logger }: RegisteredBadge): number => {
+const safeCount = ({ count, logger }: RegisteredBadge, accountId: number): number => {
   try {
-    const value = count();
+    const value = count(accountId);
     return Math.max(value, 0);
   } catch (error) {
-    logger.error('The tile badge failed', error);
+    logger.error(`The tile badge failed for account ${String(accountId)}`, error);
     return 0;
   }
 };
@@ -35,9 +35,9 @@ export const tileBadges = (): TileBadges => {
     badges.set(moduleId, { count, logger });
   };
 
-  const countOnBadge = (moduleId: string): number => {
+  const countOnBadge = (moduleId: string, accountId: number): number => {
     const badge = badges.get(moduleId);
-    return badge ? safeCount(badge) : 0;
+    return badge ? safeCount(badge, accountId) : 0;
   };
 
   return {

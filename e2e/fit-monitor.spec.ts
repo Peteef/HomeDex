@@ -1,0 +1,1088 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test } from '@playwright/test';
+import type { Locator, Page, TestInfo } from '@playwright/test';
+import { E2E_SECOND_USER, PROJECTS } from './fixtures.ts';
+import {
+  deleteEntry,
+  FIT_MONITOR_ENTRIES_PATH,
+  FIT_MONITOR_PATH,
+  entryOnlyThisTestWrites,
+  saveEntry,
+  stubChart,
+  stubEntries,
+  stubOneUserChart,
+} from './fitMonitor.ts';
+import { E2E_GREETING, fixClock, LATE_EVENING, MORNING, signIn } from './session.ts';
+
+const isPhone = (testInfo: TestInfo): boolean => testInfo.project.use.isMobile === true;
+
+const MIN_TOUCH_TARGET = 44;
+
+const title = (page: Page) => page.getByRole('heading', { level: 1, name: 'Fit Monitor' });
+const viewHeading = (page: Page) => page.getByRole('heading', { level: 2 });
+const tabs = (page: Page) => page.getByRole('navigation', { name: 'Views' });
+const tab = (page: Page, name: string) => tabs(page).getByRole('link', { name });
+
+test.describe('fit monitor', () => {
+  test.beforeEach(async ({ page }) => {
+    await fixClock(page);
+    await signIn(page);
+  });
+
+  test('should open the module from its tile', async ({ page }) => {
+    // Given
+    await page.goto('/');
+    await expect(page.getByRole('heading', { level: 1, name: E2E_GREETING })).toBeVisible();
+
+    // When
+    await page.getByRole('link', { name: /Fit Monitor/ }).click();
+
+    // Then
+    await expect(page).toHaveURL(FIT_MONITOR_PATH);
+    await expect(title(page)).toBeVisible();
+    await expect(viewHeading(page)).toHaveText(['Chart']);
+  });
+
+  test('should show only the tabs under the title on desktop', async ({ page }, testInfo) => {
+    test.skip(isPhone(testInfo), 'Phones show the tab bar');
+
+    // When
+    await page.goto(FIT_MONITOR_PATH);
+
+    // Then
+    await expect(tabs(page)).toHaveCount(1);
+    await expect(tabs(page).getByRole('link')).toHaveText(['Chart', 'Entries']);
+    const titleBox = await title(page).boundingBox();
+    const tabsBox = await tabs(page).boundingBox();
+    const viewport = page.viewportSize();
+    expect(tabsBox?.y).toBeGreaterThanOrEqual((titleBox?.y ?? 0) + (titleBox?.height ?? 0));
+    expect((tabsBox?.y ?? 0) + (tabsBox?.height ?? 0)).toBeLessThan((viewport?.height ?? 0) / 2);
+  });
+
+  test('should show only the tab bar at the bottom of the screen on a phone', async ({
+    page,
+  }, testInfo) => {
+    test.skip(!isPhone(testInfo), 'Desktops show the tabs under the title');
+
+    // When
+    await page.goto(FIT_MONITOR_PATH);
+
+    // Then
+    await expect(tabs(page)).toHaveCount(1);
+    await expect(tabs(page).getByRole('link')).toHaveText(['Chart', 'Entries']);
+    const barBox = await tabs(page).boundingBox();
+    const viewport = page.viewportSize();
+    expect(Math.round((barBox?.y ?? 0) + (barBox?.height ?? 0))).toBe(viewport?.height);
+  });
+
+  test('should switch tabs and show the tab in the address', async ({ page }) => {
+    // Given
+    await page.goto(FIT_MONITOR_PATH);
+    await expect(viewHeading(page)).toHaveText(['Chart']);
+    await expect(tab(page, 'Chart')).toHaveAttribute('aria-current', 'page');
+
+    // When
+    await tab(page, 'Entries').click();
+
+    // Then
+    await expect(page).toHaveURL(FIT_MONITOR_ENTRIES_PATH);
+    await expect(viewHeading(page)).toHaveText(['Entries']);
+    await expect(tab(page, 'Entries')).toHaveAttribute('aria-current', 'page');
+  });
+
+  test('should keep the tab when the page reloads', async ({ page }) => {
+    // Given
+    await page.goto(FIT_MONITOR_ENTRIES_PATH);
+    await expect(viewHeading(page)).toHaveText(['Entries']);
+
+    // When
+    await page.reload();
+
+    // Then
+    await expect(page).toHaveURL(FIT_MONITOR_ENTRIES_PATH);
+    await expect(viewHeading(page)).toHaveText(['Entries']);
+    await expect(tab(page, 'Entries')).toHaveAttribute('aria-current', 'page');
+  });
+
+  test('should return to the previous tab when going back', async ({ page }) => {
+    // Given
+    await page.goto(FIT_MONITOR_PATH);
+    await tab(page, 'Entries').click();
+    await expect(viewHeading(page)).toHaveText(['Entries']);
+
+    // When
+    await page.goBack();
+
+    // Then
+    await expect(page).toHaveURL(FIT_MONITOR_PATH);
+    await expect(viewHeading(page)).toHaveText(['Chart']);
+    await expect(tab(page, 'Chart')).toHaveAttribute('aria-current', 'page');
+  });
+
+  test('should make every control at least 44 pt large', async ({ page }) => {
+    // Given
+    await page.goto(FIT_MONITOR_PATH);
+    await expect(tabs(page).getByRole('link')).toHaveText(['Chart', 'Entries']);
+
+    // When
+    const small = await page.evaluate((min) => {
+      const controls = document.querySelectorAll('a, button, input, select, textarea');
+      return [...controls]
+        .map((element) => ({
+          name: element.outerHTML.slice(0, 80),
+          box: element.getBoundingClientRect(),
+        }))
+        .filter(({ box }) => box.width > 1 && box.height > 1)
+        .filter(({ box }) => box.width < min || box.height < min)
+        .map(({ name }) => name);
+    }, MIN_TOUCH_TARGET);
+
+    // Then
+    expect(small).toEqual([]);
+  });
+
+  for (const [time, at] of [
+    ['day', MORNING],
+    ['night', LATE_EVENING],
+  ] as const) {
+    test(`should have no accessibility or colour contrast violations on Chart by ${time}`, async ({
+      page,
+    }, testInfo) => {
+      // Given
+      await fixClock(page, at);
+      await page.goto(FIT_MONITOR_PATH);
+      await expect(viewHeading(page)).toHaveText(['Chart']);
+
+      // When
+      const results = await new AxeBuilder({ page }).analyze();
+
+      // Then
+      expect(results.violations).toEqual([]);
+
+      await testInfo.attach(`fit monitor Chart by ${time}.png`, {
+        body: await page.screenshot({ fullPage: true }),
+        contentType: 'image/png',
+      });
+    });
+  }
+});
+
+const ADD_WEIGHT = 'Add weight';
+const TAB_BAR_GAP = 16;
+const REAL_API_PROJECTS: string[] = [PROJECTS.iphone13Mini, PROJECTS.desktopChrome];
+
+const skipUnlessRealApiProject = (testInfo: TestInfo): void => {
+  test.skip(
+    !REAL_API_PROJECTS.includes(testInfo.project.name),
+    'Runs against the real API once per device kind',
+  );
+};
+
+const entriesTable = (page: Page) => page.getByRole('table');
+
+const phoneList = (page: Page) =>
+  page.getByRole('region', { name: /^(Entries|Wpisy)$/ }).getByRole('list');
+
+const picker = (page: Page) => page.getByRole('combobox', { name: 'Whose entries' });
+const addDialog = (page: Page) => page.getByRole('dialog', { name: 'Add weight' });
+const editSheet = (page: Page) => page.getByRole('dialog', { name: 'Edit entry' });
+
+const weightInputInEdit = (page: Page) =>
+  entriesTable(page).getByRole('textbox', { name: /^Weight on/ });
+
+const ANY_DECIMAL_MARK = '[.,]';
+const ANY_SPACE = '\\s';
+
+const weightText = (weight: string): RegExp =>
+  new RegExp(`${weight.replace(/[.,]/, ANY_DECIMAL_MARK)}${ANY_SPACE}kg`);
+
+const entryRow = (page: Page, testInfo: TestInfo, weight: string) =>
+  isPhone(testInfo)
+    ? phoneList(page)
+        .getByRole('button')
+        .filter({ hasText: weightText(weight) })
+    : entriesTable(page)
+        .getByRole('row')
+        .filter({ hasText: weightText(weight) });
+
+const smallControls = (page: Page) =>
+  page.evaluate((min) => {
+    const controls = document.querySelectorAll('a, button, input, select, textarea');
+    return [...controls]
+      .map((element) => ({
+        name: element.outerHTML.slice(0, 80),
+        box: element.getBoundingClientRect(),
+      }))
+      .filter(({ box }) => box.width > 1 && box.height > 1)
+      .filter(({ box }) => box.width < min || box.height < min)
+      .map(({ name }) => name);
+  }, MIN_TOUCH_TARGET);
+
+const COLOUR_ROUNDING = 1;
+const RGBA_CHANNELS = 4;
+
+const pixelsOfChangeAndToken = (page: Page, text: string, token: string) =>
+  page
+    .getByText(text, { exact: true })
+    .locator('visible=true')
+    .evaluate((element, tokenName) => {
+      const pixelOf = (colour: string): number[] => {
+        const canvas = document.createElement('canvas');
+        canvas.width = 1;
+        canvas.height = 1;
+        const context = canvas.getContext('2d');
+
+        if (context === null) {
+          return [];
+        }
+
+        context.fillStyle = colour;
+        context.fillRect(0, 0, 1, 1);
+        return [...context.getImageData(0, 0, 1, 1).data];
+      };
+
+      const tokenColour = getComputedStyle(document.documentElement).getPropertyValue(tokenName);
+
+      return {
+        change: pixelOf(getComputedStyle(element).color),
+        expected: pixelOf(tokenColour),
+      };
+    }, token);
+
+const openSampleEntries = async (page: Page): Promise<void> => {
+  await stubEntries(page);
+  await page.goto(FIT_MONITOR_ENTRIES_PATH);
+  await expect(picker(page)).toBeVisible();
+};
+
+const addWeight = async (page: Page, date: string, weight: string): Promise<void> => {
+  await page.getByRole('button', { name: ADD_WEIGHT }).first().click();
+  const dialog = addDialog(page);
+  await dialog.getByLabel('Date').fill(date);
+  await dialog.getByRole('textbox', { name: 'Weight' }).fill(weight);
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  await expect(dialog).toBeHidden();
+};
+
+test.describe('fit monitor entries', () => {
+  test.beforeEach(async ({ page }) => {
+    await fixClock(page);
+    await signIn(page);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+  });
+
+  test('should list your entries newest first on a phone', async ({ page }, testInfo) => {
+    test.skip(!isPhone(testInfo), 'Desktops show a table');
+
+    // When
+    await openSampleEntries(page);
+
+    // Then
+    await expect(entriesTable(page)).toBeHidden();
+
+    const rows = phoneList(page).getByRole('button');
+    await expect(rows).toHaveCount(4);
+
+    await expect(rows.nth(0)).toHaveAccessibleName(
+      'Tue, Dec 8, 2026 112.4 kg After the run −0.4 kg',
+    );
+
+    await expect(rows.nth(1)).toHaveAccessibleName(/^Mon, Dec 7, 2026 112\.8 kg\s+\+0\.8 kg$/);
+    await expect(rows.nth(2)).toHaveAccessibleName(/^Sat, Dec 5, 2026 112\.0 kg Late dinner/);
+    await expect(rows.nth(3)).toHaveAccessibleName(/^Tue, Dec 1, 2026 113\.2 kg\s+—$/);
+  });
+
+  test('should show your entries newest first in a table on desktop', async ({
+    page,
+  }, testInfo) => {
+    test.skip(isPhone(testInfo), 'Phones show a list');
+
+    // When
+    await openSampleEntries(page);
+
+    // Then
+    await expect(phoneList(page)).toBeHidden();
+
+    await expect(entriesTable(page).getByRole('rowheader')).toHaveText([
+      'Tue, Dec 8, 2026',
+      'Mon, Dec 7, 2026',
+      'Sat, Dec 5, 2026',
+      'Tue, Dec 1, 2026',
+    ]);
+
+    await expect(
+      entriesTable(page).getByRole('button', { name: /^Delete the entry of/ }),
+    ).toHaveCount(4);
+  });
+
+  test("should show another user's entries read-only", async ({ page }) => {
+    // Given
+    await openSampleEntries(page);
+
+    // When
+    await picker(page).selectOption({ label: E2E_SECOND_USER.username });
+
+    // Then
+    const region = page.getByRole('region', { name: 'Entries' });
+    await expect(region.getByText('Morning').locator('visible=true')).toBeVisible();
+    await expect(region.getByRole('button')).toHaveCount(0);
+    await expect(region.getByRole('textbox')).toHaveCount(0);
+  });
+
+  test('should show a large loss in green, a large gain in red and no change in the neutral colour', async ({
+    page,
+  }) => {
+    // Given
+    await openSampleEntries(page);
+
+    // When
+    await picker(page).selectOption({ label: E2E_SECOND_USER.username });
+
+    // Then
+    for (const [text, token] of [
+      ['−2.7 kg', '--color-dex-green-text'],
+      ['+2.4 kg', '--color-dex-red-text'],
+      ['—', '--color-dex-ink-muted'],
+    ] as const) {
+      const { change, expected } = await pixelsOfChangeAndToken(page, text, token);
+      expect(change).toHaveLength(RGBA_CHANNELS);
+
+      const differences = change.map((channel, index) =>
+        Math.abs(channel - (expected[index] ?? 0)),
+      );
+
+      expect(Math.max(...differences)).toBeLessThanOrEqual(COLOUR_ROUNDING);
+    }
+  });
+
+  test('should show the undo notice above the tab bar on a phone', async ({ page }, testInfo) => {
+    test.skip(!isPhone(testInfo), 'Desktops have no tab bar');
+
+    // Given
+    await openSampleEntries(page);
+    await phoneList(page).getByRole('button').first().click();
+
+    // When
+    await editSheet(page).getByRole('button', { name: 'Delete' }).click();
+
+    // Then
+    const notice = page.getByText('Entry of Tue, Dec 8, 2026 deleted.');
+    await expect(notice).toBeVisible();
+    const noticeBox = await notice.locator('..').boundingBox();
+    const barBox = await tabs(page).boundingBox();
+
+    expect((noticeBox?.y ?? 0) + (noticeBox?.height ?? 0)).toBeLessThanOrEqual(
+      (barBox?.y ?? 0) - TAB_BAR_GAP,
+    );
+  });
+
+  test('should make every control on Entries at least 44 pt large', async ({ page }, testInfo) => {
+    // Given
+    await openSampleEntries(page);
+
+    // When
+    const onPage = await smallControls(page);
+
+    if (isPhone(testInfo)) {
+      await phoneList(page).getByRole('button').first().click();
+      await expect(editSheet(page)).toBeVisible();
+    } else {
+      await entriesTable(page)
+        .getByRole('button', { name: /^Weight on Tue, Dec 8, 2026/ })
+        .click();
+
+      await expect(
+        entriesTable(page).getByRole('textbox', { name: 'Weight on Tue, Dec 8, 2026' }),
+      ).toBeFocused();
+    }
+
+    const whileEditing = await smallControls(page);
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: ADD_WEIGHT }).click();
+    await expect(addDialog(page)).toBeVisible();
+    const inDialog = await smallControls(page);
+
+    // Then
+    expect([...onPage, ...whileEditing, ...inDialog]).toEqual([]);
+  });
+
+  for (const [time, at] of [
+    ['day', MORNING],
+    ['night', LATE_EVENING],
+  ] as const) {
+    test(`should have no accessibility or colour contrast violations in your entries by ${time}`, async ({
+      page,
+    }, testInfo) => {
+      // Given
+      await fixClock(page, at);
+      await openSampleEntries(page);
+
+      // When
+      const results = await new AxeBuilder({ page }).analyze();
+
+      // Then
+      expect(results.violations).toEqual([]);
+
+      await testInfo.attach(`your entries by ${time}.png`, {
+        body: await page.screenshot({ fullPage: true }),
+        contentType: 'image/png',
+      });
+    });
+
+    test(`should have no accessibility or colour contrast violations in another user's entries by ${time}`, async ({
+      page,
+    }, testInfo) => {
+      // Given
+      await fixClock(page, at);
+      await openSampleEntries(page);
+      await picker(page).selectOption({ label: E2E_SECOND_USER.username });
+      await expect(page.getByText('Morning').locator('visible=true')).toBeVisible();
+
+      // When
+      const results = await new AxeBuilder({ page }).analyze();
+
+      // Then
+      expect(results.violations).toEqual([]);
+
+      await testInfo.attach(`another user's entries by ${time}.png`, {
+        body: await page.screenshot({ fullPage: true }),
+        contentType: 'image/png',
+      });
+    });
+
+    test(`should have no accessibility or colour contrast violations in the add dialog by ${time}`, async ({
+      page,
+    }, testInfo) => {
+      // Given
+      await fixClock(page, at);
+      await openSampleEntries(page);
+      await page.getByRole('button', { name: ADD_WEIGHT }).click();
+      const dialog = addDialog(page);
+      await dialog.getByLabel('Date').fill('2026-12-07');
+      await dialog.getByRole('button', { name: 'Save' }).click();
+      await expect(dialog.getByText('Enter a weight such as 72.5.')).toBeVisible();
+      await expect(dialog.getByText(/^You already have 112\.8 kg/)).toBeVisible();
+
+      // When
+      const results = await new AxeBuilder({ page }).analyze();
+
+      // Then
+      expect(results.violations).toEqual([]);
+
+      await testInfo.attach(`add dialog by ${time}.png`, {
+        body: await page.screenshot(),
+        contentType: 'image/png',
+      });
+    });
+
+    test(`should have no accessibility or colour contrast violations in the edit sheet by ${time}`, async ({
+      page,
+    }, testInfo) => {
+      test.skip(!isPhone(testInfo), 'Desktops edit in the table');
+
+      // Given
+      await fixClock(page, at);
+      await openSampleEntries(page);
+      await phoneList(page).getByRole('button').first().click();
+      const sheet = editSheet(page);
+      await sheet.getByRole('textbox', { name: 'Weight' }).fill('1000');
+      await sheet.getByRole('button', { name: 'Save' }).click();
+      await expect(sheet.getByText('Enter a weight from 20 to 300 kg.')).toBeVisible();
+
+      // When
+      const results = await new AxeBuilder({ page }).analyze();
+
+      // Then
+      expect(results.violations).toEqual([]);
+
+      await testInfo.attach(`edit sheet by ${time}.png`, {
+        body: await page.screenshot(),
+        contentType: 'image/png',
+      });
+    });
+
+    test(`should have no accessibility or colour contrast violations while editing a cell by ${time}`, async ({
+      page,
+    }, testInfo) => {
+      test.skip(isPhone(testInfo), 'Phones edit in a sheet');
+
+      // Given
+      await fixClock(page, at);
+      await openSampleEntries(page);
+
+      await entriesTable(page)
+        .getByRole('button', { name: /^Weight on Tue, Dec 8, 2026/ })
+        .click();
+
+      const input = entriesTable(page).getByRole('textbox', { name: 'Weight on Tue, Dec 8, 2026' });
+      await input.fill('1000');
+      await input.press('Enter');
+      await expect(entriesTable(page).getByText('Enter a weight from 20 to 300 kg.')).toBeVisible();
+
+      // When
+      const results = await new AxeBuilder({ page }).analyze();
+
+      // Then
+      expect(results.violations).toEqual([]);
+
+      await testInfo.attach(`cell editing by ${time}.png`, {
+        body: await page.screenshot(),
+        contentType: 'image/png',
+      });
+    });
+  }
+
+  test.describe('fit monitor against the real API, shared by every project at once', () => {
+    test.describe.configure({ mode: 'serial' });
+
+    test('should add a weight', async ({ page }, testInfo) => {
+      skipUnlessRealApiProject(testInfo);
+      // Given
+      const owned = entryOnlyThisTestWrites(testInfo.project.name, 1);
+      await deleteEntry(page, owned.date);
+      await page.goto(FIT_MONITOR_ENTRIES_PATH);
+
+      // When
+      await addWeight(page, owned.date, owned.weight);
+
+      // Then
+      await expect(entryRow(page, testInfo, owned.weight)).toHaveCount(1);
+      await page.reload();
+      await expect(entryRow(page, testInfo, owned.weight)).toHaveCount(1);
+
+      await deleteEntry(page, owned.date);
+    });
+
+    test('should replace the weight of a date that has one', async ({ page }, testInfo) => {
+      skipUnlessRealApiProject(testInfo);
+      // Given
+      const owned = entryOnlyThisTestWrites(testInfo.project.name, 2);
+      await saveEntry(page, owned.date, Number(owned.weight));
+      await page.goto(FIT_MONITOR_ENTRIES_PATH);
+      await page.getByRole('button', { name: ADD_WEIGHT }).first().click();
+      const dialog = addDialog(page);
+
+      // When
+      await dialog.getByLabel('Date').fill(owned.date);
+
+      // Then
+      await expect(dialog.getByRole('status')).toHaveText(
+        `You already have ${owned.weight} kg on this date. Saving replaces it.`,
+      );
+
+      // When
+      await dialog.getByRole('textbox', { name: 'Weight' }).fill(owned.otherWeight);
+      await dialog.getByRole('button', { name: 'Save' }).click();
+
+      // Then
+      await expect(entryRow(page, testInfo, owned.otherWeight)).toHaveCount(1);
+      await expect(entryRow(page, testInfo, owned.weight)).toHaveCount(0);
+
+      await deleteEntry(page, owned.date);
+    });
+
+    test('should edit the weight in its cell on desktop', async ({ page }, testInfo) => {
+      skipUnlessRealApiProject(testInfo);
+      test.skip(isPhone(testInfo), 'Phones edit in a sheet');
+
+      // Given
+      const owned = entryOnlyThisTestWrites(testInfo.project.name, 3);
+      await saveEntry(page, owned.date, Number(owned.weight));
+      await page.goto(FIT_MONITOR_ENTRIES_PATH);
+      const row = entryRow(page, testInfo, owned.weight);
+      await row.getByRole('button', { name: /^Weight on/ }).click();
+
+      // When
+      await weightInputInEdit(page).fill(owned.otherWeight);
+
+      await page.keyboard.press('Enter');
+
+      // Then
+      await expect(entryRow(page, testInfo, owned.otherWeight)).toHaveCount(1);
+      await page.reload();
+      await expect(entryRow(page, testInfo, owned.otherWeight)).toHaveCount(1);
+
+      await deleteEntry(page, owned.date);
+    });
+
+    test('should edit the note in its cell and keep it when leaving the cell', async ({
+      page,
+    }, testInfo) => {
+      skipUnlessRealApiProject(testInfo);
+      test.skip(isPhone(testInfo), 'Phones edit in a sheet');
+
+      // Given
+      const owned = entryOnlyThisTestWrites(testInfo.project.name, 4);
+      await saveEntry(page, owned.date, Number(owned.weight));
+      await page.goto(FIT_MONITOR_ENTRIES_PATH);
+      const row = entryRow(page, testInfo, owned.weight);
+      await row.getByRole('button', { name: /^Note on/ }).click();
+
+      // When
+      await row.getByRole('textbox', { name: /^Note on/ }).fill('Rest day');
+      await picker(page).focus();
+
+      // Then
+      await expect(row.getByRole('button', { name: /^Note on/ })).toContainText('Rest day');
+
+      await deleteEntry(page, owned.date);
+    });
+
+    test('should edit an entry in the sheet on a phone', async ({ page }, testInfo) => {
+      skipUnlessRealApiProject(testInfo);
+      test.skip(!isPhone(testInfo), 'Desktops edit in the table');
+
+      // Given
+      const owned = entryOnlyThisTestWrites(testInfo.project.name, 3);
+      await saveEntry(page, owned.date, Number(owned.weight));
+      await page.goto(FIT_MONITOR_ENTRIES_PATH);
+      await entryRow(page, testInfo, owned.weight).click();
+      const sheet = editSheet(page);
+
+      // When
+      await sheet.getByRole('textbox', { name: 'Weight' }).fill(owned.otherWeight);
+      await sheet.getByRole('textbox', { name: 'Note (optional)' }).fill('Rest day');
+      await sheet.getByRole('button', { name: 'Save' }).click();
+
+      // Then
+      await expect(sheet).toBeHidden();
+      await expect(entryRow(page, testInfo, owned.otherWeight)).toContainText('Rest day');
+      await page.reload();
+      await expect(entryRow(page, testInfo, owned.otherWeight)).toContainText('Rest day');
+
+      await deleteEntry(page, owned.date);
+    });
+
+    test('should delete an entry and undo it', async ({ page }, testInfo) => {
+      skipUnlessRealApiProject(testInfo);
+      // Given
+      const owned = entryOnlyThisTestWrites(testInfo.project.name, 5);
+      await saveEntry(page, owned.date, Number(owned.weight));
+      await page.goto(FIT_MONITOR_ENTRIES_PATH);
+      const row = entryRow(page, testInfo, owned.weight);
+      await expect(row).toHaveCount(1);
+
+      // When
+      if (isPhone(testInfo)) {
+        await row.click();
+        await editSheet(page).getByRole('button', { name: 'Delete' }).click();
+      } else {
+        await row.getByRole('button', { name: /^Delete the entry of/ }).click();
+      }
+
+      // Then
+      await expect(row).toHaveCount(0);
+      await expect(page.getByText(/^Entry of .* deleted\.$/)).toBeVisible();
+
+      // When
+      await page.getByRole('button', { name: 'Undo' }).click();
+
+      // Then
+      await expect(row).toHaveCount(1);
+      await page.reload();
+      await expect(row).toHaveCount(1);
+
+      await deleteEntry(page, owned.date);
+    });
+
+    test.describe('in Polish', () => {
+      test.use({ locale: 'pl-PL' });
+
+      test('should accept a comma decimal', async ({ page }, testInfo) => {
+        skipUnlessRealApiProject(testInfo);
+        // Given
+        const owned = entryOnlyThisTestWrites(testInfo.project.name, 6);
+        const polishWeight = owned.weight.replace('.', ',');
+        await deleteEntry(page, owned.date);
+        await page.goto(FIT_MONITOR_ENTRIES_PATH);
+
+        // When
+        await page.getByRole('button', { name: 'Dodaj wagę' }).first().click();
+        const dialog = page.getByRole('dialog', { name: 'Dodaj wagę' });
+        await dialog.getByLabel('Data').fill(owned.date);
+        await dialog.getByRole('textbox', { name: 'Waga' }).fill(polishWeight);
+        await dialog.getByRole('button', { name: 'Zapisz' }).click();
+
+        // Then
+        await expect(dialog).toBeHidden();
+        const row = entryRow(page, testInfo, polishWeight);
+        await expect(row).toContainText(polishWeight);
+        await expect(row).not.toContainText(owned.weight);
+
+        await deleteEntry(page, owned.date);
+      });
+    });
+  });
+});
+
+const periodButton = (page: Page, name: string) =>
+  page.getByRole('group', { name: 'Period' }).getByRole('button', { name, exact: true });
+
+const trendSwitch = (page: Page) => page.getByRole('checkbox', { name: 'Trend' });
+const trendSwitchLabel = (page: Page) => page.locator('label').filter({ has: trendSwitch(page) });
+const chart = (page: Page) => page.getByRole('application', { name: /^(Weights of|Wagi:)/ });
+
+const weightLines = (page: Page) =>
+  chart(page).locator('.recharts-line-curve:not([stroke-dasharray])');
+
+const trendLines = (page: Page) => chart(page).locator('.recharts-line-curve[stroke-dasharray]');
+
+const weightAxisLabels = (page: Page) =>
+  chart(page).locator('.recharts-yAxis-tick-labels .recharts-cartesian-axis-tick-value');
+
+const tooltip = (page: Page) => page.locator('.recharts-tooltip-wrapper');
+
+const openSampleChart = async (page: Page): Promise<void> => {
+  await stubEntries(page);
+  await stubChart(page);
+  await page.goto(FIT_MONITOR_PATH);
+  await expect(weightLines(page)).toHaveCount(3);
+};
+
+const middleOf = (control: Locator): Promise<number> =>
+  control.evaluate((element) => {
+    const { top, height } = element.getBoundingClientRect();
+    return Math.round(top + height / 2);
+  });
+
+const controlRows = async (page: Page) => ({
+  periods: await middleOf(page.getByRole('group', { name: 'Period' })),
+  trend: await middleOf(trendSwitchLabel(page)),
+  addWeight: await middleOf(page.getByRole('button', { name: ADD_WEIGHT })),
+});
+
+interface Span {
+  left: number;
+  right: number;
+}
+
+const spansOf = (elements: Locator): Promise<Span[]> =>
+  elements.evaluateAll((all) =>
+    all.map((element) => {
+      const { left, right } = element.getBoundingClientRect();
+
+      return {
+        left,
+        right,
+      };
+    }),
+  );
+
+const timeLabels = (page: Page) =>
+  chart(page).locator('.recharts-xAxis-tick-labels .recharts-cartesian-axis-tick-value');
+
+const expectReadableTimeLabels = async (page: Page): Promise<void> => {
+  const [whole] = await spansOf(chart(page));
+  const labels = await spansOf(timeLabels(page));
+
+  expect(labels.length).toBeGreaterThanOrEqual(3);
+  expect(labels.at(0)?.left).toBeGreaterThanOrEqual(whole?.left ?? NaN);
+  expect(labels.at(-1)?.right).toBeLessThanOrEqual(whole?.right ?? NaN);
+
+  for (const [index, label] of labels.slice(1).entries()) {
+    expect(label.left).toBeGreaterThan(labels[index]?.right ?? NaN);
+  }
+};
+
+const gapsBetweenTimeLabels = async (page: Page): Promise<number[]> => {
+  const middles = (await spansOf(timeLabels(page))).map(({ left, right }) => (left + right) / 2);
+  return middles.slice(1).map((middle, index) => middle - (middles[index] ?? NaN));
+};
+
+const TEN_YEARS = { key: 'All', from: '2016-12-08', to: '2026-12-08' };
+
+const gapsBetweenMonthLabels = async (page: Page, locale: string): Promise<number[]> => {
+  const monthFormat = new Intl.DateTimeFormat(locale, {
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+
+  const monthsOfTenYears = Array.from({ length: 120 }, (_, index) =>
+    monthFormat.format(Date.UTC(2017, index)),
+  );
+
+  const texts = await timeLabels(page).allTextContents();
+  const months = texts.map((text) => monthsOfTenYears.indexOf(text));
+  return months.slice(1).map((month, index) => month - (months[index] ?? NaN));
+};
+
+const CHART_RIGHT_MARGIN = 24;
+
+const pointAtTheLastDate = async (page: Page, testInfo: TestInfo): Promise<void> => {
+  const position = await chart(page).evaluate((svg, rightMargin) => {
+    const { width, height } = svg.getBoundingClientRect();
+    return {
+      x: width - rightMargin - 1,
+      y: height / 2,
+    };
+  }, CHART_RIGHT_MARGIN);
+
+  if (isPhone(testInfo)) {
+    await chart(page).tap({ position });
+  } else {
+    await chart(page).hover({ position });
+  }
+};
+
+test.describe('fit monitor chart', () => {
+  test.beforeEach(async ({ page }) => {
+    await fixClock(page);
+    await signIn(page);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+  });
+
+  test("should draw everyone's weights and trends on 3M", async ({ page }) => {
+    // When
+    await openSampleChart(page);
+
+    // Then
+    await expect(periodButton(page, '3M')).toHaveAttribute('aria-pressed', 'true');
+    await expect(trendSwitch(page)).toBeChecked();
+    await expect(weightLines(page)).toHaveCount(3);
+    await expect(trendLines(page)).toHaveCount(3);
+
+    await expect(weightAxisLabels(page)).toHaveText(['60', '80', '100', '120']);
+
+    await expect(page.getByRole('list', { name: 'Legend' }).getByRole('listitem')).toHaveText([
+      'Alex',
+      'Sam',
+      'Kim',
+    ]);
+
+    await expect(
+      page.getByRole('application', {
+        name: 'Weights of Alex, Sam, and Kim, Sep 8\u2009–\u2009Dec 8, 2026. The Entries tab lists every value.',
+      }),
+    ).toBeVisible();
+  });
+
+  for (const [time, at, weightColour, trendColour] of [
+    ['day', MORNING, 'rgb(193, 21, 64)', 'color(srgb 0.462745 0.105882 0.172549)'],
+    ['night', LATE_EVENING, 'rgb(242, 140, 140)', 'color(srgb 0.956863 0.739216 0.705882)'],
+  ] as const) {
+    test(`should draw the first user's weights in their colour and the trend in it mixed with the text colour by ${time}`, async ({
+      page,
+    }) => {
+      // Given
+      await fixClock(page, at);
+
+      // When
+      await openSampleChart(page);
+
+      // Then
+      await expect(weightLines(page).first()).toHaveCSS('stroke', weightColour);
+      await expect(trendLines(page).first()).toHaveCSS('stroke', trendColour);
+    });
+  }
+
+  test('should show every control above the chart in one row on desktop', async ({
+    page,
+  }, testInfo) => {
+    test.skip(isPhone(testInfo), 'Phones show two rows');
+
+    // When
+    await openSampleChart(page);
+
+    // Then
+    const { periods, trend, addWeight } = await controlRows(page);
+    expect(trend).toBe(periods);
+    expect(addWeight).toBe(periods);
+  });
+
+  test('should show the periods above the trend switch and Add weight on a phone', async ({
+    page,
+  }, testInfo) => {
+    test.skip(!isPhone(testInfo), 'Desktops show one row');
+
+    // When
+    await openSampleChart(page);
+
+    // Then
+    const { periods, trend, addWeight } = await controlRows(page);
+    expect(trend).toBeGreaterThan(periods);
+    expect(addWeight).toBe(trend);
+  });
+
+  test('should show the legend names next to each other', async ({ page }) => {
+    // When
+    await openSampleChart(page);
+
+    // Then
+    const names = page.getByRole('list', { name: 'Legend' }).getByRole('listitem');
+    const rows = await Promise.all((await names.all()).map(middleOf));
+    expect(rows).toHaveLength(3);
+    expect(new Set(rows).size).toBe(1);
+  });
+
+  for (const { locale, year } of [
+    { locale: 'en-US', year: '1Y' },
+    { locale: 'pl-PL', year: '1R' },
+  ]) {
+    test.describe(`in ${locale}`, () => {
+      test.use({ locale });
+
+      test('should space the days evenly on 3M without overlap or cut labels', async ({ page }) => {
+        // When
+        await openSampleChart(page);
+
+        // Then
+        await expect(async () => {
+          await expectReadableTimeLabels(page);
+          const gaps = await gapsBetweenTimeLabels(page);
+          expect(Math.max(...gaps) - Math.min(...gaps)).toBeLessThan(1);
+        }).toPass();
+      });
+
+      test('should label months on 1Y without overlap or cut labels', async ({ page }) => {
+        // Given
+        await openSampleChart(page);
+
+        // When
+        await page.getByRole('button', { name: year, exact: true }).click();
+
+        // Then
+        await expect(timeLabels(page).last()).toHaveText(/2026$/);
+
+        await expect(async () => {
+          await expectReadableTimeLabels(page);
+        }).toPass();
+      });
+
+      test('should leave the same number of months between the labels of ten years', async ({
+        page,
+      }) => {
+        // Given
+        await stubEntries(page);
+        await stubOneUserChart(page, TEN_YEARS);
+
+        // When
+        await page.goto(FIT_MONITOR_PATH);
+
+        // Then
+        await expect(timeLabels(page).last()).toHaveText(/2026$/);
+
+        await expect(async () => {
+          await expectReadableTimeLabels(page);
+          const gaps = new Set(await gapsBetweenMonthLabels(page, locale));
+          expect(gaps.size).toBe(1);
+          expect(Math.min(...gaps)).toBeGreaterThan(0);
+        }).toPass();
+      });
+
+      test('should not cut the first label of a year that starts with a month', async ({
+        page,
+      }) => {
+        // Given
+        await stubEntries(page);
+        await stubOneUserChart(page, { key: '1Y', from: '2025-12-01', to: '2026-12-01' });
+
+        // When
+        await page.goto(FIT_MONITOR_PATH);
+
+        // Then
+        await expect(timeLabels(page).first()).toHaveText(/2025$/);
+
+        await expect(async () => {
+          await expectReadableTimeLabels(page);
+        }).toPass();
+      });
+    });
+  }
+
+  test('should hide the trend lines when the trend is turned off', async ({ page }) => {
+    // Given
+    await openSampleChart(page);
+
+    // When
+    await trendSwitchLabel(page).click();
+
+    // Then
+    await expect(trendSwitch(page)).not.toBeChecked();
+    await expect(trendLines(page)).toHaveCount(0);
+    await expect(weightLines(page)).toHaveCount(3);
+  });
+
+  test('should load the chosen period', async ({ page }) => {
+    // Given
+    await openSampleChart(page);
+
+    // When
+    await periodButton(page, '1M').click();
+
+    // Then
+    await expect(page.getByText('No weights in this period.')).toBeVisible();
+    await expect(periodButton(page, '1M')).toHaveAttribute('aria-pressed', 'true');
+
+    // When
+    await periodButton(page, '1Y').click();
+
+    // Then
+    await expect(weightLines(page)).toHaveCount(3);
+    await expect(trendLines(page)).toHaveCount(3);
+    await expect(periodButton(page, '1Y')).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  test('should show every user of a date when pointing at it', async ({ page }, testInfo) => {
+    // Given
+    await openSampleChart(page);
+
+    // When
+    await pointAtTheLastDate(page, testInfo);
+
+    // Then
+    await expect(tooltip(page)).toBeVisible();
+
+    await expect(tooltip(page).getByRole('listitem')).toHaveText([
+      'Alex112.4 kg−2.7 kgAfter the run',
+      'Sam64.2 kg+2.4 kgMorning',
+      'Kim79.6 kg−0.5 kg',
+    ]);
+
+    await expect(tooltip(page)).toContainText('Tue, Dec 8, 2026');
+    await expect(chart(page).locator('.recharts-active-dot')).toHaveCount(3);
+    const region = page.getByRole('region', { name: 'Chart' });
+    await expect(region.locator('title').filter({ hasText: /\S/ })).toHaveCount(0);
+    await expect(region.locator('[title]')).toHaveCount(0);
+  });
+
+  test('should make every control on the chart at least 44 pt large', async ({ page }) => {
+    // Given
+    await openSampleChart(page);
+
+    // When
+    const small = await smallControls(page);
+    const trendBox = await trendSwitchLabel(page).boundingBox();
+
+    // Then
+    expect(small).toEqual([]);
+    expect(trendBox?.width).toBeGreaterThanOrEqual(44);
+    expect(trendBox?.height).toBeGreaterThanOrEqual(44);
+  });
+
+  for (const [time, at] of [
+    ['day', MORNING],
+    ['night', LATE_EVENING],
+  ] as const) {
+    test(`should have no accessibility or colour contrast violations on the chart by ${time}`, async ({
+      page,
+    }, testInfo) => {
+      // Given
+      await fixClock(page, at);
+      await openSampleChart(page);
+      await pointAtTheLastDate(page, testInfo);
+      await expect(tooltip(page)).toBeVisible();
+
+      // When
+      const results = await new AxeBuilder({ page }).analyze();
+
+      // Then
+      expect(results.violations).toEqual([]);
+
+      await testInfo.attach(`chart by ${time}.png`, {
+        body: await page.screenshot({ fullPage: true }),
+        contentType: 'image/png',
+      });
+    });
+  }
+});

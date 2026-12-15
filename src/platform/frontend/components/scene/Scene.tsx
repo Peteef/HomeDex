@@ -15,9 +15,10 @@ export interface SceneLayer {
 
 export interface SceneProps {
   layers: SceneLayer[];
+  onLayerError: (layer: SceneLayer) => void;
 }
 
-export const Scene = ({ layers }: SceneProps) => {
+export const Scene = ({ layers, onLayerError }: SceneProps) => {
   const [loadedCount, setLoadedCount] = useState(0);
 
   const countLoaded = () => {
@@ -37,6 +38,9 @@ export const Scene = ({ layers }: SceneProps) => {
           src={layer.src}
           alt=""
           onLoad={countLoaded}
+          onError={() => {
+            onLayerError(layer);
+          }}
           className={classNames(
             'absolute inset-y-0 left-0 h-full w-full object-cover object-[60%_center]',
             FULL_HEIGHT_ON_TOUCH,
