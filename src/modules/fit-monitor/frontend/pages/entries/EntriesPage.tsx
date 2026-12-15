@@ -1,10 +1,11 @@
 import { Button, LoadFailed, LoadingStatus } from '#platform/frontend';
-import { Plus } from 'lucide-react';
+import { Download, Plus, Upload } from 'lucide-react';
 import { useState } from 'react';
 import type { Entry } from '../../../shared/api.ts';
 import { NoWeightsYet } from '../../components/no-weights-yet/NoWeightsYet.tsx';
 import { Section } from '../../components/section/Section.tsx';
 import { useOpenAddWeight } from '../../features/add-weight/index.ts';
+import { csvFileName, entriesCsv } from '../../features/csv/index.ts';
 import {
   useDeleteEntryWithUndo,
   useEntries,
@@ -18,12 +19,15 @@ import { useText } from '../../locales/index.ts';
 import { EmptyEntries } from './components/EmptyEntries.tsx';
 import { EntriesNotice } from './components/EntriesNotice.tsx';
 import { EntryTable } from './components/EntryTable.tsx';
+import { ImportDialog } from './components/ImportDialog.tsx';
 import { MobileEditEntrySheet } from './components/MobileEditEntrySheet.tsx';
 import { MobileEntryList } from './components/MobileEntryList.tsx';
 import { MobileReadOnlyEntryList } from './components/MobileReadOnlyEntryList.tsx';
 import { ReadOnlyEntryTable } from './components/ReadOnlyEntryTable.tsx';
 import { UserPicker } from './components/UserPicker.tsx';
+import { downloadCsv } from './internal/downloadCsv.ts';
 import { useEditEntryForm } from './internal/useEditEntryForm.ts';
+import { useImportDialog } from './internal/useImportDialog.ts';
 
 export const EntriesPage = () => {
   const text = useText('entries');
@@ -44,6 +48,8 @@ export const EntriesPage = () => {
   const savingDates = useSavingDates();
   const editor = useEditEntryForm();
   const deletion = useDeleteEntryWithUndo();
+  const own = entries.data?.user.isYou === true ? entries.data : undefined;
+  const importer = useImportDialog(own);
 
   const retryEntries = (): void => {
     void entries.refetch();
@@ -51,6 +57,18 @@ export const EntriesPage = () => {
 
   const retryUsers = (): void => {
     void users.refetch();
+  };
+
+  const exportOwn = (): void => {
+    if (own === undefined) {
+      return;
+    }
+
+    downloadCsv(csvFileName(own.user.username, own.today), entriesCsv(own.entries));
+  };
+
+  const chooseFile = (file: File): void => {
+    void importer.choose(file);
   };
 
   const saveValues = (values: EntryValues): Promise<void> => save.mutateAsync(values);
@@ -127,10 +145,32 @@ export const EntriesPage = () => {
     <Section heading={text.title}>
       <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
         {owner === YOU && (
-          <Button className="lg:self-end" onClick={openAddWeight}>
-            <Plus size={18} aria-hidden />
-            {actions.addWeight}
-          </Button>
+          <div className="flex flex-wrap gap-2 lg:self-end">
+            <Button className="basis-full lg:basis-auto" onClick={openAddWeight}>
+              <Plus size={18} aria-hidden />
+              {actions.addWeight}
+            </Button>
+            {own !== undefined && (
+              <Button
+                variant="quiet"
+                className="flex-1 whitespace-nowrap lg:flex-none"
+                onClick={importer.open}
+              >
+                <Upload size={18} aria-hidden />
+                {text.importCsv}
+              </Button>
+            )}
+            {own !== undefined && own.entries.length > 0 && (
+              <Button
+                variant="quiet"
+                className="flex-1 whitespace-nowrap lg:flex-none"
+                onClick={exportOwn}
+              >
+                <Download size={18} aria-hidden />
+                {text.exportCsv}
+              </Button>
+            )}
+          </div>
         )}
         {renderPicker()}
       </div>
@@ -145,6 +185,16 @@ export const EntriesPage = () => {
           onSave={editor.save}
           onDelete={deleteEdited}
           onClose={editor.close}
+        />
+      )}
+      {importer.step !== null && (
+        <ImportDialog
+          step={importer.step}
+          saving={importer.saving}
+          saveFailed={importer.saveFailed}
+          onChoose={chooseFile}
+          onImport={importer.save}
+          onClose={importer.close}
         />
       )}
       <EntriesNotice

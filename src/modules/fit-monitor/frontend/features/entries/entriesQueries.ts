@@ -21,7 +21,7 @@ export const useUsers = () =>
     queryFn: fetchUsers,
   });
 
-const useRefreshModule = () => {
+export const useRefreshModule = () => {
   const queryClient = useQueryClient();
   return (): Promise<void> => queryClient.invalidateQueries({ queryKey: MODULE_QUERY_KEY });
 };

@@ -3,6 +3,7 @@ export type { Reading } from './entryInput.ts';
 export {
   MODULE_QUERY_KEY,
   useEntries,
+  useRefreshModule,
   useSaveEntry,
   useSavingDates,
   useUsers,
