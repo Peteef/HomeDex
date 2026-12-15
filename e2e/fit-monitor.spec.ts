@@ -997,9 +997,9 @@ test.describe('fit monitor chart', () => {
     await expect(tooltip(page)).toBeVisible();
 
     await expect(tooltip(page).getByRole('listitem')).toHaveText([
-      'Alex112.4 kg−0.4 kgAfter the run',
-      'Sam64.2 kg−0.4 kgMorning',
-      'Kim79.6 kg−0.4 kg',
+      'Alex112.4 kg−2.7 kgAfter the run',
+      'Sam64.2 kg+2.4 kgMorning',
+      'Kim79.6 kg−0.5 kg',
     ]);
 
     await expect(tooltip(page)).toContainText('Tue, Dec 8, 2026');
