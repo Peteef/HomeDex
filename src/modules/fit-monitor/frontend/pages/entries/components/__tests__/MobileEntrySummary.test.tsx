@@ -1,4 +1,4 @@
-import { act, render } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import i18next from 'i18next';
 import { describe, expect, it } from 'vitest';
 import { NEWEST, OLDEST } from '../../../../../shared/__tests__/fixtures.ts';
@@ -14,6 +14,16 @@ describe('MobileEntrySummary', () => {
 
     // Then
     expect(parts(container)).toEqual(['Tue, Dec 8, 2026', '112.4 kg', 'After the run', '−0.4 kg']);
+  });
+
+  it('should colour a loss green by its size', () => {
+    // When
+    render(<MobileEntrySummary entry={NEWEST} />);
+
+    // Then
+    expect(screen.getByText('−0.4 kg').style.color).toBe(
+      'color-mix(in oklab, var(--color-dex-green-text) 40%, var(--color-dex-ink-muted))',
+    );
   });
 
   it('should show a dash for the first entry and no note', () => {

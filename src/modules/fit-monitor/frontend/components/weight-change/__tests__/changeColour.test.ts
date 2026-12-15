@@ -38,6 +38,13 @@ describe('changeColour', () => {
       );
     });
 
+    it('should give the full colour for a change over a period', () => {
+      // When / Then
+      expect(changeColour(-18.4)).toBe(
+        'color-mix(in oklab, var(--color-dex-green-text) 100%, var(--color-dex-ink-muted))',
+      );
+    });
+
     it('should give the neutral colour when there is no change or no earlier entry', () => {
       // When / Then
       expect(changeColour(0)).toBe('var(--color-dex-ink-muted)');

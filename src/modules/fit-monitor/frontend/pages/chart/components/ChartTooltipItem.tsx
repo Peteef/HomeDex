@@ -1,3 +1,4 @@
+import { WeightChange } from '../../../components/weight-change/WeightChange.tsx';
 import { useFormat } from '../../../features/format/index.ts';
 import type { WeighIn } from '../internal/chartRows.ts';
 import { SeriesMark } from './SeriesMark.tsx';
@@ -15,7 +16,9 @@ export const ChartTooltipItem = ({ weighIn: { user, entry } }: ChartTooltipItemP
         <SeriesMark colour={user.colour} />
         <span className="font-bold">{user.username}</span>
         <span className="tabular-nums">{formatWeight(entry.weightKg)}</span>
-        <span className="text-dex-ink-muted tabular-nums">{formatChange(entry.changeKg)}</span>
+        <span className="tabular-nums">
+          <WeightChange changeKg={entry.changeKg} text={formatChange(entry.changeKg)} />
+        </span>
       </span>
       {entry.note !== null && (
         <span className="text-dex-ink-muted pl-6 break-words">{entry.note}</span>

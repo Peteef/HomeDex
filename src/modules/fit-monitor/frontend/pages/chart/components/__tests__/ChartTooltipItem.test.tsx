@@ -17,6 +17,16 @@ describe('ChartTooltipItem', () => {
     expect(screen.getByText('After the run')).toBeInTheDocument();
   });
 
+  it('should colour a loss green by its size', () => {
+    // When
+    render(inList(<ChartTooltipItem weighIn={{ user: ALEX, entry: NEWEST }} />));
+
+    // Then
+    expect(screen.getByText('−0.4 kg').style.color).toBe(
+      'color-mix(in oklab, var(--color-dex-green-text) 40%, var(--color-dex-ink-muted))',
+    );
+  });
+
   it('should show a dash for the first entry and no note when there is none', () => {
     // When
     render(inList(<ChartTooltipItem weighIn={{ user: ALEX, entry: OLDEST }} />));

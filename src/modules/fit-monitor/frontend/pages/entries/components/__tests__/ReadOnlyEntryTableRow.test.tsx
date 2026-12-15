@@ -31,6 +31,16 @@ describe('ReadOnlyEntryTableRow', () => {
     expect(within(row).queryByRole('button')).not.toBeInTheDocument();
   });
 
+  it('should colour a gain red by its size', () => {
+    // When
+    renderRow({ ...ROBIN_ENTRY, changeKg: 0.8 });
+
+    // Then
+    expect(screen.getByText('+0.8 kg').style.color).toBe(
+      'color-mix(in oklab, var(--color-dex-red-text) 80%, var(--color-dex-ink-muted))',
+    );
+  });
+
   it('should show a dash for the first entry and an empty note', () => {
     // When
     renderRow(OLDEST);
