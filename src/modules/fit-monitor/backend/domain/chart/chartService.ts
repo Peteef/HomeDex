@@ -3,6 +3,7 @@ import { isPeriod, PERIODS } from '../../../shared/periods.ts';
 import type { Period } from '../../../shared/periods.ts';
 import { withChanges } from '../entries/index.ts';
 import type { AccountEntry, EntriesService } from '../entries/index.ts';
+import type { PartnersService } from '../partners/index.ts';
 import type { UsersService } from '../users/index.ts';
 import { invalidChart } from './errors.ts';
 import { isWithin, periodRange } from './internal/period.ts';
@@ -21,6 +22,7 @@ export interface ChartServiceOptions {
   today: () => string;
   users: Pick<UsersService, 'shown'>;
   entries: Pick<EntriesService, 'storedOf' | 'status'>;
+  partners: Pick<PartnersService, 'slotOf'>;
 }
 
 const toDatedTenths = ({ entryOn, weightTenths }: AccountEntry): DatedTenths => ({
@@ -60,7 +62,12 @@ const requirePeriod = (period: string): Period => {
   return period;
 };
 
-export const chartService = ({ today, users, entries }: ChartServiceOptions): ChartService => {
+export const chartService = ({
+  today,
+  users,
+  entries,
+  partners,
+}: ChartServiceOptions): ChartService => {
   const chartUserOf = (user: ShownUser, stored: AccountEntry[], range: PeriodRange): ChartUser => {
     const weighIns = stored.map(toDatedTenths);
     const stats = statsOf(weighIns.filter(({ date }) => isWithin(date, range.from, range.to)));
@@ -75,6 +82,7 @@ export const chartService = ({ today, users, entries }: ChartServiceOptions): Ch
       stats: stats === null ? null : toStats(stats),
       lastEntryOn,
       daysSinceLastEntry,
+      partnerSlot: partners.slotOf(user.id),
     };
   };
 

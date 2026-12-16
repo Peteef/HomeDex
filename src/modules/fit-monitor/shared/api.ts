@@ -41,6 +41,7 @@ export interface ChartUser extends ShownUser {
   stats: Stats | null;
   lastEntryOn: string | null;
   daysSinceLastEntry: number | null;
+  partnerSlot: number | null;
 }
 
 export interface ChartAnswer {

@@ -97,6 +97,7 @@ describe('chart routes', () => {
             },
             lastEntryOn: '2026-07-02',
             daysSinceLastEntry: 0,
+            partnerSlot: null,
           },
         ],
       });

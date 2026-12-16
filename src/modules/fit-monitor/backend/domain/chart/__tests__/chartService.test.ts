@@ -2,6 +2,7 @@ import path from 'node:path';
 import { moduleTestStorage } from '#platform/backend/testing';
 import { describe, expect, it } from 'vitest';
 import { entriesService } from '../../entries/index.ts';
+import { partnersService } from '../../partners/index.ts';
 import { usersService } from '../../users/index.ts';
 import { chartService } from '../chartService.ts';
 import { ChartError } from '../errors.ts';
@@ -17,6 +18,7 @@ const newService = ({ today = TODAY, accounts = [ALEX, SAM, ROBIN] } = {}) => {
   const storage = moduleTestStorage(MODULE_DIR);
   const entries = entriesService(storage, { today: () => day });
   const users = usersService({ accounts: () => accounts, entries });
+  const partners = partnersService(storage);
 
   const add = (accountId: number, date: string, weightKg: number, note: string | null = null) => {
     entries.save(accountId, date, { weightKg, note });
@@ -27,9 +29,10 @@ const newService = ({ today = TODAY, accounts = [ALEX, SAM, ROBIN] } = {}) => {
   };
 
   return {
-    chart: chartService({ today: () => day, users, entries }),
+    chart: chartService({ today: () => day, users, entries, partners }),
     add,
     moveTo,
+    partners,
   };
 };
 
@@ -123,7 +126,24 @@ describe('chartService', () => {
         },
         lastEntryOn: '2026-12-08',
         daysSinceLastEntry: 0,
+        partnerSlot: null,
       });
+    });
+
+    it('should give each user their partner slot', () => {
+      // Given
+      const { chart, add, partners } = newService();
+      add(SAM.id, '2026-07-01', 64.2);
+      partners.choose(ALEX.id, 3);
+
+      // When
+      const answer = chart.chart(ALEX.id, '1M');
+
+      // Then
+      expect(answer.users).toMatchObject([
+        { id: 1, partnerSlot: 3 },
+        { id: 2, partnerSlot: null },
+      ]);
     });
 
     it('should give a user without entries in the period null stats and their last weigh-in', () => {

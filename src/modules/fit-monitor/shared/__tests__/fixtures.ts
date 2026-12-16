@@ -72,6 +72,7 @@ export const ALEX_ON_CHART: ChartUser = {
   stats: ALEX_STATS,
   lastEntryOn: NEWEST.date,
   daysSinceLastEntry: 0,
+  partnerSlot: null,
 };
 
 export const ROBIN_ON_CHART: ChartUser = {
@@ -81,6 +82,7 @@ export const ROBIN_ON_CHART: ChartUser = {
   stats: ROBIN_STATS,
   lastEntryOn: ROBIN_ENTRY.date,
   daysSinceLastEntry: 3,
+  partnerSlot: null,
 };
 
 export const ROBIN_TWICE_ON_CHART: ChartUser = {
@@ -99,6 +101,7 @@ export const SAM_WITHOUT_ENTRIES: ChartUser = {
   stats: null,
   lastEntryOn: null,
   daysSinceLastEntry: null,
+  partnerSlot: null,
 };
 
 export const CHART: ChartAnswer = {
