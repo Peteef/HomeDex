@@ -5,7 +5,7 @@ export default defineModule({
   icon: 'weight',
   route: '/m/fit-monitor',
   enabled: true,
-  // An import of 5000 rows with 200-character notes is about 1.3 MB of JSON (up to about 260 bytes a
-  // row).
+  // IMPORT_MAX_ROWS rows with NOTE_MAX_LENGTH-character notes are about 1.3 MB of JSON (about 260
+  // bytes a row); 2048 KB leaves room above that.
   requestBodyLimitKb: 2048,
 });

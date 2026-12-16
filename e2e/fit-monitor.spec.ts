@@ -212,6 +212,26 @@ const openImportPreview = async (page: Page): Promise<void> => {
   await expect(importDialog(page).getByRole('status')).toBeVisible();
 };
 
+const IMPORT_STEPS = [
+  {
+    step: 'refused file',
+    open: async (page: Page): Promise<void> => {
+      await page.getByRole('button', { name: IMPORT_CSV }).click();
+      await chooseCsv(page, `date,weight\n${'a'.repeat(1_048_576)}`);
+      await expect(importDialog(page).getByRole('alert')).toBeVisible();
+    },
+  },
+  { step: 'preview', open: openImportPreview },
+  {
+    step: 'result',
+    open: async (page: Page): Promise<void> => {
+      await openImportPreview(page);
+      await importDialog(page).getByRole('button', { name: 'Import', exact: true }).click();
+      await expect(importDialog(page).getByText('Added 1, replaced 0.')).toBeVisible();
+    },
+  },
+];
+
 const weightInputInEdit = (page: Page) =>
   entriesTable(page).getByRole('textbox', { name: /^Weight on/ });
 
@@ -415,7 +435,7 @@ test.describe('fit monitor entries', () => {
     const lines = (await fs.readFile(await file.path(), 'utf8')).split('\r\n');
 
     expect(lines.slice(0, 3)).toEqual([
-      'date,weight,note',
+      '\uFEFFdate,weight,note',
       '2026-12-01,113.2,',
       '2026-12-05,112.0,"Late dinner with friends, then a long walk home through the park in the rain"',
     ]);
@@ -556,25 +576,27 @@ test.describe('fit monitor entries', () => {
       });
     });
 
-    test(`should have no accessibility or colour contrast violations in the import dialog by ${time}`, async ({
-      page,
-    }, testInfo) => {
-      // Given
-      await fixClock(page, at);
-      await openSampleEntries(page);
-      await openImportPreview(page);
+    for (const { step, open } of IMPORT_STEPS) {
+      test(`should have no accessibility or colour contrast violations in the import dialog's ${step} by ${time}`, async ({
+        page,
+      }, testInfo) => {
+        // Given
+        await fixClock(page, at);
+        await openSampleEntries(page);
+        await open(page);
 
-      // When
-      const results = await new AxeBuilder({ page }).analyze();
+        // When
+        const results = await new AxeBuilder({ page }).analyze();
 
-      // Then
-      expect(results.violations).toEqual([]);
+        // Then
+        expect(results.violations).toEqual([]);
 
-      await testInfo.attach(`import dialog by ${time}.png`, {
-        body: await page.screenshot(),
-        contentType: 'image/png',
+        await testInfo.attach(`import dialog's ${step} by ${time}.png`, {
+          body: await page.screenshot(),
+          contentType: 'image/png',
+        });
       });
-    });
+    }
 
     test(`should have no accessibility or colour contrast violations in the add dialog by ${time}`, async ({
       page,
