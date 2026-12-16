@@ -7,26 +7,39 @@ import type { ChartAnswer, ChartUser } from '../../../shared/api.ts';
 const MODULE_DIR = path.resolve(import.meta.dirname, '../../..');
 const PARTNER = '/api/m/fit-monitor/partner';
 const CHART = '/api/m/fit-monitor/chart';
+const ENTRIES = '/api/m/fit-monitor/entries';
+
+const TODAY = '2026-07-02';
 
 const start = async () => {
-  const { app, signIn } = await moduleTestApp(MODULE_DIR);
-  const cookie = await signIn('Alex');
+  const { app, signIn } = await moduleTestApp(MODULE_DIR, { today: () => TODAY });
 
-  const put = (body: string, sessionCookie = cookie) =>
+  const put = async (body: string, username = 'Alex') =>
     request(app)
       .put(PARTNER)
-      .set('Cookie', sessionCookie)
+      .set('Cookie', await signIn(username))
       .set('Content-Type', 'application/json')
       .send(body);
 
-  const chartUsers = async (): Promise<ChartUser[]> => {
-    const response = await request(app).get(CHART).set('Cookie', cookie);
+  const addEntry = async (username: string) =>
+    request(app)
+      .put(`${ENTRIES}/${TODAY}`)
+      .set('Cookie', await signIn(username))
+      .set('Content-Type', 'application/json')
+      .send(JSON.stringify({ weightKg: 80, note: null }));
+
+  const chartUsers = async (username = 'Alex'): Promise<ChartUser[]> => {
+    const response = await request(app)
+      .get(CHART)
+      .set('Cookie', await signIn(username));
+
     return (response.body as ChartAnswer).users;
   };
 
   return {
     app,
     put,
+    addEntry,
     chartUsers,
   };
 };
@@ -57,6 +70,23 @@ describe('partner routes', () => {
       // Then
       expect(response.status).toBe(204);
       expect(await chartUsers()).toMatchObject([{ username: 'Alex', partnerSlot: 3 }]);
+    });
+
+    it('should save the partner of the signed-in user only', async () => {
+      // Given
+      const { put, addEntry, chartUsers } = await start();
+      await addEntry('Alex');
+
+      // When
+      const response = await put(JSON.stringify({ slot: 3 }), 'Sam');
+
+      // Then
+      expect(response.status).toBe(204);
+
+      expect(await chartUsers('Sam')).toMatchObject([
+        { username: 'Alex', partnerSlot: null },
+        { username: 'Sam', partnerSlot: 3 },
+      ]);
     });
 
     it("should clear the signed-in user's partner when the slot is null", async () => {

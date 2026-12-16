@@ -50,11 +50,14 @@ describe('ChartLegend', () => {
     );
 
     const sprite = imageIn(robin);
+    const hiddenWhileLoading = sprite.classList.contains('invisible');
 
     // When
     fireEvent.load(sprite);
 
     // Then
+    expect(hiddenWhileLoading).toBe(true);
+    expect(sprite).not.toHaveClass('invisible');
     expect(alex?.querySelector('img')).toBeNull();
     expect(sprite).toHaveAttribute('src', '/media/modules/fit-monitor/partner-03.webp');
     expect(robin?.children[1]).toBe(sprite);

@@ -1546,7 +1546,15 @@ test.describe('fit monitor partners', () => {
 
     await expect.poll(() => isShown(samCard.locator('img'))).toBe(true);
     await expect(samCard.getByRole('button')).toHaveCount(0);
-    await expect(legendItems(page).nth(1).locator('img')).toHaveCount(1);
+
+    const samLegendSprite = legendItems(page).filter({ hasText: 'Sam' }).locator('img');
+
+    await expect(samLegendSprite).toHaveAttribute(
+      'src',
+      '/media/modules/fit-monitor/partner-02.webp',
+    );
+
+    await expect.poll(() => isShown(samLegendSprite)).toBe(true);
   });
 
   test('should show the initials and say there is no art when no partner file exists', async ({
@@ -1600,6 +1608,33 @@ test.describe('fit monitor partners', () => {
 
       await testInfo.attach(`partner picker by ${time}.png`, {
         body: await page.screenshot(),
+        contentType: 'image/png',
+      });
+    });
+
+    test(`should have no accessibility or colour contrast violations on the cards with partners by ${time}`, async ({
+      page,
+    }, testInfo) => {
+      // Given
+      await fixClock(page, at);
+      await stubPartnerArt(page, ART_SLOTS);
+      await openPartnerPicker(page);
+      await partnerPicker(page).getByRole('button', { name: 'Partner 9' }).click();
+      await expect(partnerPicker(page)).toBeHidden();
+      await expect.poll(() => isShown(partnerButton(page).locator('img'))).toBe(true);
+
+      await expect
+        .poll(() => isShown(entryCards(page).filter({ hasText: 'Sam' }).locator('img')))
+        .toBe(true);
+
+      // When
+      const results = await new AxeBuilder({ page }).analyze();
+
+      // Then
+      expect(results.violations).toEqual([]);
+
+      await testInfo.attach(`cards with partners by ${time}.png`, {
+        body: await page.screenshot({ fullPage: true }),
         contentType: 'image/png',
       });
     });

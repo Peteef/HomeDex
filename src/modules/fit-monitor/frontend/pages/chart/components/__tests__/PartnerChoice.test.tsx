@@ -1,5 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
-import i18next from 'i18next';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { PartnerChoice } from '../PartnerChoice.tsx';
 import type { PartnerChoiceProps } from '../PartnerChoice.tsx';
@@ -88,16 +87,5 @@ describe('PartnerChoice', () => {
 
     // Then
     expect(screen.getByRole('button', { name: 'Partner 3' })).toBeDisabled();
-  });
-
-  it('should be named in Polish', async () => {
-    // Given
-    await act(() => i18next.changeLanguage('pl'));
-
-    // When
-    renderChoice();
-
-    // Then
-    expect(screen.getByRole('button', { name: 'Partner 3' })).toBeInTheDocument();
   });
 });

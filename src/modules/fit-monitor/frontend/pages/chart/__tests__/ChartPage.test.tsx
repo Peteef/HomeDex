@@ -202,9 +202,26 @@ describe('ChartPage', () => {
     );
   });
 
-  it('should open the picker with your current partner from your card', async () => {
+  it('should give your partner button your sprite', async () => {
     // Given
     const chart: ChartAnswer = { ...CHART, users: [{ ...ALEX_ON_CHART, partnerSlot: 3 }] };
+
+    // When
+    renderPage({ [ROUTES.chart3M]: ok(chart) });
+
+    // Then
+    expect(
+      (await screen.findByRole('button', { name: 'Choose your partner' })).querySelector('img'),
+    ).toHaveAttribute('src', '/media/modules/fit-monitor/partner-03.webp');
+  });
+
+  it('should open the picker with your current partner from your card', async () => {
+    // Given
+    const chart: ChartAnswer = {
+      ...CHART,
+      users: [ROBIN_WITH_PARTNER, { ...ALEX_ON_CHART, partnerSlot: 3 }],
+    };
+
     renderPage({ [ROUTES.chart3M]: ok(chart) });
 
     // When
@@ -216,6 +233,11 @@ describe('ChartPage', () => {
     expect(within(picker).getByRole('button', { name: 'Partner 3' })).toHaveAttribute(
       'aria-pressed',
       'true',
+    );
+
+    expect(within(picker).getByRole('button', { name: 'Partner 7' })).toHaveAttribute(
+      'aria-pressed',
+      'false',
     );
 
     expect(

@@ -1,4 +1,4 @@
-export const PARTNER_FILE_PREFIX = 'partner-';
+const PARTNER_FILE_PREFIX = 'partner-';
 
 const PARTNER_FILE_EXTENSION = '.webp';
 const SLOT_DIGITS = 2;

@@ -1,1 +1,1 @@
-export { PARTNER_FILE_PREFIX, partnerFile } from './artFiles.ts';
+export { partnerFile } from './artFiles.ts';

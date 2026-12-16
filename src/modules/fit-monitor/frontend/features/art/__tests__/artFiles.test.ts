@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PARTNER_FILE_PREFIX, partnerFile } from '../artFiles.ts';
+import { partnerFile } from '../artFiles.ts';
 
 describe('artFiles', () => {
   describe('partnerFile', () => {
@@ -11,7 +11,7 @@ describe('artFiles', () => {
 
     it('should start with the prefix', () => {
       // When / Then
-      expect(partnerFile(7).startsWith(PARTNER_FILE_PREFIX)).toBe(true);
+      expect(partnerFile(7)).toMatch(/^partner-/);
     });
   });
 });

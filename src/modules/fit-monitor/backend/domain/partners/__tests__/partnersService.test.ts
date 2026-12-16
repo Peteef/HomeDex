@@ -79,6 +79,10 @@ describe('partnersService', () => {
         partners.choose(ALEX, slot);
       }).toThrow(PartnerError);
 
+      expect(() => {
+        partners.choose(ALEX, slot);
+      }).toThrow(expect.objectContaining({ code: 'invalid' }));
+
       expect(partners.slotOf(ALEX)).toBe(3);
     });
   });
