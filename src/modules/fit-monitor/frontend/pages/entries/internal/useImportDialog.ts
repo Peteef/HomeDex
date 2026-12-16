@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import type { EntriesAnswer } from '../../../../shared/api.ts';
-import { IMPORT_MAX_BYTES, IMPORT_MAX_ROWS } from '../../../../shared/limits.ts';
-import { readEntriesCsv, useImportEntries } from '../../../features/csv/index.ts';
-import type { EntriesCsvReading } from '../../../features/csv/index.ts';
+import { IMPORT_MAX_BYTES } from '../../../../shared/limits.ts';
+import { decodeCsv, readEntriesCsv, useImportEntries } from '../../../features/csv/index.ts';
 import type { FileRefusal } from '../components/ImportFileStep.tsx';
 import type { ImportStep } from '../components/ImportDialog.tsx';
 
@@ -13,18 +12,45 @@ const refused = (refusal: FileRefusal): ImportStep => ({
   refusal,
 });
 
-const dataRowCount = ({ counts, errors }: EntriesCsvReading): number =>
-  counts.added + counts.replaced + counts.unchanged + errors.length;
+const readStep = async (file: File, { today, entries }: EntriesAnswer): Promise<ImportStep> => {
+  if (file.size > IMPORT_MAX_BYTES) {
+    return refused('tooLarge');
+  }
 
-const readText = async (file: File): Promise<string | null> => {
+  const reading = readEntriesCsv(decodeCsv(await file.arrayBuffer()), {
+    today,
+    ownEntries: entries,
+  });
+
+  if (!reading.ok) {
+    return refused(reading.error);
+  }
+
+  return {
+    name: 'preview',
+    reading: reading.value,
+  };
+};
+
+const stepAfterReading = async (file: File, own: EntriesAnswer): Promise<ImportStep> => {
   try {
-    return await file.text();
+    return await readStep(file, own);
   } catch {
-    return null;
+    return refused('unreadable');
   }
 };
 
-export const useImportDialog = (own: EntriesAnswer | undefined) => {
+const unlessClosed =
+  (next: ImportStep) =>
+  (current: ImportStep | null): ImportStep | null => {
+    if (current === null) {
+      return null;
+    }
+
+    return next;
+  };
+
+export const useImportDialog = () => {
   const importEntries = useImportEntries();
   const [step, setStep] = useState<ImportStep | null>(null);
 
@@ -37,32 +63,8 @@ export const useImportDialog = (own: EntriesAnswer | undefined) => {
     setStep(null);
   };
 
-  const stepAfterReading = async (file: File, { today, entries }: EntriesAnswer) => {
-    if (file.size > IMPORT_MAX_BYTES) {
-      return refused('tooLarge');
-    }
-
-    const text = await readText(file);
-
-    if (text === null) {
-      return refused('unreadable');
-    }
-
-    const reading = readEntriesCsv(text, { today, ownEntries: entries });
-
-    if (dataRowCount(reading) > IMPORT_MAX_ROWS) {
-      return refused('tooManyRows');
-    }
-
-    return { name: 'preview', reading } as const;
-  };
-
-  const choose = async (file: File): Promise<void> => {
-    if (own === undefined) {
-      return;
-    }
-
-    setStep(await stepAfterReading(file, own));
+  const choose = async (file: File, own: EntriesAnswer): Promise<void> => {
+    setStep(unlessClosed(await stepAfterReading(file, own)));
   };
 
   const save = (): void => {
@@ -72,7 +74,7 @@ export const useImportDialog = (own: EntriesAnswer | undefined) => {
 
     importEntries.mutate(step.reading.rows, {
       onSuccess: (answer) => {
-        setStep({ name: 'done', answer });
+        setStep(unlessClosed({ name: 'done', answer }));
       },
     });
   };
