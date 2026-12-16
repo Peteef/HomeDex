@@ -2,6 +2,7 @@ import type { ImportAnswer, ImportRow } from '../../../shared/api.ts';
 
 export type CsvErrorReason =
   | 'missingColumn'
+  | 'badRow'
   | 'badDate'
   | 'futureDate'
   | 'badWeight'
@@ -21,3 +22,5 @@ export interface EntriesCsvReading {
   counts: ImportCounts;
   errors: CsvRowError[];
 }
+
+export type CsvRefusal = 'tooManyRows';
