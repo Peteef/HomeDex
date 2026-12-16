@@ -16,6 +16,7 @@ const stubBlobUrls = () => {
 
 describe('downloadCsv', () => {
   afterEach(() => {
+    vi.useRealTimers();
     vi.restoreAllMocks();
   });
 
@@ -34,22 +35,26 @@ describe('downloadCsv', () => {
 
     const [blob] = createObjectURL.mock.calls[0] ?? [];
     expect(blob?.type).toBe('text/csv;charset=utf-8');
-    expect(await blob?.text()).toBe('date,weight,note');
+
+    const bytes = new Uint8Array((await blob?.arrayBuffer()) ?? new ArrayBuffer(0));
+    expect([...bytes.slice(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
+    expect(new TextDecoder().decode(bytes)).toBe('date,weight,note');
   });
 
-  it('should free the file URL after the click', () => {
+  it('should free the file URL 40 seconds after the click', () => {
     // Given
+    vi.useFakeTimers();
     const { revokeObjectURL } = stubBlobUrls();
-    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockReturnValue();
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockReturnValue();
 
     // When
     downloadCsv('fit-monitor-Alex-2026-12-08.csv', 'date,weight,note');
 
     // Then
-    expect(revokeObjectURL).toHaveBeenCalledWith(BLOB_URL);
+    vi.advanceTimersByTime(39_999);
+    expect(revokeObjectURL).not.toHaveBeenCalled();
 
-    expect(revokeObjectURL.mock.invocationCallOrder[0]).toBeGreaterThan(
-      click.mock.invocationCallOrder[0] ?? Infinity,
-    );
+    vi.advanceTimersByTime(1);
+    expect(revokeObjectURL).toHaveBeenCalledWith(BLOB_URL);
   });
 });

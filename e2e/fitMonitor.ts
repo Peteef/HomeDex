@@ -31,6 +31,8 @@ export const SAMPLE_OTHER_ENTRIES = [
   { date: '2026-12-02', weightKg: 64.5, note: null, changeKg: null },
 ];
 
+const SAMPLE_IMPORT_ANSWER = { added: 1, replaced: 0, unchanged: 1 };
+
 const STATUS = {
   today: TODAY,
   lastEntryOn: TODAY,
@@ -50,15 +52,20 @@ export const stubEntries = async (page: Page): Promise<void> => {
     const url = new URL(route.request().url());
     const method = route.request().method();
 
+    const resource = url.pathname.slice(API_PATH.length);
+
     if (method === 'DELETE') {
       deletedDates = [...deletedDates, url.pathname.split('/').at(-1) ?? ''];
+    }
+
+    if (method === 'POST' && resource === '/entries/import') {
+      return route.fulfill({ json: SAMPLE_IMPORT_ANSWER });
     }
 
     if (method !== 'GET') {
       return route.fulfill({ status: 204 });
     }
 
-    const resource = url.pathname.slice(API_PATH.length);
     const shown = entriesOf(url);
 
     const bodies: Record<string, unknown> = {
