@@ -14,6 +14,12 @@ export const usePartnerPicker = () => {
     setIsOpen(false);
   };
 
+  const closeUnlessSaving = (): void => {
+    if (!choosePartner.isPending) {
+      close();
+    }
+  };
+
   const choose = (slot: number | null): void => {
     choosePartner.mutate(slot, { onSuccess: close });
   };
@@ -21,7 +27,7 @@ export const usePartnerPicker = () => {
   return {
     isOpen,
     open,
-    close,
+    close: closeUnlessSaving,
     choose,
     saving: choosePartner.isPending,
     saveFailed: choosePartner.isError,
