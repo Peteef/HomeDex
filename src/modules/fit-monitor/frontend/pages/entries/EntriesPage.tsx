@@ -142,30 +142,32 @@ export const EntriesPage = () => {
     <Section heading={text.title}>
       <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
         {owner === YOU && (
-          <div className="flex flex-wrap gap-2 lg:self-end">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 lg:self-end">
             <Button className="basis-full lg:basis-auto" onClick={openAddWeight}>
               <Plus size={18} aria-hidden />
               {actions.addWeight}
             </Button>
             {own !== undefined && (
-              <Button
-                variant="quiet"
-                className="flex-1 whitespace-nowrap lg:flex-none"
-                onClick={importer.open}
-              >
-                <Upload size={18} aria-hidden />
-                {text.importCsv}
-              </Button>
-            )}
-            {own !== undefined && own.entries.length > 0 && (
-              <Button
-                variant="quiet"
-                className="flex-1 whitespace-nowrap lg:flex-none"
-                onClick={exportOwn}
-              >
-                <Download size={18} aria-hidden />
-                {text.exportCsv}
-              </Button>
+              <div className="flex flex-1 flex-wrap justify-center lg:flex-none">
+                <Button
+                  variant="quiet"
+                  className="min-w-11 px-2! whitespace-nowrap"
+                  onClick={importer.open}
+                >
+                  <Upload size={18} aria-hidden />
+                  {text.importCsv}
+                </Button>
+                {own.entries.length > 0 && (
+                  <Button
+                    variant="quiet"
+                    className="min-w-11 px-2! whitespace-nowrap"
+                    onClick={exportOwn}
+                  >
+                    <Download size={18} aria-hidden />
+                    {text.exportCsv}
+                  </Button>
+                )}
+              </div>
             )}
           </div>
         )}
