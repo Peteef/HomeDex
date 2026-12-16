@@ -128,6 +128,7 @@ const chartUser = (index: number, weights: ChartWeight[]) => ({
   stats: null,
   lastEntryOn: TODAY,
   daysSinceLastEntry: 0,
+  partnerSlot: null,
 });
 
 const CHART_USERS = [
@@ -230,8 +231,66 @@ const routeChart = async (page: Page, chartFor: (period: string) => object): Pro
 
 export const stubChart = (page: Page): Promise<void> => routeChart(page, chartOf(CHART_USERS));
 
+const CARD_USERS = [...CHART_USERS, LATE_CHART_USER, NEVER_WEIGHED_IN_CHART_USER];
+
 export const stubChartForCards = (page: Page): Promise<void> =>
-  routeChart(page, chartOf([...CHART_USERS, LATE_CHART_USER, NEVER_WEIGHED_IN_CHART_USER]));
+  routeChart(page, chartOf(CARD_USERS));
+
+export const OTHER_PARTNER_SLOT = 2;
+
+export const stubChartThatSavesYourPartner = async (page: Page): Promise<void> => {
+  let yourSlot: number | null = null;
+
+  await routeChart(page, (period) =>
+    chartOf(
+      CARD_USERS.map((user, index) => ({
+        ...user,
+        partnerSlot: [yourSlot, OTHER_PARTNER_SLOT].at(index) ?? null,
+      })),
+    )(period),
+  );
+
+  await page.route(`**${API_PATH}/partner`, (route: Route) => {
+    yourSlot = (route.request().postDataJSON() as { slot: number | null }).slot;
+    return route.fulfill({ status: 204 });
+  });
+};
+
+const SPRITE_SIZE = 192;
+
+const generatedSprite = async (page: Page): Promise<Buffer> => {
+  const dataUrl = await page.evaluate((size) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = size;
+    canvas.height = size;
+    const context = canvas.getContext('2d');
+
+    if (context !== null) {
+      context.fillStyle = '#2f7d32';
+      context.fillRect(size / 4, size / 4, size / 2, size / 2);
+    }
+
+    return canvas.toDataURL('image/png');
+  }, SPRITE_SIZE);
+
+  return Buffer.from(dataUrl.split(',')[1] ?? '', 'base64');
+};
+
+const PARTNER_FILE = /partner-(\d+)\.webp$/;
+
+const slotOfArt = (url: string): number => Number(PARTNER_FILE.exec(url)?.[1]);
+
+export const stubPartnerArt = async (page: Page, slots: number[]): Promise<void> => {
+  const sprite = await generatedSprite(page);
+
+  await page.route('**/media/modules/fit-monitor/partner-*.webp', (route: Route) => {
+    if (!slots.includes(slotOfArt(route.request().url()))) {
+      return route.fulfill({ status: 404 });
+    }
+
+    return route.fulfill({ body: sprite, contentType: 'image/png' });
+  });
+};
 
 export interface StubbedPeriod {
   key: string;

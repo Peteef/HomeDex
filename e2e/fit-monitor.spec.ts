@@ -8,11 +8,14 @@ import {
   FIT_MONITOR_ENTRIES_PATH,
   FIT_MONITOR_PATH,
   entryOnlyThisTestWrites,
+  OTHER_PARTNER_SLOT,
   saveEntry,
   stubChart,
   stubChartForCards,
+  stubChartThatSavesYourPartner,
   stubEntries,
   stubOneUserChart,
+  stubPartnerArt,
 } from './fitMonitor.ts';
 import { E2E_GREETING, fixClock, LATE_EVENING, MORNING, signIn } from './session.ts';
 
@@ -1460,6 +1463,143 @@ test.describe('fit monitor entry cards', () => {
 
       await testInfo.attach(`empty entry cards by ${time}.png`, {
         body: await page.screenshot({ fullPage: true }),
+        contentType: 'image/png',
+      });
+    });
+  }
+});
+
+const ART_SLOTS = [OTHER_PARTNER_SLOT, 5, 9];
+const partnerButton = (page: Page) => page.getByRole('button', { name: 'Choose your partner' });
+const partnerPicker = (page: Page) => page.getByRole('dialog', { name: 'Choose your partner' });
+
+const legendItems = (page: Page) =>
+  page.getByRole('list', { name: 'Legend' }).getByRole('listitem');
+
+const isShown = (image: Locator): Promise<boolean> =>
+  image.evaluate(
+    (element) =>
+      element instanceof HTMLImageElement &&
+      element.complete &&
+      element.naturalWidth > 0 &&
+      getComputedStyle(element).visibility === 'visible',
+  );
+
+const openPartnerPicker = async (page: Page): Promise<void> => {
+  await stubEntries(page);
+  await stubChartThatSavesYourPartner(page);
+  await page.goto(FIT_MONITOR_PATH);
+  await partnerButton(page).click();
+  await expect(partnerPicker(page)).toBeVisible();
+};
+
+test.describe('fit monitor partners', () => {
+  test.beforeEach(async ({ page }) => {
+    await fixClock(page);
+    await signIn(page);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+  });
+
+  test('should pick a partner and show it on your card and in the legend', async ({ page }) => {
+    // Given
+    await stubPartnerArt(page, ART_SLOTS);
+    await openPartnerPicker(page);
+
+    const choices = partnerPicker(page).getByRole('button', { name: /^Partner \d+$/ });
+    await expect(choices).toHaveCount(ART_SLOTS.length);
+
+    expect(
+      await choices.evaluateAll((all) => all.map((each) => each.getAttribute('aria-label'))),
+    ).toEqual(['Partner 2', 'Partner 5', 'Partner 9']);
+
+    // When
+    await partnerPicker(page).getByRole('button', { name: 'Partner 5' }).click();
+
+    // Then
+    await expect(partnerPicker(page)).toBeHidden();
+
+    const yourSprite = partnerButton(page).locator('img');
+    await expect(yourSprite).toHaveAttribute('src', '/media/modules/fit-monitor/partner-05.webp');
+    await expect.poll(() => isShown(yourSprite)).toBe(true);
+
+    const legendSprite = legendItems(page).first().locator('img');
+    await expect(legendSprite).toHaveAttribute('src', '/media/modules/fit-monitor/partner-05.webp');
+    await expect.poll(() => isShown(legendSprite)).toBe(true);
+  });
+
+  test("should show another user's partner on their card and in the legend", async ({ page }) => {
+    // Given
+    await stubPartnerArt(page, ART_SLOTS);
+    await stubEntries(page);
+    await stubChartThatSavesYourPartner(page);
+
+    // When
+    await page.goto(FIT_MONITOR_PATH);
+
+    // Then
+    const samCard = entryCards(page).filter({ hasText: 'Sam' });
+
+    await expect(samCard.locator('img')).toHaveAttribute(
+      'src',
+      '/media/modules/fit-monitor/partner-02.webp',
+    );
+
+    await expect.poll(() => isShown(samCard.locator('img'))).toBe(true);
+    await expect(samCard.getByRole('button')).toHaveCount(0);
+    await expect(legendItems(page).nth(1).locator('img')).toHaveCount(1);
+  });
+
+  test('should show the initials and say there is no art when no partner file exists', async ({
+    page,
+  }) => {
+    // When
+    await openPartnerPicker(page);
+
+    // Then
+    await expect(partnerPicker(page).getByText('No partner art yet.')).toBeVisible();
+    await expect(partnerPicker(page).getByRole('button', { name: 'No partner' })).toBeVisible();
+    await partnerPicker(page).getByRole('button', { name: 'Close' }).click();
+
+    const samCard = entryCards(page).filter({ hasText: 'Sam' });
+    await expect(samCard.locator('img')).toHaveCount(0);
+    await expect(samCard.locator('[aria-hidden="true"]').first()).toHaveText('S');
+  });
+
+  test('should make every control in the picker at least 44 pt large', async ({ page }) => {
+    // Given
+    await stubPartnerArt(page, ART_SLOTS);
+    await openPartnerPicker(page);
+
+    // When
+    const small = await smallControls(page);
+
+    // Then
+    expect(small).toEqual([]);
+  });
+
+  for (const [time, at] of [
+    ['day', MORNING],
+    ['night', LATE_EVENING],
+  ] as const) {
+    test(`should have no accessibility or colour contrast violations in the picker by ${time}`, async ({
+      page,
+    }, testInfo) => {
+      // Given
+      await fixClock(page, at);
+      await stubPartnerArt(page, ART_SLOTS);
+      await openPartnerPicker(page);
+      await partnerPicker(page).getByRole('button', { name: 'Partner 9' }).click();
+      await expect(partnerPicker(page)).toBeHidden();
+      await partnerButton(page).click();
+
+      // When
+      const results = await new AxeBuilder({ page }).analyze();
+
+      // Then
+      expect(results.violations).toEqual([]);
+
+      await testInfo.attach(`partner picker by ${time}.png`, {
+        body: await page.screenshot(),
         contentType: 'image/png',
       });
     });

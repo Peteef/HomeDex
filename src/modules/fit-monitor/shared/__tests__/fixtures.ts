@@ -12,6 +12,7 @@ export const ROUTES = {
   importEntries: 'POST /api/m/fit-monitor/entries/import',
   chart3M: 'GET /api/m/fit-monitor/chart?period=3M',
   chart1Y: 'GET /api/m/fit-monitor/chart?period=1Y',
+  putPartner: 'PUT /api/m/fit-monitor/partner',
 } as const;
 
 export const ALEX: ShownUser = { id: 1, username: 'Alex', isYou: true, colour: 1 };

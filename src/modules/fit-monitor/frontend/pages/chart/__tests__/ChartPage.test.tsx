@@ -39,6 +39,8 @@ const renderPage = (routes: Parameters<typeof fakeApi>[0] = { [ROUTES.chart3M]: 
 const periodButton = (name: string) =>
   within(screen.getByRole('group', { name: 'Period' })).getByRole('button', { name });
 
+const ROBIN_WITH_PARTNER = { ...ROBIN_ON_CHART, partnerSlot: 7 };
+
 const NOBODY_WEIGHED_IN: ChartAnswer = { ...CHART, users: [SAM_WITHOUT_ENTRIES] };
 
 const NOTHING_IN_PERIOD: ChartAnswer = {
@@ -146,6 +148,116 @@ describe('ChartPage', () => {
       'border-color: var(--color-dex-series-1);',
       'border-color: var(--color-dex-series-2);',
     ]);
+  });
+
+  it('should give your own card the partner button', async () => {
+    // When
+    renderPage();
+
+    // Then
+    const cards = await screen.findByRole('list', { name: 'Statistics' });
+    const [alex] = within(cards).getAllByRole('listitem');
+    const partnerButton = within(cards).getByRole('button', { name: 'Choose your partner' });
+
+    expect(alex).toContainElement(partnerButton);
+    expect(partnerButton).toHaveTextContent(/^A$/);
+    expect(within(cards).getAllByRole('button')).toHaveLength(1);
+  });
+
+  it('should give other cards the plain mark with their partner sprite', async () => {
+    // Given
+    const chart: ChartAnswer = { ...CHART, users: [ALEX_ON_CHART, ROBIN_WITH_PARTNER] };
+
+    // When
+    renderPage({ [ROUTES.chart3M]: ok(chart) });
+
+    // Then
+    const cards = await screen.findByRole('list', { name: 'Statistics' });
+    const [, robin] = within(cards).getAllByRole('listitem');
+
+    expect(robin?.querySelector('[aria-hidden="true"]')).toHaveTextContent(/^R$/);
+
+    expect(robin?.querySelector('img')).toHaveAttribute(
+      'src',
+      '/media/modules/fit-monitor/partner-07.webp',
+    );
+  });
+
+  it('should show the partner sprites in the legend', async () => {
+    // Given
+    const chart: ChartAnswer = { ...CHART, users: [ALEX_ON_CHART, ROBIN_WITH_PARTNER] };
+
+    // When
+    renderPage({ [ROUTES.chart3M]: ok(chart) });
+
+    // Then
+    const legend = await screen.findByRole('list', { name: 'Legend' });
+    const [alex, robin] = within(legend).getAllByRole('listitem');
+
+    expect(alex?.querySelector('img')).toBeNull();
+
+    expect(robin?.querySelector('img')).toHaveAttribute(
+      'src',
+      '/media/modules/fit-monitor/partner-07.webp',
+    );
+  });
+
+  it('should open the picker with your current partner from your card', async () => {
+    // Given
+    const chart: ChartAnswer = { ...CHART, users: [{ ...ALEX_ON_CHART, partnerSlot: 3 }] };
+    renderPage({ [ROUTES.chart3M]: ok(chart) });
+
+    // When
+    fireEvent.click(await screen.findByRole('button', { name: 'Choose your partner' }));
+
+    // Then
+    const picker = screen.getByRole('dialog', { name: 'Choose your partner' });
+
+    expect(within(picker).getByRole('button', { name: 'Partner 3' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+
+    expect(
+      within(picker).getByRole('button', { name: 'Partner 3' }).querySelector('img'),
+    ).toHaveAttribute('src', '/media/modules/fit-monitor/partner-03.webp');
+  });
+
+  it('should save the chosen partner, close the picker and reload the chart', async () => {
+    // Given
+    const { api } = renderPage({
+      [ROUTES.chart3M]: ok(CHART),
+      [ROUTES.putPartner]: { status: 204 },
+    });
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Choose your partner' }));
+
+    // When
+    fireEvent.click(screen.getByRole('button', { name: 'Partner 5' }));
+
+    // Then
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog', { name: 'Choose your partner' })).not.toBeInTheDocument();
+    });
+
+    expect(api.callsTo(ROUTES.putPartner)[0]?.body).toEqual({ slot: 5 });
+    expect(api.callsTo(ROUTES.chart3M)).toHaveLength(2);
+  });
+
+  it('should keep the picker open and say so when the save fails', async () => {
+    // Given
+    renderPage({ [ROUTES.chart3M]: ok(CHART), [ROUTES.putPartner]: status(500) });
+    fireEvent.click(await screen.findByRole('button', { name: 'Choose your partner' }));
+
+    // When
+    fireEvent.click(screen.getByRole('button', { name: 'No partner' }));
+
+    // Then
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      "Couldn't save your partner. Try again.",
+    );
+
+    expect(screen.getByRole('dialog', { name: 'Choose your partner' })).toBeInTheDocument();
   });
 
   it('should show the change over the period of the answer on the cards', async () => {
