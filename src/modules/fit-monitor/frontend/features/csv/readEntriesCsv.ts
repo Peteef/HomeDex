@@ -1,16 +1,34 @@
 import Papa from 'papaparse';
 import type { Entry, ImportRow } from '../../../shared/api.ts';
 import { isEntryDate } from '../../../shared/entryInput.ts';
+import { IMPORT_MAX_ROWS } from '../../../shared/limits.ts';
 import { invalid, readNote, readWeight, valid } from '../entries/index.ts';
 import type { Reading } from '../entries/index.ts';
-import type { CsvErrorReason, CsvRowError, EntriesCsvReading, ImportCounts } from './types.ts';
+import type {
+  CsvErrorReason,
+  CsvRefusal,
+  CsvRowError,
+  EntriesCsvReading,
+  ImportCounts,
+} from './types.ts';
 
-export interface ReadEntriesCsvOptions {
+interface ReadEntriesCsvOptions {
   today: string;
   ownEntries: Entry[];
 }
 
-type CsvRecord = Partial<Record<string, string>>;
+type CsvRecord = string[];
+
+interface NumberedRecord {
+  record: CsvRecord;
+  index: number;
+}
+
+interface Columns {
+  date: number;
+  weight: number;
+  note: number;
+}
 
 type RowOutcome = keyof ImportCounts;
 
@@ -24,7 +42,9 @@ type RowReading = Reading<ReadRow, CsvRowError>;
 const DATE_COLUMN = 'date';
 const WEIGHT_COLUMN = 'weight';
 const NOTE_COLUMN = 'note';
+const NO_COLUMN = -1;
 const HEADER_ROW = 1;
+const HEADER_LINES = 1;
 const FIRST_DATA_ROW = 2;
 
 const MISSING_COLUMN: EntriesCsvReading = {
@@ -40,13 +60,14 @@ const WEIGHT_REASONS = {
 
 const normalHeader = (header: string): string => header.trim().toLowerCase();
 
-const cellOf = (record: CsvRecord, column: string): string => (record[column] ?? '').trim();
+const cellAt = (record: CsvRecord, column: number): string => (record[column] ?? '').trim();
 
-const isBlank = (record: CsvRecord): boolean =>
-  Object.values(record).every((value) => (value ?? '').trim() === '');
+const isBlankCell = (cell: string): boolean => cell.trim() === '';
 
-const hasRequiredColumns = (columns: string[]): boolean =>
-  columns.includes(DATE_COLUMN) && columns.includes(WEIGHT_COLUMN);
+const isBlank = (record: CsvRecord): boolean => record.every(isBlankCell);
+
+const hasExtraCells = (record: CsvRecord, columnCount: number): boolean =>
+  !record.slice(columnCount).every(isBlankCell);
 
 const rowNumberOf = (index: number): number => index + FIRST_DATA_ROW;
 
@@ -67,27 +88,64 @@ const countOf = (readings: RowReading[], outcome: RowOutcome): number =>
 const importedRowOf = (reading: RowReading): ImportRow[] =>
   reading.ok && reading.value.outcome !== 'unchanged' ? [reading.value.row] : [];
 
+const readingOf = (readings: RowReading[]): EntriesCsvReading => ({
+  rows: readings.flatMap(importedRowOf),
+  counts: {
+    added: countOf(readings, 'added'),
+    replaced: countOf(readings, 'replaced'),
+    unchanged: countOf(readings, 'unchanged'),
+  },
+  errors: readings.flatMap((reading) => (reading.ok ? [] : [reading.error])),
+});
+
 export const readEntriesCsv = (
   text: string,
   { today, ownEntries }: ReadEntriesCsvOptions,
-): EntriesCsvReading => {
-  const { data: records, meta } = Papa.parse<CsvRecord>(text, {
-    header: true,
-    transformHeader: normalHeader,
-  });
+): Reading<EntriesCsvReading, CsvRefusal> => {
+  const { data, errors } = Papa.parse<CsvRecord>(text);
+  const [header = [], ...records] = data;
+  const headers = header.map(normalHeader);
 
-  if (!hasRequiredColumns(meta.fields ?? [])) {
-    return MISSING_COLUMN;
+  const columns: Columns = {
+    date: headers.indexOf(DATE_COLUMN),
+    weight: headers.indexOf(WEIGHT_COLUMN),
+    note: headers.indexOf(NOTE_COLUMN),
+  };
+
+  if (columns.date === NO_COLUMN || columns.weight === NO_COLUMN) {
+    return valid(MISSING_COLUMN);
   }
 
-  const entriesByDate = new Map(ownEntries.map((entry) => [entry.date, entry]));
-  const dates = records.map((record) => cellOf(record, DATE_COLUMN));
+  const filled = records
+    .map((record, index): NumberedRecord => ({
+      record,
+      index,
+    }))
+    .filter(({ record }) => !isBlank(record));
 
-  const readRecord = (record: CsvRecord, index: number): RowReading => {
+  if (filled.length > IMPORT_MAX_ROWS) {
+    return invalid('tooManyRows');
+  }
+
+  const brokenIndexes = new Set(
+    errors.flatMap(({ row }) => (row === undefined ? [] : [row - HEADER_LINES])),
+  );
+
+  const entriesByDate = new Map(ownEntries.map((entry) => [entry.date, entry]));
+
+  const firstIndexByDate = new Map(
+    records.map((record, index) => [cellAt(record, columns.date), index] as const).toReversed(),
+  );
+
+  const readRecord = ({ record, index }: NumberedRecord): RowReading => {
     const fail = (reason: CsvErrorReason): RowReading =>
       invalid({ row: rowNumberOf(index), reason });
 
-    const date = cellOf(record, DATE_COLUMN);
+    if (brokenIndexes.has(index) || hasExtraCells(record, header.length)) {
+      return fail('badRow');
+    }
+
+    const date = cellAt(record, columns.date);
 
     if (!isEntryDate(date)) {
       return fail('badDate');
@@ -97,19 +155,19 @@ export const readEntriesCsv = (
       return fail('futureDate');
     }
 
-    const weight = readWeight(cellOf(record, WEIGHT_COLUMN));
+    const weight = readWeight(cellAt(record, columns.weight));
 
     if (!weight.ok) {
       return fail(WEIGHT_REASONS[weight.error]);
     }
 
-    const note = readNote(cellOf(record, NOTE_COLUMN));
+    const note = readNote(cellAt(record, columns.note));
 
     if (!note.ok) {
       return fail('noteTooLong');
     }
 
-    if (dates.indexOf(date) !== index) {
+    if (firstIndexByDate.get(date) !== index) {
       return fail('repeatedDate');
     }
 
@@ -117,17 +175,5 @@ export const readEntriesCsv = (
     return valid({ row, outcome: outcomeOf(entriesByDate.get(date), row) });
   };
 
-  const readings = records.flatMap((record, index) =>
-    isBlank(record) ? [] : [readRecord(record, index)],
-  );
-
-  return {
-    rows: readings.flatMap(importedRowOf),
-    counts: {
-      added: countOf(readings, 'added'),
-      replaced: countOf(readings, 'replaced'),
-      unchanged: countOf(readings, 'unchanged'),
-    },
-    errors: readings.flatMap((reading) => (reading.ok ? [] : [reading.error])),
-  };
+  return valid(readingOf(filled.map(readRecord)));
 };

@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import i18next from 'i18next';
 import { describe, expect, it, vi } from 'vitest';
-import type { CsvRowError, EntriesCsvReading } from '../../../../features/csv/index.ts';
+import type { EntriesCsvReading } from '../../../../features/csv/index.ts';
 import { ImportPreview } from '../ImportPreview.tsx';
 import type { ImportPreviewProps } from '../ImportPreview.tsx';
 
@@ -97,7 +97,7 @@ describe('ImportPreview', () => {
 
   it('should list only the first ten errors', () => {
     // Given
-    const errors = Array.from({ length: 12 }, (_, index): CsvRowError => ({
+    const errors: EntriesCsvReading['errors'] = Array.from({ length: 12 }, (_, index) => ({
       row: index + 2,
       reason: 'badWeight',
     }));
@@ -109,6 +109,14 @@ describe('ImportPreview', () => {
     expect(errorRows()).toHaveLength(10);
     expect(errorRows().at(-1)).toBe('Row 11: the weight is not a number such as 72.5');
     expect(screen.getByRole('status')).toHaveTextContent('12 rows have errors');
+  });
+
+  it('should explain a row that is not valid CSV', () => {
+    // When
+    renderPreview({ reading: { ...READING, errors: [{ row: 7, reason: 'badRow' }] } });
+
+    // Then
+    expect(errorRows()).toEqual(['Row 7: the row has extra cells or a broken quote']);
   });
 
   it('should list no errors when there are none', () => {
@@ -174,5 +182,26 @@ describe('ImportPreview', () => {
     ]);
 
     expect(screen.getByRole('button', { name: 'Importuj' })).toBeInTheDocument();
+  });
+
+  it('should use the Polish singular for counts of one', async () => {
+    // Given
+    await act(() => i18next.changeLanguage('pl'));
+
+    // When
+    renderPreview({
+      reading: {
+        rows: [ROW],
+        counts: { added: 1, replaced: 1, unchanged: 1 },
+        errors: [{ row: 5, reason: 'badRow' }],
+      },
+    });
+
+    // Then
+    expect(screen.getByRole('status')).toHaveTextContent(
+      '1 nowy wpis, 1 zastąpi istniejący wpis, 1 bez zmian, 1 wiersz z błędem',
+    );
+
+    expect(errorRows()).toEqual(['Wiersz 5: wiersz ma nadmiarowe komórki lub błędny cudzysłów']);
   });
 });

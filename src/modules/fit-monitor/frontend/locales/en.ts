@@ -159,6 +159,7 @@ export default {
       errorRow: 'Row {{row}}: {{reason}}',
       reasons: {
         missingColumn: 'the file has no date or weight column',
+        badRow: 'the row has extra cells or a broken quote',
         badDate: 'the date is not written as 2026-12-08',
         futureDate: 'the date is after today',
         badWeight: 'the weight is not a number such as 72.5',

@@ -170,6 +170,7 @@ export default {
       errorRow: 'Wiersz {{row}}: {{reason}}',
       reasons: {
         missingColumn: 'brak kolumny „date” lub „weight”',
+        badRow: 'wiersz ma nadmiarowe komórki lub błędny cudzysłów',
         badDate: 'data nie ma postaci 2026-12-08',
         futureDate: 'data jest późniejsza niż dzisiaj',
         badWeight: 'waga nie jest liczbą taką jak 72,5',
