@@ -1,4 +1,5 @@
 import { Button, LoadFailed, LoadingStatus } from '#platform/frontend';
+import { valueIf } from '#platform/shared';
 import { Download, Plus, Upload } from 'lucide-react';
 import { useState } from 'react';
 import type { Entry } from '../../../shared/api.ts';
@@ -48,8 +49,8 @@ export const EntriesPage = () => {
   const savingDates = useSavingDates();
   const editor = useEditEntryForm();
   const deletion = useDeleteEntryWithUndo();
-  const own = entries.data?.user.isYou === true ? entries.data : undefined;
-  const importer = useImportDialog(own);
+  const own = valueIf(entries.data?.user.isYou === true, entries.data);
+  const importer = useImportDialog();
 
   const retryEntries = (): void => {
     void entries.refetch();
@@ -65,10 +66,6 @@ export const EntriesPage = () => {
     }
 
     downloadCsv(csvFileName(own.user.username, own.today), entriesCsv(own.entries));
-  };
-
-  const chooseFile = (file: File): void => {
-    void importer.choose(file);
   };
 
   const saveValues = (values: EntryValues): Promise<void> => save.mutateAsync(values);
@@ -187,12 +184,12 @@ export const EntriesPage = () => {
           onClose={editor.close}
         />
       )}
-      {importer.step !== null && (
+      {importer.step !== null && own !== undefined && (
         <ImportDialog
           step={importer.step}
           saving={importer.saving}
           saveFailed={importer.saveFailed}
-          onChoose={chooseFile}
+          onChoose={(file) => void importer.choose(file, own)}
           onImport={importer.save}
           onClose={importer.close}
         />

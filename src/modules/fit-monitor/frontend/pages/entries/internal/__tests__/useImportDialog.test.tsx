@@ -1,7 +1,8 @@
 import { fakeApi, ok, status, withProviders } from '#platform/frontend/testing';
+import type { FakeResponse } from '#platform/frontend/testing';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ALEX, NEWEST, ROUTES, TODAY } from '../../../../../shared/__tests__/fixtures.ts';
 import type { EntriesAnswer } from '../../../../../shared/api.ts';
 import { useImportDialog } from '../useImportDialog.ts';
@@ -21,9 +22,22 @@ const VALID_FILE = csvFile(
 const rowsOfDays = (count: number): string =>
   ['date,weight', ...Array.from({ length: count }, () => '2026-12-01,80')].join('\n');
 
+const deferred = <Value,>() => {
+  let resolve: (value: Value) => void = () => undefined;
+
+  const promise = new Promise<Value>((done) => {
+    resolve = done;
+  });
+
+  return {
+    promise,
+    resolve,
+  };
+};
+
 const openDialog = (routes: Parameters<typeof fakeApi>[0] = {}) => {
   const api = fakeApi(routes);
-  const { result } = renderHook(() => useImportDialog(OWN), { wrapper });
+  const { result } = renderHook(() => useImportDialog(), { wrapper });
 
   act(() => {
     result.current.open();
@@ -36,9 +50,13 @@ const openDialog = (routes: Parameters<typeof fakeApi>[0] = {}) => {
 };
 
 describe('useImportDialog', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it('should be closed at first', () => {
     // When
-    const { result } = renderHook(() => useImportDialog(OWN), { wrapper });
+    const { result } = renderHook(() => useImportDialog(), { wrapper });
 
     // Then
     expect(result.current.step).toBeNull();
@@ -59,7 +77,7 @@ describe('useImportDialog', () => {
     const { result } = openDialog();
 
     // When
-    await act(() => result.current.choose(VALID_FILE));
+    await act(() => result.current.choose(VALID_FILE, OWN));
 
     // Then
     expect(result.current.step).toEqual({
@@ -76,10 +94,10 @@ describe('useImportDialog', () => {
     // Given
     const { result } = openDialog();
     const file = csvFile('a'.repeat(1_048_577));
-    const read = vi.spyOn(file, 'text');
+    const read = vi.spyOn(file, 'arrayBuffer');
 
     // When
-    await act(() => result.current.choose(file));
+    await act(() => result.current.choose(file, OWN));
 
     // Then
     expect(result.current.step).toEqual({ name: 'choose', refusal: 'tooLarge' });
@@ -91,7 +109,7 @@ describe('useImportDialog', () => {
     const { result } = openDialog();
 
     // When
-    await act(() => result.current.choose(csvFile(rowsOfDays(5001))));
+    await act(() => result.current.choose(csvFile(rowsOfDays(5001)), OWN));
 
     // Then
     expect(result.current.step).toEqual({ name: 'choose', refusal: 'tooManyRows' });
@@ -102,7 +120,7 @@ describe('useImportDialog', () => {
     const { result } = openDialog();
 
     // When
-    await act(() => result.current.choose(csvFile(rowsOfDays(5000))));
+    await act(() => result.current.choose(csvFile(rowsOfDays(5000)), OWN));
 
     // Then
     expect(result.current.step?.name).toBe('preview');
@@ -112,29 +130,76 @@ describe('useImportDialog', () => {
     // Given
     const { result } = openDialog();
     const file = csvFile('date,weight');
-    vi.spyOn(file, 'text').mockRejectedValue(new Error('Gone'));
+    vi.spyOn(file, 'arrayBuffer').mockRejectedValue(new Error('Gone'));
 
     // When
-    await act(() => result.current.choose(file));
+    await act(() => result.current.choose(file, OWN));
 
     // Then
     expect(result.current.step).toEqual({ name: 'choose', refusal: 'unreadable' });
   });
 
-  it('should stay on the file field when your entries are not there', async () => {
+  it('should read a file of exactly 1 MB', async () => {
     // Given
-    fakeApi({});
-    const { result } = renderHook(() => useImportDialog(undefined), { wrapper });
+    const { result } = openDialog();
 
-    act(() => {
-      result.current.open();
+    // When
+    await act(() => result.current.choose(csvFile('a'.repeat(1_048_576)), OWN));
+
+    // Then
+    expect(result.current.step?.name).toBe('preview');
+  });
+
+  it('should preview a Windows-1250 file with Polish letters', async () => {
+    // Given
+    const { result } = openDialog();
+    const header = new TextEncoder().encode('date,weight,note\n2026-12-07,112.6,');
+    const slaLakaInWindows1250 = [0x9c, 0x6c, 0xb9, 0x20, 0xb3, 0xb9, 0x6b, 0x61];
+    const file = new File([header, new Uint8Array(slaLakaInWindows1250)], 'weights.csv');
+
+    // When
+    await act(() => result.current.choose(file, OWN));
+
+    // Then
+    expect(result.current.step).toMatchObject({
+      name: 'preview',
+      reading: { rows: [{ date: '2026-12-07', weightKg: 112.6, note: 'ślą łąka' }] },
+    });
+  });
+
+  it('should refuse a file it cannot decode', async () => {
+    // Given
+    const { result } = openDialog();
+
+    vi.spyOn(TextDecoder.prototype, 'decode').mockImplementation(() => {
+      throw new TypeError('Broken');
     });
 
     // When
-    await act(() => result.current.choose(VALID_FILE));
+    await act(() => result.current.choose(VALID_FILE, OWN));
 
     // Then
-    expect(result.current.step).toEqual({ name: 'choose', refusal: null });
+    expect(result.current.step).toEqual({ name: 'choose', refusal: 'unreadable' });
+  });
+
+  it('should stay closed when closed while the file is read', async () => {
+    // Given
+    const { result } = openDialog();
+    const file = csvFile('date,weight');
+    const read = deferred<ArrayBuffer>();
+    vi.spyOn(file, 'arrayBuffer').mockReturnValue(read.promise);
+    const choosing = result.current.choose(file, OWN);
+
+    // When
+    act(() => {
+      result.current.close();
+    });
+
+    read.resolve(new TextEncoder().encode('date,weight').buffer);
+    await act(() => choosing);
+
+    // Then
+    expect(result.current.step).toBeNull();
   });
 
   it('should import the rows and show the answer', async () => {
@@ -143,7 +208,7 @@ describe('useImportDialog', () => {
       [ROUTES.importEntries]: ok({ added: 1, replaced: 0, unchanged: 0 }),
     });
 
-    await act(() => result.current.choose(VALID_FILE));
+    await act(() => result.current.choose(VALID_FILE, OWN));
 
     // When
     act(() => {
@@ -164,7 +229,7 @@ describe('useImportDialog', () => {
   it('should keep the preview and say so when the import fails', async () => {
     // Given
     const { result } = openDialog({ [ROUTES.importEntries]: status(500) });
-    await act(() => result.current.choose(VALID_FILE));
+    await act(() => result.current.choose(VALID_FILE, OWN));
 
     // When
     act(() => {
@@ -182,7 +247,7 @@ describe('useImportDialog', () => {
   it('should forget a failed import when opened again', async () => {
     // Given
     const { result } = openDialog({ [ROUTES.importEntries]: status(500) });
-    await act(() => result.current.choose(VALID_FILE));
+    await act(() => result.current.choose(VALID_FILE, OWN));
 
     act(() => {
       result.current.save();
@@ -229,6 +294,54 @@ describe('useImportDialog', () => {
     });
 
     // Then
+    expect(result.current.step).toBeNull();
+  });
+
+  it('should be saving while the import is sent', async () => {
+    // Given
+    const answer = deferred<FakeResponse>();
+    const { result } = openDialog({ [ROUTES.importEntries]: () => answer.promise });
+    await act(() => result.current.choose(VALID_FILE, OWN));
+
+    // When
+    act(() => {
+      result.current.save();
+    });
+
+    // Then
+    await waitFor(() => {
+      expect(result.current.saving).toBe(true);
+    });
+
+    answer.resolve(ok({ added: 1, replaced: 0, unchanged: 0 }));
+
+    await waitFor(() => {
+      expect(result.current.saving).toBe(false);
+    });
+  });
+
+  it('should stay closed when closed while the import is sent', async () => {
+    // Given
+    const answer = deferred<FakeResponse>();
+    const { result } = openDialog({ [ROUTES.importEntries]: () => answer.promise });
+    await act(() => result.current.choose(VALID_FILE, OWN));
+
+    act(() => {
+      result.current.save();
+    });
+
+    // When
+    act(() => {
+      result.current.close();
+    });
+
+    answer.resolve(ok({ added: 1, replaced: 0, unchanged: 0 }));
+
+    // Then
+    await waitFor(() => {
+      expect(result.current.saving).toBe(false);
+    });
+
     expect(result.current.step).toBeNull();
   });
 });
