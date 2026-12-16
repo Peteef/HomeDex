@@ -40,7 +40,7 @@ Before opening a pull request:
 The current stack, not a limit: when a task needs something it lacks, look for a library first.
 
 - TypeScript strict with `erasableSyntaxOnly`, on the Node.js LTS in `.nvmrc`. The backend runs `.ts` directly through Node's type stripping, with no build step, so relative imports end in `.ts` (the typecheck enforces the rest). Calendar dates use the built-in `Temporal`, in server code only, since not every browser has it.
-- Frontend: React, Vite, React Router, TanStack Query, Tailwind CSS 4, Recharts, `lucide-react`, `i18next` with `react-i18next`. Backend: Express. `zod` validates config, requests and manifests. Storage: SQLite (`better-sqlite3`) behind a thin storage layer. Tooling: Prettier, ESLint, Vitest, Playwright, Husky with lint-staged, GitHub Actions.
+- Frontend: React, Vite, React Router, TanStack Query, Tailwind CSS 4, Recharts, `lucide-react`, `i18next` with `react-i18next`, Papa Parse (CSV). Backend: Express. `zod` validates config, requests and manifests. Storage: SQLite (`better-sqlite3`) behind a thin storage layer. Tooling: Prettier, ESLint, Vitest, Playwright, Husky with lint-staged, GitHub Actions.
 - One npm package; modules are folders. `dependencies` holds only what the server imports at run time; libraries only the browser bundle uses are `devDependencies`, so the Docker image stays small.
 - Dependabot opens the version bumps; the comments in `.github/dependabot.yml` say which ones go by hand and what moves with them.
 
