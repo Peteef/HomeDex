@@ -11,6 +11,7 @@ export default {
       addWeight: 'Dodaj wagę',
       save: 'Zapisz',
       saving: 'Zapisywanie…',
+      choosePartner: 'Wybierz partnera',
     },
     errors: {
       weightInvalid: 'Wpisz wagę, na przykład 72,5.',
@@ -95,6 +96,17 @@ export default {
     },
     lastWeighIn: {
       label: 'Ostatnie ważenie',
+    },
+    partnerPicker: {
+      label: 'Partnerzy',
+      noPartner: 'Bez partnera',
+      saveFailed: 'Nie udało się zapisać partnera. Spróbuj ponownie.',
+    },
+    partnerChoice: {
+      label: 'Partner {{slot}}',
+    },
+    noPartnerArt: {
+      message: 'Brak grafik partnerów.',
     },
   },
   entries: {

@@ -8,6 +8,7 @@ export default {
       addWeight: 'Add weight',
       save: 'Save',
       saving: 'Saving…',
+      choosePartner: 'Choose your partner',
     },
     errors: {
       weightInvalid: 'Enter a weight such as 72.5.',
@@ -92,6 +93,17 @@ export default {
     },
     lastWeighIn: {
       label: 'Last weigh-in',
+    },
+    partnerPicker: {
+      label: 'Partners',
+      noPartner: 'No partner',
+      saveFailed: "Couldn't save your partner. Try again.",
+    },
+    partnerChoice: {
+      label: 'Partner {{slot}}',
+    },
+    noPartnerArt: {
+      message: 'No partner art yet.',
     },
   },
   entries: {

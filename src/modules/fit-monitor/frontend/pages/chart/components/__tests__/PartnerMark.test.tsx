@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { PartnerMark } from '../PartnerMark.tsx';
 
 const markOf = (username: string) => {
-  const { container } = render(<PartnerMark username={username} colour={2} />);
+  const { container } = render(<PartnerMark username={username} colour={2} src={null} />);
   return container.firstElementChild;
 };
 

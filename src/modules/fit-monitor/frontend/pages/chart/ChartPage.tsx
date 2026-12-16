@@ -1,29 +1,38 @@
-import { Button, LoadFailed, LoadingStatus } from '#platform/frontend';
-import { valueIf } from '#platform/shared';
+import { Button, LoadFailed, LoadingStatus, moduleArtUrl } from '#platform/frontend';
+import { applyIfNotNull, valueIf } from '#platform/shared';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import type { ChartAnswer, ChartUser } from '../../../shared/api.ts';
 import { DEFAULT_PERIOD } from '../../../shared/periods.ts';
 import type { Period } from '../../../shared/periods.ts';
+import manifest from '../../../manifest.ts';
 import { NoWeightsYet } from '../../components/no-weights-yet/NoWeightsYet.tsx';
 import { Section } from '../../components/section/Section.tsx';
 import { useOpenAddWeight } from '../../features/add-weight/index.ts';
+import { partnerFile } from '../../features/art/index.ts';
 import { useChart } from '../../features/chart/index.ts';
 import { useText } from '../../locales/index.ts';
 import { ChartLegend } from './components/ChartLegend.tsx';
 import { EmptyPeriod } from './components/EmptyPeriod.tsx';
 import { EntryCards } from './components/EntryCards.tsx';
+import { PartnerButton } from './components/PartnerButton.tsx';
 import { PartnerMark } from './components/PartnerMark.tsx';
+import { PartnerPicker } from './components/PartnerPicker.tsx';
 import { PeriodButtons } from './components/PeriodButtons.tsx';
 import { TrendSwitch } from './components/TrendSwitch.tsx';
 import { WeightChart } from './components/WeightChart.tsx';
 import { hasAnyEntry, hasEntriesInPeriod } from './internal/chartUsers.ts';
+import { usePartnerPicker } from './internal/usePartnerPicker.ts';
 
 const LOADING_NEXT_PERIOD_CLASSES = 'opacity-50';
 
-const partnerOf = ({ username, colour }: ChartUser) => (
-  <PartnerMark username={username} colour={colour} />
-);
+const partnerArt = (slot: number): string => moduleArtUrl(manifest.id, partnerFile(slot));
+
+const partnerArtOf = ({ partnerSlot }: ChartUser): string | null =>
+  applyIfNotNull(partnerSlot, partnerArt);
+
+const yourPartnerSlot = (chart: ChartAnswer): number | null =>
+  chart.users.find(({ isYou }) => isYou)?.partnerSlot ?? null;
 
 export const ChartPage = () => {
   const text = useText('chart');
@@ -32,9 +41,25 @@ export const ChartPage = () => {
   const [period, setPeriod] = useState<Period>(DEFAULT_PERIOD);
   const [withTrend, setWithTrend] = useState(true);
   const chartQuery = useChart(period);
+  const partnerPicker = usePartnerPicker();
 
   const retry = (): void => {
     void chartQuery.refetch();
+  };
+
+  const partnerOf = (user: ChartUser) => {
+    if (user.isYou) {
+      return (
+        <PartnerButton
+          username={user.username}
+          colour={user.colour}
+          src={partnerArtOf(user)}
+          onPress={partnerPicker.open}
+        />
+      );
+    }
+
+    return <PartnerMark username={user.username} colour={user.colour} src={partnerArtOf(user)} />;
   };
 
   const renderChartOrEmptyState = (chart: ChartAnswer) => {
@@ -46,6 +71,16 @@ export const ChartPage = () => {
       <div className="flex flex-col gap-4">
         {renderChartOrEmptyPeriod(chart)}
         <EntryCards users={chart.users} period={chart.period.key} partnerOf={partnerOf} />
+        {partnerPicker.isOpen && (
+          <PartnerPicker
+            current={yourPartnerSlot(chart)}
+            artOf={partnerArt}
+            saving={partnerPicker.saving}
+            saveFailed={partnerPicker.saveFailed}
+            onChoose={partnerPicker.choose}
+            onClose={partnerPicker.close}
+          />
+        )}
       </div>
     );
   };
@@ -58,7 +93,7 @@ export const ChartPage = () => {
     return (
       <div>
         <WeightChart chart={chart} withTrend={withTrend} />
-        <ChartLegend users={chart.users} />
+        <ChartLegend users={chart.users} partnerArtOf={partnerArtOf} />
       </div>
     );
   };
