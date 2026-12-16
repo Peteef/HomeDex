@@ -6,7 +6,7 @@ import type { CurrentUser } from '#platform/backend';
 import { BAD_REQUEST, NO_CONTENT } from '#platform/shared';
 import type { EntriesAnswer, ImportAnswer } from '../../shared/api.ts';
 import { EntryError } from '../domain/entries/index.ts';
-import type { EntriesService } from '../domain/entries/index.ts';
+import type { EntriesImportService, EntriesService } from '../domain/entries/index.ts';
 import { UserError } from '../domain/users/index.ts';
 import type { UsersService } from '../domain/users/index.ts';
 import { rejectInvalidDate } from './params.ts';
@@ -33,6 +33,7 @@ const importBodySchema = z.object({
 
 export interface EntriesRoutesOptions {
   entries: EntriesService;
+  entriesImport: EntriesImportService;
   users: UsersService;
   today: () => string;
   currentUser: (req: Request) => CurrentUser;
@@ -40,6 +41,7 @@ export interface EntriesRoutesOptions {
 
 export const entriesRoutes = ({
   entries,
+  entriesImport,
   users,
   today,
   currentUser,
@@ -87,7 +89,7 @@ export const entriesRoutes = ({
       return;
     }
 
-    const answer: ImportAnswer = entries.importRows(currentUser(req).id, body.data.rows);
+    const answer: ImportAnswer = entriesImport.importRows(currentUser(req).id, body.data.rows);
     res.json(answer);
   });
 
