@@ -300,6 +300,16 @@ describe('accounts service', () => {
       // When / Then
       expect(await codeOf(() => accounts.partnerSlotOf(99))).toBe('not_found');
     });
+
+    it('should give no partner when the stored slot is out of range', async () => {
+      // Given
+      const lee = await accounts.create('lee', TEST_PASSWORD);
+      db.prepare('UPDATE users SET partner_slot = 13 WHERE id = ?').run(lee.id);
+
+      // When / Then
+      expect(accounts.partnerSlotOf(lee.id)).toBeNull();
+      expect(accounts.list()[0]?.partnerSlot).toBeNull();
+    });
   });
 
   describe('choosePartner', () => {
@@ -309,11 +319,11 @@ describe('accounts service', () => {
       const pat = await accounts.create('pat', TEST_PASSWORD);
 
       // When
-      accounts.choosePartner(lee.id, 3);
+      accounts.choosePartner(pat.id, 3);
 
       // Then
-      expect(accounts.partnerSlotOf(lee.id)).toBe(3);
-      expect(accounts.partnerSlotOf(pat.id)).toBeNull();
+      expect(accounts.partnerSlotOf(pat.id)).toBe(3);
+      expect(accounts.partnerSlotOf(lee.id)).toBeNull();
     });
 
     it('should replace a slot', async () => {
@@ -362,6 +372,21 @@ describe('accounts service', () => {
           accounts.choosePartner(99, 3);
         }),
       ).toBe('not_found');
+    });
+
+    it('should refuse a partner for an archived account', async () => {
+      // Given
+      const lee = await accounts.create('lee', TEST_PASSWORD);
+      accounts.archive('lee');
+
+      // When
+      const code = await codeOf(() => {
+        accounts.choosePartner(lee.id, 3);
+      });
+
+      // Then
+      expect(code).toBe('archived');
+      expect(accounts.partnerSlotOf(lee.id)).toBeNull();
     });
 
     it('should keep the partner when the account is archived and restored', async () => {

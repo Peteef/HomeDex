@@ -223,9 +223,9 @@ A module is a folder in `src/modules/` with its own pages, API and data. The pla
 
 Art lives in `assets/`: the scene in `assets/scene/`, a module's art in `assets/modules/<id>/`. Both are committed, and the Docker build copies `assets/` into the image, so the server shows them with no extra step. The server serves a module's art at `/media/modules/<id>/`.
 
-Each account may choose a partner, numbered 1 to 12. Partner art is `assets/partners/partner-01.webp` to `partner-12.webp`: numbered files only, square, at least 192 × 192 px, with a transparent background.
-
 While a module's page is open, the scene shows the module's own `assets/modules/<id>/scene/day/background.webp` or `scene/night/background.webp` for the current theme, when the file exists, and the normal scene otherwise. Give it the same size and layout as the normal scene's backgrounds (1408 × 768 px), so it is cropped and panned the same way.
+
+Partner art is `assets/partners/partner-01.webp` to `partner-12.webp`, one file per partner slot (1 to 12), served at `/media/partners/`. Each file is square, at least 192 × 192 px, with a transparent background.
 
 ### Workflow
 
