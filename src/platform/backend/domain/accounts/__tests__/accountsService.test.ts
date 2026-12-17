@@ -26,8 +26,10 @@ describe('accounts service', () => {
   let accounts: AccountsService;
   let sessions: SessionService;
   let clock: { now: number };
+  let partnerArt: number[];
 
   beforeEach(() => {
+    partnerArt = [3, 12];
     db = createTestDatabase();
     sessions = sessionService(db, { ttlDays: 1 });
     clock = { now: Date.UTC(2026, 0, 1) };
@@ -38,6 +40,7 @@ describe('accounts service', () => {
       revokeSessions: (userId) => {
         sessions.revokeAllFor(userId);
       },
+      availablePartnerSlots: () => partnerArt,
     });
   });
 
@@ -287,6 +290,16 @@ describe('accounts service', () => {
     });
   });
 
+  describe('availablePartnerSlots', () => {
+    it('should give the slots that have partner art now', () => {
+      // Given
+      partnerArt = [1, 4];
+
+      // When / Then
+      expect(accounts.availablePartnerSlots()).toEqual([1, 4]);
+    });
+  });
+
   describe('partnerSlotOf', () => {
     it('should give null when the account has no partner', async () => {
       // Given
@@ -301,14 +314,45 @@ describe('accounts service', () => {
       expect(await codeOf(() => accounts.partnerSlotOf(99))).toBe('not_found');
     });
 
-    it('should give no partner when the stored slot is out of range', async () => {
+    it.each([13, 2.5, 'three'])(
+      'should give no partner when the stored slot is %j',
+      async (stored) => {
+        // Given
+        const lee = await accounts.create('lee', TEST_PASSWORD);
+        db.prepare('UPDATE users SET partner_slot = ? WHERE id = ?').run(stored, lee.id);
+
+        // When / Then
+        expect(accounts.partnerSlotOf(lee.id)).toBeNull();
+      },
+    );
+
+    it('should give no partner while its art is missing and the partner again when it is back', async () => {
       // Given
       const lee = await accounts.create('lee', TEST_PASSWORD);
-      db.prepare('UPDATE users SET partner_slot = 13 WHERE id = ?').run(lee.id);
+      accounts.choosePartner(lee.id, 3);
 
-      // When / Then
-      expect(accounts.partnerSlotOf(lee.id)).toBeNull();
-      expect(accounts.list()[0]?.partnerSlot).toBeNull();
+      // When
+      partnerArt = [12];
+      const withoutArt = accounts.partnerSlotOf(lee.id);
+      partnerArt = [3, 12];
+
+      // Then
+      expect(withoutArt).toBeNull();
+      expect(accounts.partnerSlotOf(lee.id)).toBe(3);
+    });
+  });
+
+  describe('list', () => {
+    it('should show a partner only while its art exists', async () => {
+      // Given
+      const lee = await accounts.create('lee', TEST_PASSWORD);
+      accounts.choosePartner(lee.id, 3);
+
+      // When
+      partnerArt = [12];
+
+      // Then
+      expect(accounts.list().map(({ partnerSlot }) => partnerSlot)).toEqual([null]);
     });
   });
 
@@ -350,7 +394,7 @@ describe('accounts service', () => {
       expect(accounts.partnerSlotOf(lee.id)).toBeNull();
     });
 
-    it.each([0, 13, 2.5])('should refuse slot %s', async (slot) => {
+    it.each([0, 5, 2.5])('should refuse slot %s, which has no partner art', async (slot) => {
       // Given
       const lee = await accounts.create('lee', TEST_PASSWORD);
       accounts.choosePartner(lee.id, 3);

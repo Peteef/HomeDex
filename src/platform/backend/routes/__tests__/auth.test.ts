@@ -1,10 +1,12 @@
 import request from 'supertest';
 import type { Response } from 'supertest';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
+  assetsDirWithPartners,
   createTestApp,
   createTestUser,
   postJson,
+  removeAssetsDir,
   TEST_PASSWORD,
   testServices,
 } from '../../infrastructure/__tests__/helpers.ts';
@@ -166,20 +168,37 @@ describe('auth API', () => {
       });
     });
 
-    it("should list each account's partner slot", async () => {
-      // Given
-      const lee = await createTestUser(ctx.db, 'Lee');
-      testServices(ctx.db).accounts.choosePartner(lee.id, 3);
+    describe('with partner art', () => {
+      let assetsDir: string;
 
-      // When
-      const response = await request(ctx.app).get('/api/auth/accounts');
+      beforeEach(() => {
+        assetsDir = assetsDirWithPartners(3);
+      });
 
-      // Then
-      expect(response.body).toEqual({
-        accounts: [
-          { username: 'Ash', partnerSlot: null },
-          { username: 'Lee', partnerSlot: 3 },
-        ],
+      afterEach(() => {
+        removeAssetsDir(assetsDir);
+      });
+
+      it("should list each account's partner slot while its art exists", async () => {
+        // Given
+        const { app } = createTestApp({}, { db: ctx.db, assetsDir });
+        const lee = await createTestUser(ctx.db, 'Lee');
+        const pat = await createTestUser(ctx.db, 'Pat');
+        const chooser = testServices(ctx.db, () => [3, 5]).accounts;
+        chooser.choosePartner(lee.id, 3);
+        chooser.choosePartner(pat.id, 5);
+
+        // When
+        const response = await request(app).get('/api/auth/accounts');
+
+        // Then
+        expect(response.body).toEqual({
+          accounts: [
+            { username: 'Ash', partnerSlot: null },
+            { username: 'Lee', partnerSlot: 3 },
+            { username: 'Pat', partnerSlot: null },
+          ],
+        });
       });
     });
   });

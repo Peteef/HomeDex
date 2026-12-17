@@ -12,3 +12,5 @@ export interface AccountEdit {
   username?: string;
   password?: string;
 }
+
+export type AvailablePartnerSlots = () => readonly number[];

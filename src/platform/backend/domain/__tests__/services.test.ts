@@ -8,6 +8,7 @@ import {
 import { domainServices } from '../services.ts';
 
 const SESSION_TTL_DAYS = 365;
+const NO_PARTNER_ART = () => [];
 
 describe('domainServices', () => {
   let db: Database.Database;
@@ -23,6 +24,7 @@ describe('domainServices', () => {
     // Given
     const { accounts, sessions } = domainServices(db, {
       sessionTtlDays: SESSION_TTL_DAYS,
+      availablePartnerSlots: NO_PARTNER_ART,
       argon2Params: FAST_ARGON2,
     });
 
@@ -41,6 +43,7 @@ describe('domainServices', () => {
     // Given
     const { accounts, sessions } = domainServices(db, {
       sessionTtlDays: SESSION_TTL_DAYS,
+      availablePartnerSlots: NO_PARTNER_ART,
       argon2Params: FAST_ARGON2,
     });
 
@@ -59,6 +62,7 @@ describe('domainServices', () => {
     // Given
     const { accounts, tiles } = domainServices(db, {
       sessionTtlDays: SESSION_TTL_DAYS,
+      availablePartnerSlots: NO_PARTNER_ART,
       argon2Params: FAST_ARGON2,
     });
 
@@ -76,6 +80,7 @@ describe('domainServices', () => {
     // Given
     const { accounts, tiles } = domainServices(db, {
       sessionTtlDays: SESSION_TTL_DAYS,
+      availablePartnerSlots: NO_PARTNER_ART,
       argon2Params: FAST_ARGON2,
       enabledModuleIds: ['notes'],
     });
@@ -94,6 +99,7 @@ describe('domainServices', () => {
     // Given
     const { accounts, sessions, tiles } = domainServices(db, {
       sessionTtlDays: 1,
+      availablePartnerSlots: NO_PARTNER_ART,
       argon2Params: FAST_ARGON2,
       now: () => 5_000,
     });
@@ -107,5 +113,23 @@ describe('domainServices', () => {
     expect(account.createdAt).toBe(5_000);
     expect(session.expiresAt).toBe(86_405_000);
     expect(db.prepare('SELECT created_at FROM tiles').get()).toEqual({ created_at: 5_000 });
+  });
+
+  it('should give the accounts the partner slots that have art when the art is passed', async () => {
+    // Given
+    const { accounts } = domainServices(db, {
+      sessionTtlDays: SESSION_TTL_DAYS,
+      availablePartnerSlots: () => [3],
+      argon2Params: FAST_ARGON2,
+    });
+
+    const lee = await accounts.create('lee', TEST_PASSWORD);
+
+    // When
+    accounts.choosePartner(lee.id, 3);
+
+    // Then
+    expect(accounts.availablePartnerSlots()).toEqual([3]);
+    expect(accounts.partnerSlotOf(lee.id)).toBe(3);
   });
 });
