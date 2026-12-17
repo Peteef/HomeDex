@@ -111,12 +111,12 @@ describe('modules API', () => {
 
       expect(before.body).toEqual({
         accounts: [
-          { id: 1, username: 'Ash' },
-          { id: 2, username: 'Misty' },
+          { id: 1, username: 'Ash', partnerSlot: null },
+          { id: 2, username: 'Misty', partnerSlot: null },
         ],
       });
 
-      expect(after.body).toEqual({ accounts: [{ id: 1, username: 'Ash' }] });
+      expect(after.body).toEqual({ accounts: [{ id: 1, username: 'Ash', partnerSlot: null }] });
     });
 
     it("should prefix a module's log lines with its id", async () => {

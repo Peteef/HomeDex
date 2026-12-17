@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import type { RequestHandler } from 'express';
 import { z } from 'zod';
-import type { AccountsService } from '../domain/accounts/index.ts';
+import type { Account, AccountsService } from '../domain/accounts/index.ts';
 import type { SessionService } from '../domain/auth/index.ts';
 import { currentUser } from '../infrastructure/http/auth/currentUser.ts';
 import type { SessionCookies } from '../infrastructure/http/auth/sessionCookie.ts';
@@ -13,6 +13,11 @@ const INVALID_CREDENTIALS_RESPONSE = { error: 'Invalid username or password' };
 const loginSchema = z.object({
   username: z.string().min(1),
   password: z.string().min(1),
+});
+
+const toSignInAccount = ({ username, partnerSlot }: Account) => ({
+  username,
+  partnerSlot,
 });
 
 export interface AuthRoutesOptions {
@@ -64,7 +69,7 @@ export const authRoutes = ({
   });
 
   router.get('/accounts', (_req, res) => {
-    res.json({ accounts: accounts.list().map(({ username }) => ({ username })) });
+    res.json({ accounts: accounts.list().map(toSignInAccount) });
   });
 
   router.get('/me', authenticated, (req, res) => {

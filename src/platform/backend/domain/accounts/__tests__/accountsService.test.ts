@@ -286,4 +286,95 @@ describe('accounts service', () => {
       expect(await codeOf(() => accounts.restore('nobody'))).toBe('not_found');
     });
   });
+
+  describe('partnerSlotOf', () => {
+    it('should give null when the account has no partner', async () => {
+      // Given
+      const lee = await accounts.create('lee', TEST_PASSWORD);
+
+      // When / Then
+      expect(accounts.partnerSlotOf(lee.id)).toBeNull();
+    });
+
+    it('should report an unknown account when the id is missing', async () => {
+      // When / Then
+      expect(await codeOf(() => accounts.partnerSlotOf(99))).toBe('not_found');
+    });
+  });
+
+  describe('choosePartner', () => {
+    it('should store a slot', async () => {
+      // Given
+      const lee = await accounts.create('lee', TEST_PASSWORD);
+      const pat = await accounts.create('pat', TEST_PASSWORD);
+
+      // When
+      accounts.choosePartner(lee.id, 3);
+
+      // Then
+      expect(accounts.partnerSlotOf(lee.id)).toBe(3);
+      expect(accounts.partnerSlotOf(pat.id)).toBeNull();
+    });
+
+    it('should replace a slot', async () => {
+      // Given
+      const lee = await accounts.create('lee', TEST_PASSWORD);
+      accounts.choosePartner(lee.id, 3);
+
+      // When
+      accounts.choosePartner(lee.id, 12);
+
+      // Then
+      expect(accounts.partnerSlotOf(lee.id)).toBe(12);
+    });
+
+    it('should clear it with null', async () => {
+      // Given
+      const lee = await accounts.create('lee', TEST_PASSWORD);
+      accounts.choosePartner(lee.id, 3);
+
+      // When
+      accounts.choosePartner(lee.id, null);
+
+      // Then
+      expect(accounts.partnerSlotOf(lee.id)).toBeNull();
+    });
+
+    it.each([0, 13, 2.5])('should refuse slot %s', async (slot) => {
+      // Given
+      const lee = await accounts.create('lee', TEST_PASSWORD);
+      accounts.choosePartner(lee.id, 3);
+
+      // When
+      const code = await codeOf(() => {
+        accounts.choosePartner(lee.id, slot);
+      });
+
+      // Then
+      expect(code).toBe('invalid');
+      expect(accounts.partnerSlotOf(lee.id)).toBe(3);
+    });
+
+    it('should report an unknown account when the id is missing', async () => {
+      // When / Then
+      expect(
+        await codeOf(() => {
+          accounts.choosePartner(99, 3);
+        }),
+      ).toBe('not_found');
+    });
+
+    it('should keep the partner when the account is archived and restored', async () => {
+      // Given
+      const lee = await accounts.create('lee', TEST_PASSWORD);
+      accounts.choosePartner(lee.id, 3);
+
+      // When
+      accounts.archive('lee');
+      accounts.restore('lee');
+
+      // Then
+      expect(accounts.partnerSlotOf(lee.id)).toBe(3);
+    });
+  });
 });

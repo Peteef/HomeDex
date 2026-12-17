@@ -1,4 +1,5 @@
 import type { Storage } from '../../infrastructure/storage/index.ts';
+import { isPartnerSlot, PARTNER_SLOT_COUNT } from '../../../shared/partners/partnerSlots.ts';
 import { AccountError } from './errors.ts';
 import { lazy } from './internal/lazy.ts';
 import { DEFAULT_ARGON2_PARAMS, hashPassword, verifyPassword } from './internal/password.ts';
@@ -31,6 +32,8 @@ export interface AccountsService {
   archive(username: string): Account;
   restore(username: string): Account;
   authenticate(username: string, password: string): Promise<Account | null>;
+  partnerSlotOf(accountId: number): number | null;
+  choosePartner(accountId: number, slot: number | null): void;
 }
 
 // A validated edit, ready to be written.
@@ -54,6 +57,16 @@ export const accountsService = (
 
     if (!user) {
       throw new AccountError('not_found', `No user named "${username}"`);
+    }
+
+    return user;
+  };
+
+  const requireUserById = (id: number): UserRow => {
+    const user = users.findById(id);
+
+    if (!user) {
+      throw new AccountError('not_found', `No user with id ${String(id)}`);
     }
 
     return user;
@@ -142,6 +155,18 @@ export const accountsService = (
     return user && valid && user.archived_at === null ? toAccount(user) : null;
   };
 
+  const partnerSlotOf = (accountId: number): number | null =>
+    requireUserById(accountId).partner_slot;
+
+  const choosePartner = (accountId: number, slot: number | null): void => {
+    if (slot !== null && !isPartnerSlot(slot)) {
+      throw new AccountError('invalid', `The slot is not from 1 to ${String(PARTNER_SLOT_COUNT)}`);
+    }
+
+    const user = requireUserById(accountId);
+    users.setPartnerSlot(user.id, slot);
+  };
+
   return {
     create,
     list,
@@ -149,5 +174,7 @@ export const accountsService = (
     archive,
     restore,
     authenticate,
+    partnerSlotOf,
+    choosePartner,
   };
 };

@@ -28,6 +28,7 @@ export { textHook } from '../lib/i18n/index.ts';
 export type { Translation } from '../lib/i18n/index.ts';
 export { useCurrentUser } from '../features/auth/index.ts';
 export type { CurrentUser } from '../features/auth/index.ts';
+export { partnerArtUrl } from '../features/partners/index.ts';
 export { ApiError, del, getJson, post, postForJson, put } from '../lib/http/index.ts';
 export { useLiveQuery } from '../lib/live-query/index.ts';
 export { assetUrl, moduleArtUrl } from '../lib/media/index.ts';

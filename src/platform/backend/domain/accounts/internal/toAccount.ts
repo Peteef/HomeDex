@@ -6,4 +6,5 @@ export const toAccount = (row: UserRow): Account => ({
   username: row.username,
   createdAt: row.created_at,
   archivedAt: row.archived_at,
+  partnerSlot: row.partner_slot,
 });

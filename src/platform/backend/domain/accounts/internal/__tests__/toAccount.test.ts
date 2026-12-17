@@ -10,12 +10,37 @@ describe('toAccount', () => {
       password_hash: 'hash',
       created_at: 1_000,
       archived_at: 2_000,
+      partner_slot: null,
     };
 
     // When
     const account = toAccount(row);
 
     // Then
-    expect(account).toEqual({ id: 7, username: 'ash', createdAt: 1_000, archivedAt: 2_000 });
+    expect(account).toEqual({
+      id: 7,
+      username: 'ash',
+      createdAt: 1_000,
+      archivedAt: 2_000,
+      partnerSlot: null,
+    });
+  });
+
+  it('should map the partner slot', () => {
+    // Given
+    const row = {
+      id: 7,
+      username: 'lee',
+      password_hash: 'hash',
+      created_at: 1_000,
+      archived_at: null,
+      partner_slot: 3,
+    };
+
+    // When
+    const account = toAccount(row);
+
+    // Then
+    expect(account.partnerSlot).toBe(3);
   });
 });

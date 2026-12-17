@@ -5,6 +5,7 @@ export interface CurrentUser {
 
 export interface SignInAccount {
   username: string;
+  partnerSlot: number | null;
 }
 
 export interface Credentials {

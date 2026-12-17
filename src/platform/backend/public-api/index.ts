@@ -2,6 +2,7 @@
 export type { CurrentUser } from '../domain/auth/index.ts';
 export type { Logger } from '../infrastructure/logger.ts';
 export type {
+  AccountSummary,
   DevDataContext,
   ModuleContext,
   ModuleDevData,

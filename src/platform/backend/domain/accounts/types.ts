@@ -5,6 +5,7 @@ export interface Account {
   username: string;
   createdAt: number;
   archivedAt: number | null;
+  partnerSlot: number | null;
 }
 
 export interface AccountEdit {

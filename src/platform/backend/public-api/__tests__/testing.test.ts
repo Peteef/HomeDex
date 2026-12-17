@@ -94,8 +94,8 @@ describe('module test kit', () => {
       // Then
       expect(response.body).toEqual({
         accounts: [
-          { id: 1, username: 'Misty' },
-          { id: 2, username: 'Ash' },
+          { id: 1, username: 'Misty', partnerSlot: null },
+          { id: 2, username: 'Ash', partnerSlot: null },
         ],
       });
     });
