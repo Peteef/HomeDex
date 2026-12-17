@@ -185,11 +185,11 @@ describe('userRepository', () => {
       const pat = users.insert('pat', 'hash', 1_000);
 
       // When
-      users.setPartnerSlot(lee.id, 3);
+      users.setPartnerSlot(pat.id, 3);
 
       // Then
-      expect(users.findById(lee.id)?.partner_slot).toBe(3);
-      expect(users.findById(pat.id)?.partner_slot).toBeNull();
+      expect(users.findById(pat.id)?.partner_slot).toBe(3);
+      expect(users.findById(lee.id)?.partner_slot).toBeNull();
     });
 
     it('should clear the slot when given null', () => {

@@ -72,6 +72,16 @@ export const accountsService = (
     return user;
   };
 
+  const requireActiveUserById = (id: number): UserRow => {
+    const user = requireUserById(id);
+
+    if (user.archived_at !== null) {
+      throw new AccountError('archived', `User with id ${String(id)} is archived`);
+    }
+
+    return user;
+  };
+
   const requireActiveUser = (username: string): UserRow => {
     const user = requireUser(username);
 
@@ -156,14 +166,14 @@ export const accountsService = (
   };
 
   const partnerSlotOf = (accountId: number): number | null =>
-    requireUserById(accountId).partner_slot;
+    toAccount(requireUserById(accountId)).partnerSlot;
 
   const choosePartner = (accountId: number, slot: number | null): void => {
     if (slot !== null && !isPartnerSlot(slot)) {
       throw new AccountError('invalid', `The slot is not from 1 to ${String(PARTNER_SLOT_COUNT)}`);
     }
 
-    const user = requireUserById(accountId);
+    const user = requireActiveUserById(accountId);
     users.setPartnerSlot(user.id, slot);
   };
 

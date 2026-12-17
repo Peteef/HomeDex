@@ -62,4 +62,12 @@ describe('006_partner_slot', () => {
     // When / Then
     expect(() => db.exec('UPDATE users SET partner_slot = 0 WHERE id = 1')).toThrow(/CHECK/);
   });
+
+  it('should accept a slot above the count', () => {
+    // Given
+    runMigrations(db, 'platform', dir);
+
+    // When / Then
+    expect(() => db.exec('UPDATE users SET partner_slot = 13 WHERE id = 1')).not.toThrow();
+  });
 });

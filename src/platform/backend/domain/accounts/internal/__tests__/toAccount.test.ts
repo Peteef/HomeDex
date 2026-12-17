@@ -43,4 +43,22 @@ describe('toAccount', () => {
     // Then
     expect(account.partnerSlot).toBe(3);
   });
+
+  it.each([0, 13, 2.5, '3'])('should give no partner when the stored slot is %j', (stored) => {
+    // Given
+    const row = {
+      id: 7,
+      username: 'lee',
+      password_hash: 'hash',
+      created_at: 1_000,
+      archived_at: null,
+      partner_slot: stored as number,
+    };
+
+    // When
+    const account = toAccount(row);
+
+    // Then
+    expect(account.partnerSlot).toBeNull();
+  });
 });
