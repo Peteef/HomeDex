@@ -208,6 +208,7 @@ describe('App', () => {
         'del',
         'getJson',
         'moduleArtUrl',
+        'partnerArtUrl',
         'post',
         'postForJson',
         'put',

@@ -146,7 +146,7 @@ describe('auth API', () => {
   });
 
   describe('accounts', () => {
-    it('should list only the usernames of active accounts in order without a session', async () => {
+    it('should list only the active accounts in order without a session', async () => {
       // Given
       await createTestUser(ctx.db, 'Brock');
       await createTestUser(ctx.db, 'Gary');
@@ -157,7 +157,30 @@ describe('auth API', () => {
 
       // Then
       expect(response.status).toBe(200);
-      expect(response.body).toEqual({ accounts: [{ username: 'Ash' }, { username: 'Brock' }] });
+
+      expect(response.body).toEqual({
+        accounts: [
+          { username: 'Ash', partnerSlot: null },
+          { username: 'Brock', partnerSlot: null },
+        ],
+      });
+    });
+
+    it("should list each account's partner slot", async () => {
+      // Given
+      const lee = await createTestUser(ctx.db, 'Lee');
+      testServices(ctx.db).accounts.choosePartner(lee.id, 3);
+
+      // When
+      const response = await request(ctx.app).get('/api/auth/accounts');
+
+      // Then
+      expect(response.body).toEqual({
+        accounts: [
+          { username: 'Ash', partnerSlot: null },
+          { username: 'Lee', partnerSlot: 3 },
+        ],
+      });
     });
   });
 

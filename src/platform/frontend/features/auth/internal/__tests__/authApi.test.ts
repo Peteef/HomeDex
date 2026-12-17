@@ -37,12 +37,17 @@ describe('auth API', () => {
   });
 
   describe('fetchAccounts', () => {
-    it('should return the accounts the login page offers', async () => {
+    it('should return the accounts the login page offers with their partner slots', async () => {
       // Given
-      fakeApi({ 'GET /api/auth/accounts': accountsList('Brock', 'Misty') });
+      fakeApi({
+        'GET /api/auth/accounts': accountsList('Lee', { username: 'Pat', partnerSlot: 3 }),
+      });
 
       // When / Then
-      expect(await fetchAccounts()).toEqual([{ username: 'Brock' }, { username: 'Misty' }]);
+      expect(await fetchAccounts()).toEqual([
+        { username: 'Lee', partnerSlot: null },
+        { username: 'Pat', partnerSlot: 3 },
+      ]);
     });
   });
 

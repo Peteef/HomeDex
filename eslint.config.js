@@ -222,7 +222,7 @@ export const domainRules = [
 // wires them. Features and libs are used only through their index.ts. Dependencies point one way:
 // components import none of the rest, libs import no features or pages, features import no pages.
 const FRONTEND_DIR = 'src/platform/frontend';
-const FRONTEND_FEATURES = ['auth', 'modules', 'tiles', 'time-of-day'];
+const FRONTEND_FEATURES = ['auth', 'modules', 'partners', 'tiles', 'time-of-day'];
 const FRONTEND_LIBS = ['dev', 'http', 'i18n', 'live-query', 'media', 'notice', 'theme', 'version'];
 
 const SKELETON = [

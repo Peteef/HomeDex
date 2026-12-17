@@ -5,6 +5,12 @@ import type { Logger } from '../logger.ts';
 import type { Storage } from '../storage/index.ts';
 import type { TileBadgeCount } from './tileBadges.ts';
 
+export interface AccountSummary {
+  id: number;
+  username: string;
+  partnerSlot: number | null;
+}
+
 export interface ModuleContext {
   id: string;
   // Mounted at /api/m/<id>, behind the login.
@@ -20,7 +26,7 @@ export interface ModuleContext {
   setTileBadge: (count: TileBadgeCount) => void;
   // The active accounts, sorted by id. Read on every call, so a renamed account has its new name
   // and an archived one drops out at once.
-  accounts: () => CurrentUser[];
+  accounts: () => AccountSummary[];
 }
 
 export type RegisterModule = (ctx: ModuleContext) => void;
