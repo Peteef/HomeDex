@@ -10,7 +10,7 @@ const INVALID_PARTNER_RESPONSE = { error: 'Invalid partner' };
 
 const ACCOUNT_ERROR_STATUSES = { taken: CONFLICT, archived: FORBIDDEN };
 
-const partnerBodySchema = z.object({ slot: z.number().nullable() });
+const partnerBodySchema = z.object({ slot: z.number().int().positive().nullable() });
 
 export interface PartnerRoutesOptions {
   accounts: AccountsService;

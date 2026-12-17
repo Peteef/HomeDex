@@ -225,7 +225,7 @@ Art lives in `assets/`: the scene in `assets/scene/`, a module's art in `assets/
 
 While a module's page is open, the scene shows the module's own `assets/modules/<id>/scene/day/background.webp` or `scene/night/background.webp` for the current theme, when the file exists, and the normal scene otherwise. Give it the same size and layout as the normal scene's backgrounds (1408 × 768 px), so it is cropped and panned the same way.
 
-Partner art is `assets/partners/partner-01.webp` to `partner-12.webp`, one file per partner slot (1 to 12), served at `/media/partners/`. Each file is square, at least 192 × 192 px, with a transparent background.
+The partner art folder `assets/partners/` is the list of partners: each art file there is one partner a user can choose, served at `/media/partners/`. Name a file `partner-NN.webp` in lowercase, with the partner's number in at least two digits (`partner-01.webp`, `partner-12.webp`, `partner-120.webp`); a file with any other name is ignored. Make it square, at least 192 × 192 px, with a transparent background. A new file is offered at once, with no restart. When a file is removed, its partner is shown nowhere, and it comes back with the file.
 
 ### Workflow
 

@@ -2,6 +2,7 @@ import path from 'node:path';
 import type { AccountsService } from '../src/platform/backend/domain/accounts/index.ts';
 import { domainServices } from '../src/platform/backend/domain/services.ts';
 import { loadConfig, loadEnvFile } from '../src/platform/backend/infrastructure/config.ts';
+import { partnerArtSlots } from '../src/platform/backend/infrastructure/partners/partnerArtSlots.ts';
 import { openStorage } from '../src/platform/backend/infrastructure/storage/index.ts';
 
 // A test account for local development, run by `npm run dev` only. Its credentials come from
@@ -55,7 +56,11 @@ const createDevUser = async (credentials: DevUserCredentials): Promise<void> => 
   const db = openStorage(path.resolve(config.DATA_DIR));
 
   try {
-    const { accounts } = domainServices(db, { sessionTtlDays: config.SESSION_TTL_DAYS });
+    const { accounts } = domainServices(db, {
+      sessionTtlDays: config.SESSION_TTL_DAYS,
+      availablePartnerSlots: partnerArtSlots(path.resolve(config.ASSETS_DIR)),
+    });
+
     const result = await ensureDevUser(accounts, credentials);
     const detail = result === 'created' ? 'created' : 'skipped, accounts already exist';
     console.log(`Development test user "${credentials.username}": ${detail}.`);

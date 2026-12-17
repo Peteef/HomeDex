@@ -260,7 +260,7 @@ import manifest from '../../../manifest.ts';
 - Art is optional and decorative. `AssetImage` hides it from screen readers, and anything the user must understand comes as text. The module looks complete without any art file, and art never covers text or controls.
 - A module that handles a missing file in its own way, such as a picker that hides the choices without art, uses `moduleArtUrl` with its own `<img>`.
 - A module gets its own background scene from `scene/day/background.webp` and `scene/night/background.webp` in its folder, the same size as the normal scene (1408 × 768 px): the platform shows them while the module's pages are open, with no module code, and falls back to the normal scene when one is missing.
-- Show an account's partner with `AssetImage` and `partnerArtUrl(slot)` (both from `#platform/frontend`); the backend gets the slot as `partnerSlot` from `ctx.accounts()` (`null` without a partner) and sends it to the page. A module stores no partner of its own.
+- Show an account's partner with `AssetImage` and `partnerArtUrl(slot)` (both from `#platform/frontend`); the backend gets the slot as `partnerSlot` from `ctx.accounts()` (`null` without a partner, or when its art file is gone) and sends it to the page. A module stores no partner of its own.
 
 ## Backend
 

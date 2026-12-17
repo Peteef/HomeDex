@@ -12,6 +12,7 @@ import { ModuleError } from '../src/platform/backend/infrastructure/modules/erro
 import { loadModules } from '../src/platform/backend/infrastructure/modules/loadModules.ts';
 import { migrateModules } from '../src/platform/backend/infrastructure/modules/migrateModules.ts';
 import type { LoadedModule } from '../src/platform/backend/infrastructure/modules/types.ts';
+import { partnerArtSlots } from '../src/platform/backend/infrastructure/partners/partnerArtSlots.ts';
 import {
   MigrationError,
   openStorage,
@@ -121,7 +122,10 @@ const run = async (argv: string[]): Promise<void> => {
     migrateModules(db, loaded);
     const modules = await Promise.all(loaded.map((module) => toDevDataModule(db, module)));
 
-    const { accounts } = domainServices(db, { sessionTtlDays: config.SESSION_TTL_DAYS });
+    const { accounts } = domainServices(db, {
+      sessionTtlDays: config.SESSION_TTL_DAYS,
+      availablePartnerSlots: partnerArtSlots(path.resolve(config.ASSETS_DIR)),
+    });
 
     const commands = devDataCommands(db, {
       modules,

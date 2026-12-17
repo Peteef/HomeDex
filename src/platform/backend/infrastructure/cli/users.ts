@@ -4,6 +4,7 @@ import { AccountError } from '../../domain/accounts/index.ts';
 import { domainServices } from '../../domain/services.ts';
 import { loadConfig, loadEnvFile } from '../config.ts';
 import { ConfigError } from '../errors.ts';
+import { partnerArtSlots } from '../partners/partnerArtSlots.ts';
 import { MigrationError, openStorage } from '../storage/index.ts';
 import { UsageError } from './errors.ts';
 import { terminalPrompts } from './prompt.ts';
@@ -46,7 +47,11 @@ const run = async (argv: string[]): Promise<void> => {
   const db = openStorage(path.resolve(config.DATA_DIR));
 
   try {
-    const { accounts } = domainServices(db, { sessionTtlDays: config.SESSION_TTL_DAYS });
+    const { accounts } = domainServices(db, {
+      sessionTtlDays: config.SESSION_TTL_DAYS,
+      availablePartnerSlots: partnerArtSlots(path.resolve(config.ASSETS_DIR)),
+    });
+
     const { list, create, edit, archive, restore } = userCommands(accounts, terminalPrompts());
 
     switch (command) {
