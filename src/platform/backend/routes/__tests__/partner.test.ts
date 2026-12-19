@@ -12,7 +12,6 @@ import {
 import type { TestApp } from '../../infrastructure/__tests__/helpers.ts';
 
 const PARTNER = '/api/partner';
-const PARTNERS = '/api/partners';
 
 describe('partner API', () => {
   let assetsDir: string;
@@ -20,8 +19,7 @@ describe('partner API', () => {
   let lee: string;
   let pat: string;
 
-  const get = (url: string, cookie: string): request.Test =>
-    request(ctx.app).get(url).set('Cookie', cookie);
+  const get = (cookie: string): request.Test => request(ctx.app).get(PARTNER).set('Cookie', cookie);
 
   const put = (cookie: string, body: string): request.Test =>
     request(ctx.app)
@@ -48,41 +46,15 @@ describe('partner API', () => {
   });
 
   describe('without a session', () => {
-    it.each([
-      ['get', PARTNER],
-      ['put', PARTNER],
-      ['get', PARTNERS],
-    ] as const)('should answer 401 to %s %s', async (method, url) => {
+    it.each(['get', 'put'] as const)('should answer 401 to %s', async (method) => {
       // When
       const response = await request(ctx.app)
-        [method](url)
+        [method](PARTNER)
         .set('Content-Type', 'application/json')
         .send(JSON.stringify({ slot: 3 }));
 
       // Then
       expect(response.status).toBe(401);
-    });
-  });
-
-  describe('GET /api/partners', () => {
-    it('should list the slots that have partner art', async () => {
-      // When
-      const response = await get(PARTNERS, lee);
-
-      // Then
-      expect(response.status).toBe(200);
-      expect(response.body).toEqual({ slots: [3, 12] });
-    });
-
-    it('should list new art without a restart', async () => {
-      // Given
-      fs.writeFileSync(path.join(assetsDir, 'partners', 'partner-05.webp'), '');
-
-      // When
-      const response = await get(PARTNERS, lee);
-
-      // Then
-      expect(response.body).toEqual({ slots: [3, 5, 12] });
     });
   });
 
@@ -92,7 +64,7 @@ describe('partner API', () => {
       await put(lee, JSON.stringify({ slot: 3 }));
 
       // When
-      const response = await get(PARTNER, lee);
+      const response = await get(lee);
 
       // Then
       expect(response.status).toBe(200);
@@ -101,7 +73,7 @@ describe('partner API', () => {
 
     it('should give null when the signed-in user has no partner', async () => {
       // When
-      const response = await get(PARTNER, lee);
+      const response = await get(lee);
 
       // Then
       expect(response.body).toEqual({ slot: null });
@@ -113,12 +85,12 @@ describe('partner API', () => {
 
       // When
       removeArt('partner-03.webp');
-      const withoutArt = await get(PARTNER, lee);
+      const withoutArt = await get(lee);
       fs.writeFileSync(path.join(assetsDir, 'partners', 'partner-03.webp'), '');
 
       // Then
       expect(withoutArt.body).toEqual({ slot: null });
-      expect((await get(PARTNER, lee)).body).toEqual({ slot: 3 });
+      expect((await get(lee)).body).toEqual({ slot: 3 });
     });
   });
 
@@ -129,8 +101,8 @@ describe('partner API', () => {
 
       // Then
       expect(response.status).toBe(204);
-      expect((await get(PARTNER, pat)).body).toEqual({ slot: 3 });
-      expect((await get(PARTNER, lee)).body).toEqual({ slot: null });
+      expect((await get(pat)).body).toEqual({ slot: 3 });
+      expect((await get(lee)).body).toEqual({ slot: null });
     });
 
     it("should clear the signed-in user's partner when the slot is null", async () => {
@@ -142,7 +114,7 @@ describe('partner API', () => {
 
       // Then
       expect(response.status).toBe(204);
-      expect((await get(PARTNER, lee)).body).toEqual({ slot: null });
+      expect((await get(lee)).body).toEqual({ slot: null });
     });
 
     it('should answer 400 for a slot that has no partner art', async () => {
@@ -152,7 +124,7 @@ describe('partner API', () => {
       // Then
       expect(response.status).toBe(400);
       expect(response.body).toEqual({ error: 'There is no partner 5' });
-      expect((await get(PARTNER, lee)).body).toEqual({ slot: null });
+      expect((await get(lee)).body).toEqual({ slot: null });
     });
 
     it.each([
