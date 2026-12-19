@@ -56,7 +56,7 @@ e2e/                   Playwright tests
 tests/                 tests of the repository itself (lint boundaries, module contract, dev proxy, Docker smoke test)
 scripts/               development and CI scripts, left out of the Docker image
 docs/                  releases.md
-assets/                scene and module art, loaded at runtime from ASSETS_DIR
+assets/                scene, module and partner art, loaded at runtime from ASSETS_DIR
 ```
 
 ### Platform and modules
@@ -107,7 +107,7 @@ assets/                scene and module art, loaded at runtime from ASSETS_DIR
 - Functional elements sit in a translucent panel over a layered background scene. Text contrast is at least 4.5:1 on any background, and touch targets are at least 44 pt, from a minimum width and height (`min-h-11 min-w-11`), never from text and padding alone, because the font differs per device.
 - Colors, radii and fonts come from the `@theme` tokens in `index.css` (system fonts only), never raw values such as `bg-white`, so every component follows every theme.
 - The `@theme` tokens are the day theme. Another theme is a `:root[data-theme='<name>']` block in `index.css` that overrides some of them, its name in `Theme` (`lib/theme`) and its art in `sceneLayers.ts`. The time-of-day schedule picks the theme, and the contrast test checks each block.
-- Scene and module art load only from `ASSETS_DIR`; PWA icons live in `public/`. Animation is optional and respects reduced motion.
+- Scene, module and partner art load only from `ASSETS_DIR`; PWA icons live in `public/`. Animation is optional and respects reduced motion.
 - Desktop is the default and has a plain name; a phone-only variant gets the prefix `Mobile` (`TabList` and `MobileTabBar`).
 - Pokémon wording: Dex numbers ("No. 001", the place in the sorted list, not stored) and "Dex" for the tiles; pinned tiles come first, with no name of their own.
 - All UI text lives in TypeScript locale files, one per language: `platform/frontend/locales/` (namespace `platform`) and each module's `frontend/locales/` (namespace = module id). Keys follow the folders, and `common.<kind>` holds only text two or more places share with the same meaning. Read text with `useText('<section>')`; the module guide's Text section shows the layout.
@@ -119,7 +119,7 @@ assets/                scene and module art, loaded at runtime from ASSETS_DIR
 - Never commit user data or secrets: `data/`, `.env`, SQLite files, password hashes, personal links, tokens. Only `.env.example`, with fake values, is committed. Check `git status` before every commit.
 - The repo is public: no absolute local paths, machine names or personal details in files, comments or commit messages. Tests, fixtures and examples use fake data.
 - Accounts come only from the CLI. The development test user is the only automatic account, and the server refuses to start in production when any `DEV_*` variable is set.
-- Without a session, the login page lists active usernames; the session lives in the `HttpOnly` cookie. Keep only the last username and the language in `localStorage`. Tab data goes in `sessionStorage`, which the platform clears at sign-in and sign-out.
+- Without a session, the login page lists active usernames and their partners; the session lives in the `HttpOnly` cookie. Keep only the last username and the language in `localStorage`. Tab data goes in `sessionStorage`, which the platform clears at sign-in and sign-out.
 - No home-made crypto: passwords are salted hashes from a vetted algorithm. Session cookies are `HttpOnly`, `SameSite`, and `Secure` with HTTPS.
 - Dev and prod differ only through configuration. HTTPS-only headers (HSTS, `upgrade-insecure-requests`) follow `COOKIE_SECURE`, because they break plain HTTP in Safari.
 - Nothing is fetched from external sites at runtime; icons come from the built-in set.

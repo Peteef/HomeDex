@@ -1,10 +1,12 @@
 import request from 'supertest';
 import type { Response } from 'supertest';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
+  assetsDirWithPartners,
   createTestApp,
   createTestUser,
   postJson,
+  removeAssetsDir,
   TEST_PASSWORD,
   testServices,
 } from '../../infrastructure/__tests__/helpers.ts';
@@ -146,7 +148,7 @@ describe('auth API', () => {
   });
 
   describe('accounts', () => {
-    it('should list only the usernames of active accounts in order without a session', async () => {
+    it('should list only the active accounts in order without a session', async () => {
       // Given
       await createTestUser(ctx.db, 'Brock');
       await createTestUser(ctx.db, 'Gary');
@@ -157,7 +159,47 @@ describe('auth API', () => {
 
       // Then
       expect(response.status).toBe(200);
-      expect(response.body).toEqual({ accounts: [{ username: 'Ash' }, { username: 'Brock' }] });
+
+      expect(response.body).toEqual({
+        accounts: [
+          { username: 'Ash', partnerSlot: null },
+          { username: 'Brock', partnerSlot: null },
+        ],
+      });
+    });
+
+    describe('with partner art', () => {
+      let assetsDir: string;
+
+      beforeEach(() => {
+        assetsDir = assetsDirWithPartners(3);
+      });
+
+      afterEach(() => {
+        removeAssetsDir(assetsDir);
+      });
+
+      it("should list each account's partner slot while its art exists", async () => {
+        // Given
+        const { app } = createTestApp({}, { db: ctx.db, assetsDir });
+        const lee = await createTestUser(ctx.db, 'Lee');
+        const pat = await createTestUser(ctx.db, 'Pat');
+        const chooser = testServices(ctx.db, () => [3, 5]).accounts;
+        chooser.choosePartner(lee.id, 3);
+        chooser.choosePartner(pat.id, 5);
+
+        // When
+        const response = await request(app).get('/api/auth/accounts');
+
+        // Then
+        expect(response.body).toEqual({
+          accounts: [
+            { username: 'Ash', partnerSlot: null },
+            { username: 'Lee', partnerSlot: 3 },
+            { username: 'Pat', partnerSlot: null },
+          ],
+        });
+      });
     });
   });
 

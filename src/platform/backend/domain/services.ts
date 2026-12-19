@@ -1,5 +1,5 @@
 import { accountsService } from './accounts/index.ts';
-import type { AccountsService, Argon2Params } from './accounts/index.ts';
+import type { AccountsService, Argon2Params, AvailablePartnerSlots } from './accounts/index.ts';
 import { sessionService } from './auth/index.ts';
 import type { SessionService } from './auth/index.ts';
 import { tilesService } from './tiles/index.ts';
@@ -15,6 +15,7 @@ export interface DomainServices {
 
 export interface DomainServicesOptions {
   sessionTtlDays: number;
+  availablePartnerSlots: AvailablePartnerSlots;
   argon2Params?: Argon2Params;
   enabledModuleIds?: readonly string[];
   countOnBadge?: CountOnBadge;
@@ -26,7 +27,14 @@ export interface DomainServicesOptions {
 // them are made here.
 export const domainServices = (
   storage: Storage,
-  { sessionTtlDays, argon2Params, enabledModuleIds = [], countOnBadge, now }: DomainServicesOptions,
+  {
+    sessionTtlDays,
+    availablePartnerSlots,
+    argon2Params,
+    enabledModuleIds = [],
+    countOnBadge,
+    now,
+  }: DomainServicesOptions,
 ): DomainServices => {
   const sessions = sessionService(storage, {
     ttlDays: sessionTtlDays,
@@ -37,6 +45,7 @@ export const domainServices = (
     revokeSessions: (userId) => {
       sessions.revokeAllFor(userId);
     },
+    availablePartnerSlots,
     ...definedProps({ argon2Params, now }),
   });
 

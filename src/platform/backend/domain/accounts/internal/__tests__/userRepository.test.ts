@@ -25,6 +25,7 @@ describe('userRepository', () => {
         password_hash: 'hash-1',
         created_at: 1_000,
         archived_at: null,
+        partner_slot: null,
       });
     });
 
@@ -43,6 +44,28 @@ describe('userRepository', () => {
       expect(() => users.insert('ash', null as unknown as string, 1_000)).toThrow(
         expect.objectContaining({ code: 'SQLITE_CONSTRAINT_NOTNULL' }),
       );
+    });
+  });
+
+  describe('findById', () => {
+    it('should read the partner slot with the user', () => {
+      // Given
+      const { id } = users.insert('lee', 'hash', 1_000);
+      users.setPartnerSlot(id, 3);
+
+      // When
+      const row = users.findById(id);
+
+      // Then
+      expect(row).toMatchObject({ id, username: 'lee', partner_slot: 3 });
+    });
+
+    it('should return undefined when the id is unknown', () => {
+      // When
+      const row = users.findById(99);
+
+      // Then
+      expect(row).toBeUndefined();
     });
   });
 
@@ -152,6 +175,33 @@ describe('userRepository', () => {
 
       // Then
       expect(users.findByUsername('ash')?.archived_at).toBeNull();
+    });
+  });
+
+  describe('setPartnerSlot', () => {
+    it('should store the slot of that user only when given one', () => {
+      // Given
+      const lee = users.insert('lee', 'hash', 1_000);
+      const pat = users.insert('pat', 'hash', 1_000);
+
+      // When
+      users.setPartnerSlot(pat.id, 3);
+
+      // Then
+      expect(users.findById(pat.id)?.partner_slot).toBe(3);
+      expect(users.findById(lee.id)?.partner_slot).toBeNull();
+    });
+
+    it('should clear the slot when given null', () => {
+      // Given
+      const { id } = users.insert('lee', 'hash', 1_000);
+      users.setPartnerSlot(id, 3);
+
+      // When
+      users.setPartnerSlot(id, null);
+
+      // Then
+      expect(users.findById(id)?.partner_slot).toBeNull();
     });
   });
 });

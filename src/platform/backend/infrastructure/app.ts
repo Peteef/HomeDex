@@ -15,6 +15,7 @@ import { dateOf } from './clock/dateOf.ts';
 import { apiErrorHandler } from './http/errorHandler.ts';
 import { requestGuard } from './http/requestGuard.ts';
 import { tileBadges } from './modules/tileBadges.ts';
+import { partnerArtSlots } from './partners/partnerArtSlots.ts';
 import type { LoadedModule } from './modules/types.ts';
 import type { Storage } from './storage/index.ts';
 import { NOT_FOUND } from '../../shared/http/status.ts';
@@ -71,6 +72,7 @@ export const createApp = ({
 
   const { accounts, sessions, tiles } = domainServices(storage, {
     sessionTtlDays: config.SESSION_TTL_DAYS,
+    availablePartnerSlots: partnerArtSlots(assetsDir),
     enabledModuleIds: modules.map(({ manifest }) => manifest.id),
     countOnBadge: badges.countOnBadge,
     now,

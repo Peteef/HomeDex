@@ -214,7 +214,7 @@ e2e/           end-to-end tests
 tests/         tests of the repository itself
 scripts/       development and CI scripts
 docs/          project documentation
-assets/        background and module art, loaded at runtime from ASSETS_DIR
+assets/        background, module and partner art, loaded at runtime from ASSETS_DIR
 ```
 
 Unit tests sit in `__tests__/` folders next to the code they test.
@@ -224,6 +224,8 @@ A module is a folder in `src/modules/` with its own pages, API and data. The pla
 Art lives in `assets/`: the scene in `assets/scene/`, a module's art in `assets/modules/<id>/`. Both are committed, and the Docker build copies `assets/` into the image, so the server shows them with no extra step. The server serves a module's art at `/media/modules/<id>/`.
 
 While a module's page is open, the scene shows the module's own `assets/modules/<id>/scene/day/background.webp` or `scene/night/background.webp` for the current theme, when the file exists, and the normal scene otherwise. Give it the same size and layout as the normal scene's backgrounds (1408 × 768 px), so it is cropped and panned the same way.
+
+The partner art folder `assets/partners/` is the list of partners: each art file there is one partner a user can choose, served at `/media/partners/`. Name a file `partner-NN.webp` in lowercase, with the partner's number in two digits, or more digits only from 100, and no extra leading zeros: `partner-01.webp`, `partner-12.webp`, `partner-120.webp`. Any other name, such as `partner-1.webp`, `partner-001.webp` or `Partner-01.webp`, is ignored. Only regular files count: a folder or a symbolic link is ignored. Make it square, at least 192 × 192 px, with a transparent background. A new file is offered at once, with no restart. When a file is removed, its partner is shown nowhere, and it comes back with the file.
 
 ### Workflow
 

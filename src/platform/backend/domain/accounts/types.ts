@@ -5,9 +5,12 @@ export interface Account {
   username: string;
   createdAt: number;
   archivedAt: number | null;
+  partnerSlot: number | null;
 }
 
 export interface AccountEdit {
   username?: string;
   password?: string;
 }
+
+export type AvailablePartnerSlots = () => readonly number[];

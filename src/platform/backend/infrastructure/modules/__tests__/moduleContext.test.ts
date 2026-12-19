@@ -103,8 +103,8 @@ describe('moduleContext', () => {
 
       // Then
       expect(listed).toEqual([
-        { id: 1, username: 'Misty' },
-        { id: 2, username: 'Ash' },
+        { id: 1, username: 'Misty', partnerSlot: null },
+        { id: 2, username: 'Ash', partnerSlot: null },
       ]);
     });
 
@@ -121,7 +121,7 @@ describe('moduleContext', () => {
       const listed = ctx.accounts();
 
       // Then
-      expect(listed).toEqual([{ id: 2, username: 'Ash' }]);
+      expect(listed).toEqual([{ id: 2, username: 'Ash', partnerSlot: null }]);
     });
 
     it('should pass on the error when the accounts service fails', () => {
@@ -150,8 +150,29 @@ describe('moduleContext', () => {
       await accounts.edit('Misty', { username: 'Brock' });
 
       // Then
-      expect(before).toEqual([{ id: 1, username: 'Misty' }]);
-      expect(ctx.accounts()).toEqual([{ id: 1, username: 'Brock' }]);
+      expect(before).toEqual([{ id: 1, username: 'Misty', partnerSlot: null }]);
+      expect(ctx.accounts()).toEqual([{ id: 1, username: 'Brock', partnerSlot: null }]);
+    });
+
+    it('should give each account its partner slot while its art exists', async () => {
+      // Given
+      const storage = createTestDatabase();
+      let partnerArt = [3, 5];
+      const { accounts } = testServices(storage, () => partnerArt);
+      const lee = await createTestUser(storage, 'Lee');
+      const pat = await createTestUser(storage, 'Pat');
+      accounts.choosePartner(lee.id, 5);
+      accounts.choosePartner(pat.id, 3);
+      const ctx = moduleContext('notes', storage, TODAY, tileBadges(), () => accounts.list());
+
+      // When
+      partnerArt = [3];
+
+      // Then
+      expect(ctx.accounts()).toEqual([
+        { id: 1, username: 'Lee', partnerSlot: null },
+        { id: 2, username: 'Pat', partnerSlot: 3 },
+      ]);
     });
   });
 });

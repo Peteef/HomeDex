@@ -260,6 +260,7 @@ import manifest from '../../../manifest.ts';
 - Art is optional and decorative. `AssetImage` hides it from screen readers, and anything the user must understand comes as text. The module looks complete without any art file, and art never covers text or controls.
 - A module that handles a missing file in its own way, such as a picker that hides the choices without art, uses `moduleArtUrl` with its own `<img>`.
 - A module gets its own background scene from `scene/day/background.webp` and `scene/night/background.webp` in its folder, the same size as the normal scene (1408 × 768 px): the platform shows them while the module's pages are open, with no module code, and falls back to the normal scene when one is missing.
+- Show an account's partner with `AssetImage` and `partnerArtUrl(slot)` (both from `#platform/frontend`); the backend gets the slot as `partnerSlot` from `ctx.accounts()` (`null` without a partner, or when its art file is gone) and sends it to the page. A module stores no partner of its own.
 
 ## Backend
 
@@ -283,7 +284,7 @@ export const register: RegisterModule = ({ router, storage, currentUser, logger 
 | `logger`       | `info`, `warn`, `error`; every line starts with `[<id>]`                                                       |
 | `today`        | `today()` returns today's date as `YYYY-MM-DD` in the household time zone (`TZ`)                               |
 | `setTileBadge` | `setTileBadge((accountId) => count)` shows the count to that user on the module's home tile when it is above 0 |
-| `accounts`     | `accounts()` returns the active accounts as `{ id, username }`, sorted by id                                   |
+| `accounts`     | `accounts()` returns the active accounts as `{ id, username, partnerSlot }`, sorted by id                      |
 
 - Every write request (`POST`, `PUT`, `PATCH`, `DELETE`) must send `Content-Type: application/json`, even without a body, and come from the app's own origin. The platform checks both for all of `/api`. A body larger than the module's limit (100 kB, or the manifest's `requestBodyLimitKb`) answers 413 before the handler runs.
 - An error thrown in a handler becomes a 500 with `{ error: 'Internal error' }` and is logged. Map expected failures (bad input, not found) to their status in the route, with the status codes from `#platform/shared` (`BAD_REQUEST`, `NOT_FOUND`, `CONFLICT`, and `CREATED`, `NO_CONTENT` for success). For a domain error with a `code`, end the router with `router.use(domainErrorHandler(ItemError))` from `#platform/backend`: it answers that class with the status of its code and `{ error: message }`, and passes every other error on. The codes `invalid`, `not_found`, `forbidden` and `conflict` answer 400, 404, 403 and 409; any other code needs a table, such as `domainErrorHandler(TrainerError, { taken: CONFLICT })`, which may also override a default.

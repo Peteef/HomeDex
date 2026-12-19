@@ -18,7 +18,10 @@ describe('useAccounts', () => {
 
     // Then
     await waitFor(() => {
-      expect(result.current.data).toEqual([{ username: 'Brock' }, { username: 'Misty' }]);
+      expect(result.current.data).toEqual([
+        { username: 'Brock', partnerSlot: null },
+        { username: 'Misty', partnerSlot: null },
+      ]);
     });
   });
 
