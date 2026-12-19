@@ -81,6 +81,22 @@ describe('partnerArtSlots', () => {
     expect(slots).toEqual([1]);
   });
 
+  it('should ignore a symbolic link with a partner name', () => {
+    // Given
+    addFiles('partner-01.webp');
+
+    fs.symlinkSync(
+      path.join(partnersDir, 'partner-01.webp'),
+      path.join(partnersDir, 'partner-02.webp'),
+    );
+
+    // When
+    const slots = partnerArtSlots(assetsDir)();
+
+    // Then
+    expect(slots).toEqual([1]);
+  });
+
   it('should read the folder again on every call', () => {
     // Given
     addFiles('partner-01.webp');
@@ -123,5 +139,39 @@ describe('partnerArtSlots', () => {
       'Could not read the partner art folder',
       expect.objectContaining({ code: 'ENOTDIR' }),
     );
+  });
+
+  it('should log an error once while it repeats', () => {
+    // Given
+    const error = vi.spyOn(logger, 'error').mockImplementation(() => undefined);
+    fs.writeFileSync(partnersDir, '');
+    const availableSlots = partnerArtSlots(assetsDir);
+
+    // When
+    availableSlots();
+    availableSlots();
+
+    // Then
+    expect(error).toHaveBeenCalledTimes(1);
+  });
+
+  it('should log the error again when it comes back after a good read', () => {
+    // Given
+    const error = vi.spyOn(logger, 'error').mockImplementation(() => undefined);
+    fs.writeFileSync(partnersDir, '');
+    const availableSlots = partnerArtSlots(assetsDir);
+    availableSlots();
+
+    // When
+    fs.rmSync(partnersDir);
+    addFiles('partner-01.webp');
+    const goodRead = availableSlots();
+    fs.rmSync(partnersDir, { recursive: true });
+    fs.writeFileSync(partnersDir, '');
+    availableSlots();
+
+    // Then
+    expect(goodRead).toEqual([1]);
+    expect(error).toHaveBeenCalledTimes(2);
   });
 });
