@@ -18,6 +18,11 @@ const signInWithForm = async (page: Page, password = E2E_USER.password) => {
   await enterPassword(page, password);
 };
 
+const signOut = async (page: Page) => {
+  await page.getByRole('button', { name: 'Your account' }).click();
+  await page.getByRole('button', { name: 'Sign out' }).click();
+};
+
 const greeting = (page: Page) => page.getByRole('heading', { level: 1, name: E2E_GREETING });
 
 const loginHeading = (page: Page) =>
@@ -74,7 +79,7 @@ test.describe('login', () => {
     await expect(greeting(page)).toBeVisible();
 
     // When
-    await page.getByRole('button', { name: 'Sign out' }).click();
+    await signOut(page);
 
     // Then
     await expect(welcomeBack(page)).toBeVisible();
@@ -89,7 +94,7 @@ test.describe('login', () => {
     // Given
     await page.goto('/login');
     await signInWithForm(page);
-    await page.getByRole('button', { name: 'Sign out' }).click();
+    await signOut(page);
     await expect(welcomeBack(page)).toBeVisible();
 
     // When
@@ -103,7 +108,7 @@ test.describe('login', () => {
     // Given
     await page.goto('/login');
     await signInWithForm(page);
-    await page.getByRole('button', { name: 'Sign out' }).click();
+    await signOut(page);
 
     // When
     await page.getByRole('button', { name: `Not ${E2E_USER.username}? Switch Trainer` }).click();
