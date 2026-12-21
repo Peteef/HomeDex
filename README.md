@@ -18,7 +18,7 @@ HomeDex is a personal project, built for my own household and run on the home ne
 - **Modules:** small built-in apps that live behind a tile. A module's tile can show a count of what needs attention, such as the plants to water today. There are two so far:
   - **Shopping list:** one list shared by the household.
   - **Plant Assistant:** the household's plants, with photos, tags and a summer and a winter watering interval; the plants to water today, with undo and postpone; and a watering calendar.
-- **Partner Pokémon:** the profile button shows your partner, a numbered sprite from the assets folder. Its popup lets you choose another partner or sign out, and the login tiles show each account's partner.
+- **Partner Pokémon:** the profile button shows your partner, a numbered picture from the assets folder, or your initial when you have none. The button's popup lets you choose another partner or sign out, and the login tiles show each account's partner.
 - **Quick-find:** type a few letters and press Enter to open the best match. Case and accents are ignored, so "lodz" finds "Łódź".
 - **Two languages:** English and Polish, chosen per device. Tile titles and descriptions can be written in each language.
 - **At home on every device:** built to feel native on a phone and on a desktop, and installable on the iPhone home screen.
@@ -133,7 +133,7 @@ Settings come from environment variables, read from `.env`; `.env.example` lists
 | `PORT`             | `3000`                            | Port the server listens on                                                                     |
 | `HOST`             | `0.0.0.0`                         | Address to listen on (all interfaces, so phones can connect)                                   |
 | `DATA_DIR`         | `./data`                          | Where HomeDex keeps its data, the SQLite database included                                     |
-| `ASSETS_DIR`       | `./assets`                        | Folder with the background and module art                                                      |
+| `ASSETS_DIR`       | `./assets`                        | Folder with the background, module and partner art                                             |
 
 ## Development
 
