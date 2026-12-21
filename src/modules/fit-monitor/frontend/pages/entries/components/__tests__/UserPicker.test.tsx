@@ -1,11 +1,9 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import i18next from 'i18next';
 import { describe, expect, it, vi } from 'vitest';
-import { ALEX, ROBIN } from '../../../../../shared/__tests__/fixtures.ts';
+import { ALEX, ROBIN, SAM } from '../../../../../shared/__tests__/fixtures.ts';
 import { YOU } from '../../../../features/entries/index.ts';
 import { UserPicker } from '../UserPicker.tsx';
-
-const SAM = { id: 3, username: 'Sam', isYou: false, colour: 3 };
 
 const picker = () => screen.getByRole('combobox', { name: 'Whose entries' });
 

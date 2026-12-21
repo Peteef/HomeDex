@@ -89,7 +89,7 @@ describe('entries routes', () => {
 
       expect(response.body).toEqual({
         today: '2026-06-08',
-        user: { id: 1, username: 'Alex', isYou: true, colour: 1 },
+        user: { id: 1, username: 'Alex', isYou: true, colour: 1, partnerSlot: null },
         entries: [
           { date: '2026-06-08', weightKg: 99.5, note: 'Leg day', changeKg: -0.5 },
           { date: '2026-06-01', weightKg: 100, note: null, changeKg: null },
@@ -125,7 +125,7 @@ describe('entries routes', () => {
 
       expect(response.body).toEqual({
         today: '2026-06-08',
-        user: { id: 2, username: 'Sam', isYou: false, colour: 2 },
+        user: { id: 2, username: 'Sam', isYou: false, colour: 2, partnerSlot: null },
         entries: [{ date: '2026-06-07', weightKg: 64.2, note: null, changeKg: null }],
       });
     });

@@ -14,8 +14,20 @@ export const ROUTES = {
   chart1Y: 'GET /api/m/fit-monitor/chart?period=1Y',
 } as const;
 
-export const ALEX: ShownUser = { id: 1, username: 'Alex', isYou: true, colour: 1 };
-export const ROBIN: ShownUser = { id: 2, username: 'Robin', isYou: false, colour: 2 };
+export const ALEX: ShownUser = {
+  id: 1,
+  username: 'Alex',
+  isYou: true,
+  colour: 1,
+  partnerSlot: null,
+};
+export const ROBIN: ShownUser = {
+  id: 2,
+  username: 'Robin',
+  isYou: false,
+  colour: 2,
+  partnerSlot: null,
+};
 
 export const NEWEST: Entry = {
   date: '2026-12-08',
@@ -40,7 +52,13 @@ export const STATUS: StatusAnswer = {
   reminderDue: false,
 };
 
-export const SAM: ShownUser = { id: 3, username: 'Sam', isYou: false, colour: 3 };
+export const SAM: ShownUser = {
+  id: 3,
+  username: 'Sam',
+  isYou: false,
+  colour: 3,
+  partnerSlot: null,
+};
 
 export const ALEX_STATS: Stats = {
   latest: { date: NEWEST.date, weightKg: 112.4 },

@@ -1,8 +1,8 @@
-import { Button, LoadFailed, LoadingStatus } from '#platform/frontend';
-import { valueIf } from '#platform/shared';
+import { Button, LoadFailed, LoadingStatus, partnerArtUrl } from '#platform/frontend';
+import { applyIfNotNull, valueIf } from '#platform/shared';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
-import type { ChartAnswer, ChartUser } from '../../../shared/api.ts';
+import type { ChartAnswer, ShownUser } from '../../../shared/api.ts';
 import { DEFAULT_PERIOD } from '../../../shared/periods.ts';
 import type { Period } from '../../../shared/periods.ts';
 import { NoWeightsYet } from '../../components/no-weights-yet/NoWeightsYet.tsx';
@@ -21,8 +21,11 @@ import { hasAnyEntry, hasEntriesInPeriod } from './internal/chartUsers.ts';
 
 const LOADING_NEXT_PERIOD_CLASSES = 'opacity-50';
 
-const partnerOf = ({ username, colour }: ChartUser) => (
-  <PartnerMark username={username} colour={colour} />
+const partnerArtOf = ({ partnerSlot }: ShownUser): string | null =>
+  applyIfNotNull(partnerSlot, partnerArtUrl);
+
+const partnerOf = (user: ShownUser) => (
+  <PartnerMark username={user.username} colour={user.colour} src={partnerArtOf(user)} />
 );
 
 export const ChartPage = () => {
@@ -58,7 +61,7 @@ export const ChartPage = () => {
     return (
       <div>
         <WeightChart chart={chart} withTrend={withTrend} />
-        <ChartLegend users={chart.users} />
+        <ChartLegend users={chart.users} partnerArtOf={partnerArtOf} />
       </div>
     );
   };
