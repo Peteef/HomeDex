@@ -1543,6 +1543,9 @@ test.describe('fit monitor partners', () => {
   });
 
   test('should show the initials when the partner art is missing', async ({ page }) => {
+    // Given
+    await stubPartnerArt(page, []);
+
     // When
     await openCardsWithPartners(page);
 
@@ -1550,6 +1553,24 @@ test.describe('fit monitor partners', () => {
     await expect(page.locator('main img[src*="/media/partners/"]')).toHaveCount(0);
 
     await expect(partnerMarks(entryCards(page))).toHaveText(['A', 'K', 'L', 'S']);
+  });
+
+  test('should show the initials of the users whose partner art is missing', async ({ page }) => {
+    // Given
+    await stubPartnerArt(page, [3]);
+
+    // When
+    await openCardsWithPartners(page);
+
+    // Then
+    const alexSprite = entryCards(page).filter({ hasText: 'Alex' }).locator('img');
+    await expect(alexSprite).toHaveAttribute('src', '/media/partners/partner-03.webp');
+    await expect.poll(() => isShown(alexSprite)).toBe(true);
+
+    await expect(partnerMarks(entryCards(page).filter({ hasText: 'Sam' }))).toHaveText('S');
+    await expect(partnerMarks(entryCards(page).filter({ hasText: 'Lee' }))).toHaveText('L');
+    await expect(legendItems(page).filter({ hasText: 'Sam' }).locator('img')).toHaveCount(0);
+    await expect(legendItems(page).filter({ hasText: 'Lee' }).locator('img')).toHaveCount(0);
   });
 
   for (const [time, at] of [

@@ -242,17 +242,20 @@ const CARD_USERS = [...CHART_USERS, LATE_CHART_USER, NEVER_WEIGHED_IN_CHART_USER
 export const stubChartForCards = (page: Page): Promise<void> =>
   routeChart(page, chartOf(CARD_USERS));
 
-const CARD_PARTNER_SLOTS = [3, 7, null, 12, null];
+const CARD_PARTNER_SLOTS: Record<string, number> = { Alex: 3, Sam: 7, Lee: 12 };
 
-export const PARTNER_SLOTS_ON_CHART = CARD_PARTNER_SLOTS.filter((slot) => slot !== null);
+export const PARTNER_SLOTS_ON_CHART = Object.values(CARD_PARTNER_SLOTS);
+
+const cardPartnerSlotOf = (username: string | undefined): number | null =>
+  username === undefined ? null : (CARD_PARTNER_SLOTS[username] ?? null);
 
 export const stubChartWithPartners = (page: Page): Promise<void> =>
   routeChart(
     page,
     chartOf(
-      CARD_USERS.map((user, index) => ({
+      CARD_USERS.map((user) => ({
         ...user,
-        partnerSlot: CARD_PARTNER_SLOTS[index] ?? null,
+        partnerSlot: cardPartnerSlotOf(user.username),
       })),
     ),
   );

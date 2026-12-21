@@ -50,18 +50,25 @@ describe('ChartLegend', () => {
     );
 
     const sprite = imageIn(robin);
-    const hiddenWhileLoading = sprite.classList.contains('invisible');
 
     // When
     fireEvent.load(sprite);
 
     // Then
-    expect(hiddenWhileLoading).toBe(true);
     expect(sprite).not.toHaveClass('invisible');
     expect(alex?.querySelector('img')).toBeNull();
     expect(sprite).toHaveAttribute('src', '/media/partners/partner-03.webp');
     expect(robin?.children[1]).toBe(sprite);
     expect(robin).toHaveTextContent(/^Robin$/);
+  });
+
+  it('should hide the sprite until it loads', () => {
+    // When
+    render(<ChartLegend users={[ROBIN_ON_CHART]} partnerArtOf={artOfRobin} />);
+
+    // Then
+    const [robin] = within(screen.getByRole('list', { name: 'Legend' })).getAllByRole('listitem');
+    expect(imageIn(robin)).toHaveClass('invisible');
   });
 
   it('should keep only the mark when the sprite fails to load', () => {
