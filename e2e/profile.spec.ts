@@ -126,6 +126,26 @@ test.describe('profile', () => {
       await expect(profileButton(page)).toHaveAttribute('aria-expanded', 'false');
     });
 
+    test('should open the picker from the keyboard and give the focus back to the button', async ({
+      page,
+    }) => {
+      // Given
+      await openHome(page);
+      await profileButton(page).focus();
+      await page.keyboard.press('Enter');
+      await popup(page).getByRole('button', { name: 'Choose your partner' }).focus();
+      await page.keyboard.press('Enter');
+      await expect(picker(page)).toBeVisible();
+
+      // When
+      await page.keyboard.press('Escape');
+
+      // Then
+      await expect(picker(page)).toBeHidden();
+      await expect(popup(page)).toBeHidden();
+      await expect(profileButton(page)).toBeFocused();
+    });
+
     test('should close the popup with a click outside it', async ({ page }) => {
       // Given
       await openHome(page);
@@ -205,7 +225,9 @@ test.describe('profile', () => {
       }) => {
         // Given
         await fixClock(page, at);
+        await stubYourPartner(page, SLOTS, 2);
         await openHome(page);
+        await expect(spriteOf(profileButton(page))).toBeVisible();
         await profileButton(page).click();
         await expect(popup(page)).toBeVisible();
         const popupResults = await new AxeBuilder({ page }).analyze();
@@ -226,6 +248,7 @@ test.describe('profile', () => {
     page,
   }) => {
     // Given
+    await stubYourPartner(page, []);
     await openHome(page);
 
     // When
@@ -261,5 +284,51 @@ test.describe('partners at login', () => {
     ).toBeVisible();
 
     await expect(spriteOf(page.locator('main'))).toBeVisible();
+  });
+
+  for (const [time, at] of [
+    ['day', MORNING],
+    ['night', LATE_EVENING],
+  ] as const) {
+    test(`should have no accessibility violations on the login tiles with a partner by ${time}`, async ({
+      page,
+    }) => {
+      // Given
+      await fixClock(page, at);
+      await stubAccountPartner(page, E2E_USER.username, 2);
+      await page.goto('/login');
+      await expect(spriteOf(page.getByRole('button', { name: E2E_USER.username }))).toBeVisible();
+
+      // When
+      const results = await new AxeBuilder({ page }).analyze();
+
+      // Then
+      expect(results.violations).toEqual([]);
+    });
+  }
+});
+
+test.describe('profile against the real API', () => {
+  test.beforeEach(async ({ page }) => {
+    await fixClock(page);
+    await signIn(page);
+  });
+
+  test('should save No partner and close the picker', async ({ page }) => {
+    // Given
+    await openHome(page);
+    await openPicker(page);
+
+    const saved = page.waitForResponse(
+      (response) =>
+        response.url().endsWith('/api/partner') && response.request().method() === 'PUT',
+    );
+
+    // When
+    await picker(page).getByRole('button', { name: 'No partner' }).click();
+
+    // Then
+    expect((await saved).status()).toBe(204);
+    await expect(picker(page)).toBeHidden();
   });
 });
