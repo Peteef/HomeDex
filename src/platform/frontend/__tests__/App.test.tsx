@@ -160,7 +160,7 @@ describe('App', () => {
   });
 
   describe('sign out', () => {
-    it('should sign out and show the login page when the sign-out button is pressed', async () => {
+    it('should sign out and show the login page when Sign out is pressed in the profile popup', async () => {
       // Given
       const api = fakeApi({
         'GET /api/auth/me': signedIn(),
@@ -169,10 +169,10 @@ describe('App', () => {
       });
 
       renderApp('/');
-      const signOut = await screen.findByRole('button', { name: 'Sign out' });
+      fireEvent.click(await screen.findByRole('button', { name: 'Your account' }));
 
       // When
-      fireEvent.click(signOut);
+      fireEvent.click(screen.getByRole('button', { name: 'Sign out', hidden: true }));
 
       // Then
       expect(

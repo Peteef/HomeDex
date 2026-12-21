@@ -15,6 +15,14 @@ Object.assign(HTMLDialogElement.prototype, {
   },
 });
 
+// jsdom has no popover API and keeps every popover hidden, so tests find its content with
+// { hidden: true }. Opening, light dismiss and Escape are checked by the e2e tests.
+Object.assign(HTMLElement.prototype, {
+  hidePopover() {
+    return undefined;
+  },
+});
+
 // jsdom has no matchMedia; tests run as a touch device unless they stub it themselves.
 beforeEach(() => {
   vi.stubGlobal('matchMedia', () => ({ matches: false }));

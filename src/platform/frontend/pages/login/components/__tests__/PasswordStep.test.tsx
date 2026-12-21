@@ -10,6 +10,7 @@ const renderStep = (props: Partial<PasswordStepProps> = {}) => {
   const result = render(
     <PasswordStep
       username="Misty"
+      art={null}
       welcomeBack={false}
       pending={false}
       failure={null}
@@ -139,5 +140,25 @@ describe('PasswordStep', () => {
 
     // Then
     expect(onSwitch).toHaveBeenCalledTimes(1);
+  });
+
+  it('should show the partner of the account', () => {
+    // When
+    const { container } = renderStep({ art: '/media/partners/partner-05.webp' });
+
+    // Then
+    expect(container.querySelector('img')).toHaveAttribute(
+      'src',
+      '/media/partners/partner-05.webp',
+    );
+  });
+
+  it('should show the initial without a partner', () => {
+    // When
+    const { container } = renderStep();
+
+    // Then
+    expect(screen.getByText('M')).toBeInTheDocument();
+    expect(container.querySelector('img')).toBeNull();
   });
 });
