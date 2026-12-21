@@ -8,12 +8,15 @@ import {
   FIT_MONITOR_ENTRIES_PATH,
   FIT_MONITOR_PATH,
   entryOnlyThisTestWrites,
+  PARTNER_SLOTS_ON_CHART,
   saveEntry,
   stubChart,
   stubChartForCards,
+  stubChartWithPartners,
   stubEntries,
   stubOneUserChart,
 } from './fitMonitor.ts';
+import { stubPartnerArt } from './partners.ts';
 import { E2E_GREETING, fixClock, LATE_EVENING, MORNING, signIn } from './session.ts';
 
 const isPhone = (testInfo: TestInfo): boolean => testInfo.project.use.isMobile === true;
@@ -1459,6 +1462,135 @@ test.describe('fit monitor entry cards', () => {
       expect(results.violations).toEqual([]);
 
       await testInfo.attach(`empty entry cards by ${time}.png`, {
+        body: await page.screenshot({ fullPage: true }),
+        contentType: 'image/png',
+      });
+    });
+  }
+});
+
+const partnerMarks = (cards: Locator) => cards.locator('header > [aria-hidden="true"]');
+
+const legendItems = (page: Page) =>
+  page.getByRole('list', { name: 'Legend' }).getByRole('listitem');
+
+const isShown = (image: Locator): Promise<boolean> =>
+  image.evaluate(
+    (element) =>
+      element instanceof HTMLImageElement &&
+      element.complete &&
+      element.naturalWidth > 0 &&
+      getComputedStyle(element).visibility === 'visible',
+  );
+
+const openCardsWithPartners = async (page: Page): Promise<void> => {
+  await stubEntries(page);
+  await stubChartWithPartners(page);
+  await page.goto(FIT_MONITOR_PATH);
+  await expect(entryCards(page)).toHaveCount(4);
+};
+
+const openCardsWithPartnerArt = async (page: Page): Promise<void> => {
+  await stubPartnerArt(page, PARTNER_SLOTS_ON_CHART);
+  await openCardsWithPartners(page);
+
+  for (const sprite of await page.locator('main img[src*="/media/partners/"]').all()) {
+    await expect.poll(() => isShown(sprite)).toBe(true);
+  }
+};
+
+test.describe('fit monitor partners', () => {
+  test.beforeEach(async ({ page }) => {
+    await fixClock(page);
+    await signIn(page);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+  });
+
+  test("should show each user's partner on their card and in the legend", async ({ page }) => {
+    // When
+    await openCardsWithPartnerArt(page);
+
+    // Then
+    await expect(entryCards(page).locator('img')).toHaveCount(3);
+
+    await expect(entryCards(page).filter({ hasText: 'Alex' }).locator('img')).toHaveAttribute(
+      'src',
+      '/media/partners/partner-03.webp',
+    );
+
+    await expect(entryCards(page).filter({ hasText: 'Lee' }).locator('img')).toHaveAttribute(
+      'src',
+      '/media/partners/partner-12.webp',
+    );
+
+    await expect(legendItems(page).filter({ hasText: 'Sam' }).locator('img')).toHaveAttribute(
+      'src',
+      '/media/partners/partner-07.webp',
+    );
+
+    await expect(entryCards(page).filter({ hasText: 'Alex' }).getByRole('button')).toHaveCount(0);
+  });
+
+  test('should show the initial in the ring of a user without a partner', async ({ page }) => {
+    // When
+    await openCardsWithPartnerArt(page);
+
+    // Then
+    const kim = entryCards(page).filter({ hasText: 'Kim' });
+    await expect(kim.locator('img')).toHaveCount(0);
+    await expect(partnerMarks(kim)).toHaveText('K');
+    await expect(legendItems(page).filter({ hasText: 'Kim' }).locator('img')).toHaveCount(0);
+  });
+
+  test('should show the initials when the partner art is missing', async ({ page }) => {
+    // Given
+    await stubPartnerArt(page, []);
+
+    // When
+    await openCardsWithPartners(page);
+
+    // Then
+    await expect(page.locator('main img[src*="/media/partners/"]')).toHaveCount(0);
+
+    await expect(partnerMarks(entryCards(page))).toHaveText(['A', 'K', 'L', 'S']);
+  });
+
+  test('should show the initials of the users whose partner art is missing', async ({ page }) => {
+    // Given
+    await stubPartnerArt(page, [3]);
+
+    // When
+    await openCardsWithPartners(page);
+
+    // Then
+    const alexSprite = entryCards(page).filter({ hasText: 'Alex' }).locator('img');
+    await expect(alexSprite).toHaveAttribute('src', '/media/partners/partner-03.webp');
+    await expect.poll(() => isShown(alexSprite)).toBe(true);
+
+    await expect(partnerMarks(entryCards(page).filter({ hasText: 'Sam' }))).toHaveText('S');
+    await expect(partnerMarks(entryCards(page).filter({ hasText: 'Lee' }))).toHaveText('L');
+    await expect(legendItems(page).filter({ hasText: 'Sam' }).locator('img')).toHaveCount(0);
+    await expect(legendItems(page).filter({ hasText: 'Lee' }).locator('img')).toHaveCount(0);
+  });
+
+  for (const [time, at] of [
+    ['day', MORNING],
+    ['night', LATE_EVENING],
+  ] as const) {
+    test(`should have no accessibility or colour contrast violations with partners by ${time}`, async ({
+      page,
+    }, testInfo) => {
+      // Given
+      await fixClock(page, at);
+      await openCardsWithPartnerArt(page);
+
+      // When
+      const results = await new AxeBuilder({ page }).analyze();
+
+      // Then
+      expect(results.violations).toEqual([]);
+
+      await testInfo.attach(`cards and legend with partners by ${time}.png`, {
         body: await page.screenshot({ fullPage: true }),
         contentType: 'image/png',
       });

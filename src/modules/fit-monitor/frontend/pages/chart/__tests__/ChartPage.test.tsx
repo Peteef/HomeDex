@@ -39,6 +39,18 @@ const renderPage = (routes: Parameters<typeof fakeApi>[0] = { [ROUTES.chart3M]: 
 const periodButton = (name: string) =>
   within(screen.getByRole('group', { name: 'Period' })).getByRole('button', { name });
 
+const ROBIN_WITH_PARTNER = { ...ROBIN_ON_CHART, partnerSlot: 7 };
+
+const WITH_PARTNERS: ChartAnswer = {
+  ...CHART,
+  users: [{ ...ALEX_ON_CHART, partnerSlot: 3 }, ROBIN_WITH_PARTNER],
+};
+
+const ROBIN_ONLY_WITH_PARTNER: ChartAnswer = {
+  ...CHART,
+  users: [ALEX_ON_CHART, ROBIN_WITH_PARTNER],
+};
+
 const NOBODY_WEIGHED_IN: ChartAnswer = { ...CHART, users: [SAM_WITHOUT_ENTRIES] };
 
 const NOTHING_IN_PERIOD: ChartAnswer = {
@@ -146,6 +158,48 @@ describe('ChartPage', () => {
       'border-color: var(--color-dex-series-1);',
       'border-color: var(--color-dex-series-2);',
     ]);
+  });
+
+  it("should give every card its user's partner sprite", async () => {
+    // Given
+    renderPage({ [ROUTES.chart3M]: ok(ROBIN_ONLY_WITH_PARTNER) });
+
+    // When
+    const cards = await screen.findByRole('list', { name: 'Statistics' });
+
+    // Then
+    const [alex, robin] = within(cards).getAllByRole('listitem');
+    expect(alex?.querySelector('img')).toBeNull();
+    expect(robin?.querySelector('img')).toHaveAttribute('src', '/media/partners/partner-07.webp');
+  });
+
+  it('should show the partner sprites in the legend', async () => {
+    // Given
+    renderPage({ [ROUTES.chart3M]: ok(ROBIN_ONLY_WITH_PARTNER) });
+
+    // When
+    const legend = await screen.findByRole('list', { name: 'Legend' });
+
+    // Then
+    const [alex, robin] = within(legend).getAllByRole('listitem');
+    expect(alex?.querySelector('img')).toBeNull();
+    expect(robin?.querySelector('img')).toHaveAttribute('src', '/media/partners/partner-07.webp');
+  });
+
+  it('should give your own card the plain mark', async () => {
+    // Given
+    renderPage({ [ROUTES.chart3M]: ok(WITH_PARTNERS) });
+
+    // When
+    const cards = await screen.findByRole('list', { name: 'Statistics' });
+
+    // Then
+    const [yours] = within(cards).getAllByRole('listitem');
+    const mark = yours?.querySelector('[aria-hidden="true"]');
+    expect(within(cards).queryByRole('button')).not.toBeInTheDocument();
+    expect(mark).toHaveTextContent(/^A$/);
+    expect(mark?.querySelector('img')).toHaveAttribute('src', '/media/partners/partner-03.webp');
+    expect(mark?.querySelector('svg')).toBeNull();
   });
 
   it('should show the change over the period of the answer on the cards', async () => {

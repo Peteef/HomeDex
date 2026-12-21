@@ -5,6 +5,7 @@ export interface ShownUser {
   username: string;
   isYou: boolean;
   colour: number;
+  partnerSlot: number | null;
 }
 
 export interface Entry {

@@ -1,13 +1,14 @@
+import type { AccountSummary } from '#platform/backend';
 import { describe, expect, it } from 'vitest';
 import { UserError } from '../errors.ts';
 import { usersService } from '../usersService.ts';
 
-const ALEX = { id: 1, username: 'Alex' };
-const SAM = { id: 2, username: 'Sam' };
-const ROBIN = { id: 4, username: 'Robin' };
+const ALEX: AccountSummary = { id: 1, username: 'Alex', partnerSlot: null };
+const SAM: AccountSummary = { id: 2, username: 'Sam', partnerSlot: null };
+const ROBIN: AccountSummary = { id: 4, username: 'Robin', partnerSlot: null };
 
 const accountsOf =
-  (...accounts: { id: number; username: string }[]) =>
+  (...accounts: AccountSummary[]) =>
   () =>
     accounts;
 
@@ -19,6 +20,7 @@ const manyAccounts = (count: number) =>
   Array.from({ length: count }, (_, index) => ({
     id: index + 1,
     username: `User ${String(index + 1)}`,
+    partnerSlot: null,
   }));
 
 describe('usersService', () => {
@@ -32,8 +34,8 @@ describe('usersService', () => {
 
       // When / Then
       expect(users.shown(ROBIN.id)).toEqual([
-        { id: 2, username: 'Sam', isYou: false, colour: 2 },
-        { id: 4, username: 'Robin', isYou: true, colour: 3 },
+        { id: 2, username: 'Sam', isYou: false, colour: 2, partnerSlot: null },
+        { id: 4, username: 'Robin', isYou: true, colour: 3, partnerSlot: null },
       ]);
     });
 
@@ -45,7 +47,9 @@ describe('usersService', () => {
       });
 
       // When / Then
-      expect(users.shown(ALEX.id)).toEqual([{ id: 1, username: 'Alex', isYou: true, colour: 1 }]);
+      expect(users.shown(ALEX.id)).toEqual([
+        { id: 1, username: 'Alex', isYou: true, colour: 1, partnerSlot: null },
+      ]);
     });
 
     it('should leave out an account without entries', () => {
@@ -101,10 +105,24 @@ describe('usersService', () => {
       // Given
       let accounts = [ALEX];
       const users = usersService({ accounts: () => accounts, entries: withEntriesOf() });
-      accounts = [{ id: 1, username: 'Alexis' }];
+      accounts = [{ ...ALEX, username: 'Alexis' }];
 
       // When / Then
       expect(users.shown(ALEX.id).map(({ username }) => username)).toEqual(['Alexis']);
+    });
+
+    it('should give each shown user their partner slot', () => {
+      // Given
+      const users = usersService({
+        accounts: accountsOf({ ...ALEX, partnerSlot: 3 }, { ...SAM, partnerSlot: 12 }),
+        entries: withEntriesOf(SAM.id),
+      });
+
+      // When / Then
+      expect(users.shown(ALEX.id)).toMatchObject([
+        { id: 1, partnerSlot: 3 },
+        { id: 2, partnerSlot: 12 },
+      ]);
     });
   });
 
@@ -122,6 +140,7 @@ describe('usersService', () => {
         username: 'Sam',
         isYou: false,
         colour: 2,
+        partnerSlot: null,
       });
     });
 
@@ -135,6 +154,7 @@ describe('usersService', () => {
         username: 'Alex',
         isYou: true,
         colour: 1,
+        partnerSlot: null,
       });
     });
 

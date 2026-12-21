@@ -1,4 +1,5 @@
 import path from 'node:path';
+import type { AccountSummary } from '#platform/backend';
 import { moduleTestStorage } from '#platform/backend/testing';
 import { describe, expect, it } from 'vitest';
 import { entriesService } from '../../entries/index.ts';
@@ -8,9 +9,9 @@ import { ChartError } from '../errors.ts';
 
 const MODULE_DIR = path.resolve(import.meta.dirname, '../../../..');
 const TODAY = '2026-07-02';
-const ALEX = { id: 1, username: 'Alex' };
-const SAM = { id: 2, username: 'Sam' };
-const ROBIN = { id: 3, username: 'Robin' };
+const ALEX: AccountSummary = { id: 1, username: 'Alex', partnerSlot: null };
+const SAM: AccountSummary = { id: 2, username: 'Sam', partnerSlot: null };
+const ROBIN: AccountSummary = { id: 3, username: 'Robin', partnerSlot: null };
 
 const newService = ({ today = TODAY, accounts = [ALEX, SAM, ROBIN] } = {}) => {
   let day = today;
@@ -45,8 +46,29 @@ describe('chartService', () => {
 
       // Then
       expect(answer.users).toMatchObject([
-        { id: 2, username: 'Sam', isYou: false, colour: 2 },
-        { id: 3, username: 'Robin', isYou: true, colour: 3 },
+        { id: 2, username: 'Sam', isYou: false, colour: 2, partnerSlot: null },
+        { id: 3, username: 'Robin', isYou: true, colour: 3, partnerSlot: null },
+      ]);
+    });
+
+    it('should give each chart user their partner slot', () => {
+      // Given
+      const { chart, add } = newService({
+        accounts: [
+          { ...ALEX, partnerSlot: 3 },
+          { ...SAM, partnerSlot: 12 },
+        ],
+      });
+
+      add(SAM.id, '2026-07-01', 64.2);
+
+      // When
+      const answer = chart.chart(ALEX.id, '1M');
+
+      // Then
+      expect(answer.users).toMatchObject([
+        { id: 1, partnerSlot: 3 },
+        { id: 2, partnerSlot: 12 },
       ]);
     });
 
@@ -104,6 +126,7 @@ describe('chartService', () => {
         username: 'Alex',
         isYou: true,
         colour: 1,
+        partnerSlot: null,
         entries: [
           { date: '2026-12-01', weightKg: 100, note: 'Leg day', changeKg: null },
           { date: '2026-12-08', weightKg: 99, note: null, changeKg: -1 },

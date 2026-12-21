@@ -1,4 +1,4 @@
-import type { CurrentUser } from '#platform/backend';
+import type { AccountSummary } from '#platform/backend';
 import type { ShownUser } from '../../../shared/api.ts';
 import type { EntriesService } from '../entries/index.ts';
 import { userNotShown } from './errors.ts';
@@ -11,7 +11,7 @@ export interface UsersService {
 }
 
 export interface UsersServiceOptions {
-  accounts: () => CurrentUser[];
+  accounts: () => AccountSummary[];
   entries: Pick<EntriesService, 'accountIdsHavingEntries'>;
 }
 
@@ -24,11 +24,12 @@ export const usersService = ({ accounts, entries }: UsersServiceOptions): UsersS
     // Colours are numbered before the filter, by the place among all active accounts, so a user
     // keeps the colour when others add or delete entries.
     return accounts()
-      .map(({ id, username }, index) => ({
+      .map(({ id, username, partnerSlot }, index) => ({
         id,
         username,
         isYou: id === viewerId,
         colour: colourAt(index),
+        partnerSlot,
       }))
       .filter((user) => user.isYou || withEntries.has(user.id));
   };

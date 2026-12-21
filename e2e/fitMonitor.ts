@@ -9,8 +9,14 @@ const TODAY = '2026-12-08';
 const OTHER_USER_ID = 2;
 
 export const SAMPLE_USERS = [
-  { id: 1, username: E2E_USER.username, isYou: true, colour: 1 },
-  { id: OTHER_USER_ID, username: E2E_SECOND_USER.username, isYou: false, colour: 2 },
+  { id: 1, username: E2E_USER.username, isYou: true, colour: 1, partnerSlot: null },
+  {
+    id: OTHER_USER_ID,
+    username: E2E_SECOND_USER.username,
+    isYou: false,
+    colour: 2,
+    partnerSlot: null,
+  },
 ];
 
 export const SAMPLE_ENTRIES = [
@@ -115,6 +121,7 @@ const chartUser = (index: number, weights: ChartWeight[]) => ({
   username: CHART_USER_NAMES[index],
   isYou: index === 0,
   colour: index + 1,
+  partnerSlot: null,
   entries: weights.map(([date, weightKg, note], position) => ({
     date,
     weightKg,
@@ -230,8 +237,28 @@ const routeChart = async (page: Page, chartFor: (period: string) => object): Pro
 
 export const stubChart = (page: Page): Promise<void> => routeChart(page, chartOf(CHART_USERS));
 
+const CARD_USERS = [...CHART_USERS, LATE_CHART_USER, NEVER_WEIGHED_IN_CHART_USER];
+
 export const stubChartForCards = (page: Page): Promise<void> =>
-  routeChart(page, chartOf([...CHART_USERS, LATE_CHART_USER, NEVER_WEIGHED_IN_CHART_USER]));
+  routeChart(page, chartOf(CARD_USERS));
+
+const CARD_PARTNER_SLOTS: Record<string, number> = { Alex: 3, Sam: 7, Lee: 12 };
+
+export const PARTNER_SLOTS_ON_CHART = Object.values(CARD_PARTNER_SLOTS);
+
+const cardPartnerSlotOf = (username: string | undefined): number | null =>
+  username === undefined ? null : (CARD_PARTNER_SLOTS[username] ?? null);
+
+export const stubChartWithPartners = (page: Page): Promise<void> =>
+  routeChart(
+    page,
+    chartOf(
+      CARD_USERS.map((user) => ({
+        ...user,
+        partnerSlot: cardPartnerSlotOf(user.username),
+      })),
+    ),
+  );
 
 export interface StubbedPeriod {
   key: string;

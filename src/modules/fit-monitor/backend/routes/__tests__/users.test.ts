@@ -58,8 +58,8 @@ describe('users routes', () => {
 
       expect(response.body).toEqual({
         users: [
-          { id: 2, username: 'Sam', isYou: false, colour: 2 },
-          { id: 3, username: 'Robin', isYou: true, colour: 3 },
+          { id: 2, username: 'Sam', isYou: false, colour: 2, partnerSlot: null },
+          { id: 3, username: 'Robin', isYou: true, colour: 3, partnerSlot: null },
         ],
       });
     });
