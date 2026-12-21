@@ -1,8 +1,13 @@
 import { Trans } from 'react-i18next';
 import { Avatar } from '../../../components/avatar/Avatar.tsx';
 
+export interface AccountTile {
+  username: string;
+  art: string | null;
+}
+
 export interface AccountTilesProps {
-  usernames: string[];
+  accounts: AccountTile[];
   onPick: (username: string) => void;
 }
 
@@ -11,8 +16,8 @@ const CREATE_ACCOUNT_COMMAND = 'npm run users -- create';
 const TILE_CLASSES =
   'border-dex-line bg-dex-card hover:bg-dex-surface focus-visible:outline-dex-ink flex w-full flex-col items-center gap-2 rounded-2xl border p-4 transition-colors focus-visible:outline-3 focus-visible:outline-offset-2';
 
-export const AccountTiles = ({ usernames, onPick }: AccountTilesProps) =>
-  usernames.length === 0 ? (
+export const AccountTiles = ({ accounts, onPick }: AccountTilesProps) =>
+  accounts.length === 0 ? (
     <p className="text-dex-ink-muted text-base">
       <Trans
         i18nKey="login.picker.empty"
@@ -22,7 +27,7 @@ export const AccountTiles = ({ usernames, onPick }: AccountTilesProps) =>
     </p>
   ) : (
     <ul className="flex flex-wrap justify-center gap-3">
-      {usernames.map((username) => (
+      {accounts.map(({ username, art }) => (
         <li key={username} className="w-36">
           <button
             type="button"
@@ -31,7 +36,7 @@ export const AccountTiles = ({ usernames, onPick }: AccountTilesProps) =>
               onPick(username);
             }}
           >
-            <Avatar name={username} />
+            <Avatar name={username} art={art} />
             <span className="text-dex-ink w-full text-base leading-tight font-extrabold break-words">
               {username}
             </span>

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { applyIfNotNull } from '../../../shared/objects/applyIfNotNull.ts';
 import { Navigate, useLocation } from 'react-router';
 import {
   forgetAccount,
@@ -8,13 +9,21 @@ import {
   useLogin,
   useSession,
 } from '../../features/auth/index.ts';
+import type { SignInAccount } from '../../features/auth/index.ts';
+import { partnerArtUrl } from '../../features/partners/index.ts';
 import { LanguageSelect } from '../../components/language-select/LanguageSelect.tsx';
 import { Panel } from '../../components/panel/Panel.tsx';
 import { Wordmark } from '../../components/wordmark/Wordmark.tsx';
 import { useLanguage, useText } from '../../lib/i18n/index.ts';
 import { AccountPicker } from './components/AccountPicker.tsx';
+import type { AccountTile } from './components/AccountTiles.tsx';
 import { PasswordStep } from './components/PasswordStep.tsx';
 import { loginFailure } from './internal/loginMessages.ts';
+
+const toTile = ({ username, partnerSlot }: SignInAccount): AccountTile => ({
+  username,
+  art: applyIfNotNull(partnerSlot, partnerArtUrl),
+});
 
 export const LoginPage = () => {
   const errors = useText('login.errors');
@@ -30,7 +39,8 @@ export const LoginPage = () => {
     return <Navigate to={redirectTarget(location.state)} replace />;
   }
 
-  const usernames = accounts.data?.map(({ username }) => username);
+  const tiles = accounts.data?.map(toTile);
+  const usernames = tiles?.map(({ username }) => username);
   const rememberedStillExists = remembered !== null && (usernames?.includes(remembered) ?? false);
   const welcomeBack = picked === null && rememberedStillExists;
   const chosen = picked ?? (rememberedStillExists ? remembered : null);
@@ -57,6 +67,7 @@ export const LoginPage = () => {
         <PasswordStep
           key={chosen}
           username={chosen}
+          art={tiles?.find(({ username }) => username === chosen)?.art ?? null}
           welcomeBack={welcomeBack}
           pending={login.isPending}
           failure={login.isError ? errors[loginFailure(login.error)] : null}
@@ -65,7 +76,7 @@ export const LoginPage = () => {
         />
       ) : (
         <AccountPicker
-          usernames={usernames}
+          accounts={tiles}
           failed={accounts.isError}
           onRetry={() => {
             void accounts.refetch();
