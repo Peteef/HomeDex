@@ -6,7 +6,7 @@ import { LanguageSelect } from '../../components/language-select/LanguageSelect.
 import { Panel } from '../../components/panel/Panel.tsx';
 import { TextInput } from '../../components/text-input/TextInput.tsx';
 import { Wordmark } from '../../components/wordmark/Wordmark.tsx';
-import { useCurrentUser, useLogout } from '../../features/auth/index.ts';
+import { useCurrentUser } from '../../features/auth/index.ts';
 import { partnerArtUrl } from '../../features/partners/index.ts';
 import { displayText, sortTiles, useTiles, useTogglePin } from '../../features/tiles/index.ts';
 import type { Tile } from '../../features/tiles/index.ts';
@@ -60,7 +60,6 @@ export const HomePage = () => {
   const { partOfDay } = useTimeOfDay();
   const { username } = useCurrentUser();
   const { language, languages, change } = useLanguage();
-  const logout = useLogout();
   const profile = useProfileMenu();
   const menuId = useId();
   const yourArt = applyIfNotNull(profile.yourSlot ?? null, partnerArtUrl);
@@ -164,15 +163,13 @@ export const HomePage = () => {
       <TileDialog {...editor.dialog} />
       <ProfileMenu
         id={menuId}
-        onToggle={profile.setMenuOpen}
+        onToggle={profile.followMenu}
         username={username}
         art={yourArt}
-        signingOut={logout.isPending}
-        signOutFailed={logout.isError}
+        signingOut={profile.signingOut}
+        signOutFailed={profile.signOutFailed}
         onChoosePartner={profile.openPicker}
-        onSignOut={() => {
-          logout.mutate();
-        }}
+        onSignOut={profile.signOut}
       />
       <PartnerPicker
         open={profile.pickerOpen}

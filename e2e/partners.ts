@@ -43,8 +43,9 @@ export const stubPartnerArt = async (page: Page, slots: number[]): Promise<void>
   });
 };
 
-// All projects sign in as the same e2e users at once, so a test must not save a partner on the
-// server. The PUT is answered here and the choice stays in this page.
+// All projects sign in as the same e2e users at once, so a test must not save a slot on the server:
+// the PUT is answered here and the choice stays in this page. Only "No partner" is saved for real,
+// because every e2e user already has it.
 export const stubYourPartner = async (
   page: Page,
   slots: number[],
