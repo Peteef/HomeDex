@@ -8,7 +8,6 @@ export const useProfileMenu = () => {
 
   const openPicker = (): void => {
     choosePartner.reset();
-    setMenuOpen(false);
     setPickerOpen(true);
   };
 
