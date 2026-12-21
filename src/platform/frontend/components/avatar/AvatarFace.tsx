@@ -18,17 +18,14 @@ const COLOURS = [
 ];
 
 const FALLBACK_INITIAL = '?';
-const HASH_MULTIPLIER = 31;
 
 const colourOf = (name: string): string => {
-  const lower = name.toLowerCase();
-  let hash = 0;
+  const codeSum = name
+    .toLowerCase()
+    .split('')
+    .reduce((sum, unit) => sum + unit.charCodeAt(0), 0);
 
-  for (let index = 0; index < lower.length; index++) {
-    hash = (hash * HASH_MULTIPLIER + lower.charCodeAt(index)) % COLOURS.length;
-  }
-
-  return COLOURS[hash] ?? '';
+  return COLOURS[codeSum % COLOURS.length] ?? '';
 };
 
 const firstGrapheme = (text: string): string | undefined => {
