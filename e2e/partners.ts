@@ -43,8 +43,8 @@ export const stubPartnerArt = async (page: Page, slots: number[]): Promise<void>
   });
 };
 
-// Every project signs in as the same e2e users at once, so a test that changes a partner keeps the
-// choice in its own page.
+// All projects sign in as the same e2e users at once, so a test must not save a partner on the
+// server. The PUT is answered here and the choice stays in this page.
 export const stubYourPartner = async (
   page: Page,
   slots: number[],
