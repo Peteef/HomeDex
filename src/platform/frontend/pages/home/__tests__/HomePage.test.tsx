@@ -517,14 +517,16 @@ describe('HomePage', () => {
 
     it('should show your initial when your partner cannot be read', async () => {
       // Given
-      const api = await openHomeWithPartner(2, { 'GET /api/partner': status(500) });
+      await openHomeWithPartner(2, { 'GET /api/partner': status(500) });
 
       // When
-      await waitFor(() => {
-        expect(api.callsTo('GET /api/partner').length).toBeGreaterThan(1);
-      });
+      const picker = openPicker();
 
       // Then
+      expect(await within(picker).findByRole('alert')).toHaveTextContent(
+        "Can't load the partners.",
+      );
+
       expect(profileButton()).toHaveTextContent('M');
       expect(spriteOn(profileButton())).toBeUndefined();
     });
@@ -601,6 +603,29 @@ describe('HomePage', () => {
       );
 
       expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument();
+    });
+
+    it('should drop the sign-out failure when the popup opens again', async () => {
+      // Given
+      await openHomeWithPartner(null, { 'POST /api/auth/logout': status(500) });
+      fireEvent.click(screen.getByRole('button', { name: 'Sign out', hidden: true }));
+      await screen.findByRole('alert', { hidden: true });
+      const popup = document.querySelector('[popover]');
+
+      if (popup === null) {
+        throw new Error('The profile popup did not render');
+      }
+
+      // When
+      fireEvent(
+        popup,
+        Object.assign(new Event('toggle'), { oldState: 'closed', newState: 'open' }),
+      );
+
+      // Then
+      await waitFor(() => {
+        expect(screen.queryByRole('alert', { hidden: true })).not.toBeInTheDocument();
+      });
     });
   });
 });

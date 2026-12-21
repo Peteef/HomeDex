@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useLogout } from '../../../features/auth/index.ts';
 import {
   useChoosePartner,
   usePartnerSlots,
@@ -9,10 +10,23 @@ export const useProfileMenu = () => {
   const yourPartner = useYourPartner();
   const partnerSlots = usePartnerSlots();
   const choosePartner = useChoosePartner();
+  const logout = useLogout();
   const [menuOpen, setMenuOpen] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
   const partnerUnknown = yourPartner.isError && yourPartner.data === undefined;
   const slotsUnknown = partnerSlots.isError && partnerSlots.data === undefined;
+
+  const followMenu = (open: boolean): void => {
+    if (open) {
+      logout.reset();
+    }
+
+    setMenuOpen(open);
+  };
+
+  const signOut = (): void => {
+    logout.mutate();
+  };
 
   const openPicker = (): void => {
     choosePartner.reset();
@@ -45,7 +59,10 @@ export const useProfileMenu = () => {
     loadFailed: partnerUnknown || slotsUnknown,
     retryLoad,
     menuOpen,
-    setMenuOpen,
+    followMenu,
+    signOut,
+    signingOut: logout.isPending,
+    signOutFailed: logout.isError,
     pickerOpen,
     openPicker,
     closePicker: closePickerUnlessSaving,

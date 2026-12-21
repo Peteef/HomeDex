@@ -35,6 +35,9 @@ const openPicker = (menu: ReturnType<typeof renderMenu>) => {
 
 describe('useProfileMenu', () => {
   it('should start with the popup and the picker closed', () => {
+    // Given
+    withPartnerApi(status(204));
+
     // When
     const menu = renderMenu();
 
@@ -45,17 +48,18 @@ describe('useProfileMenu', () => {
 
   it('should follow the popup as it opens and closes', () => {
     // Given
+    withPartnerApi(status(204));
     const menu = renderMenu();
 
     act(() => {
-      menu.current.setMenuOpen(true);
+      menu.current.followMenu(true);
     });
 
     const openedState = menu.current.menuOpen;
 
     // When
     act(() => {
-      menu.current.setMenuOpen(false);
+      menu.current.followMenu(false);
     });
 
     // Then
@@ -245,5 +249,58 @@ describe('useProfileMenu', () => {
     });
 
     expect(menu.current.loadFailed).toBe(false);
+  });
+
+  it('should sign out', async () => {
+    // Given
+    const api = fakeApi({
+      'GET /api/partner': ok({ slot: null }),
+      'GET /api/partners': ok({ slots: [] }),
+      'POST /api/auth/logout': status(204),
+    });
+
+    const menu = renderMenu();
+
+    // When
+    act(() => {
+      menu.current.signOut();
+    });
+
+    // Then
+    await waitFor(() => {
+      expect(api.callsTo('POST /api/auth/logout')).toHaveLength(1);
+    });
+  });
+
+  it('should forget a failed sign-out when the popup opens again', async () => {
+    // Given
+    fakeApi({
+      'GET /api/partner': ok({ slot: null }),
+      'GET /api/partners': ok({ slots: [] }),
+      'POST /api/auth/logout': status(500),
+    });
+
+    const menu = renderMenu();
+
+    act(() => {
+      menu.current.followMenu(true);
+      menu.current.signOut();
+    });
+
+    await waitFor(() => {
+      expect(menu.current.signOutFailed).toBe(true);
+    });
+
+    act(() => {
+      menu.current.followMenu(false);
+    });
+
+    // When
+    act(() => {
+      menu.current.followMenu(true);
+    });
+
+    // Then
+    expect(menu.current.signOutFailed).toBe(false);
   });
 });

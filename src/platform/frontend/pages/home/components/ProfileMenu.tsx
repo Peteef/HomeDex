@@ -1,9 +1,9 @@
 import { useRef } from 'react';
 import type { ToggleEvent } from 'react';
 import { classNames } from '../../../components/classNames.ts';
+import { PROFILE_BUTTON_ANCHOR } from '../internal/profileAnchor.ts';
 import { ProfileCard } from './ProfileCard.tsx';
 import type { ProfileCardProps } from './ProfileCard.tsx';
-import { PROFILE_BUTTON_ANCHOR } from '../internal/profileAnchor.ts';
 
 export interface ProfileMenuProps extends ProfileCardProps {
   id: string;
