@@ -6,7 +6,10 @@ import type { AccountPickerProps } from '../AccountPicker.tsx';
 const renderPicker = (props: Partial<AccountPickerProps> = {}) =>
   render(
     <AccountPicker
-      usernames={['Brock', 'Misty']}
+      accounts={[
+        { username: 'Brock', art: null },
+        { username: 'Misty', art: null },
+      ]}
       failed={false}
       onRetry={vi.fn()}
       onPick={vi.fn()}
@@ -27,7 +30,7 @@ describe('AccountPicker', () => {
 
   it('should show the loading status when the accounts are not loaded yet', () => {
     // When
-    renderPicker({ usernames: undefined });
+    renderPicker({ accounts: undefined });
 
     // Then
     expect(screen.getByRole('status')).toHaveTextContent('Loading…');
@@ -44,7 +47,7 @@ describe('AccountPicker', () => {
 
   it('should explain the failure when loading failed', () => {
     // When
-    renderPicker({ usernames: undefined, failed: true });
+    renderPicker({ accounts: undefined, failed: true });
 
     // Then
     expect(screen.getByRole('alert')).toHaveTextContent("Can't load the Trainers.");
@@ -53,7 +56,7 @@ describe('AccountPicker', () => {
   it('should call onRetry when Try again is pressed after loading failed', () => {
     // Given
     const onRetry = vi.fn();
-    renderPicker({ usernames: undefined, failed: true, onRetry });
+    renderPicker({ accounts: undefined, failed: true, onRetry });
 
     // When
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));

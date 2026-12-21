@@ -17,6 +17,7 @@ const LOGIN = 'POST /api/auth/login';
 const ACCOUNTS = 'GET /api/auth/accounts';
 const PICKER_HEADING = "Who's there, Trainer?";
 const REMEMBERED_KEY = 'homedex.rememberedAccount';
+const PAT_ART = '/media/partners/partner-05.webp';
 
 const openLogin = ({
   login = signedIn(),
@@ -100,6 +101,28 @@ describe('LoginPage', () => {
 
       // Then
       expect(await screen.findByRole('button', { name: 'Misty' })).toBeInTheDocument();
+    });
+
+    it("should show each account's partner and the initial without one", async () => {
+      // When
+      openLogin({ accounts: accountsList('Lee', { username: 'Pat', partnerSlot: 5 }) });
+
+      // Then
+      const pat = await screen.findByRole('button', { name: 'Pat' });
+      expect(pat.querySelector('img')).toHaveAttribute('src', PAT_ART);
+      expect(screen.getByRole('button', { name: 'Lee' }).querySelector('img')).toBeNull();
+    });
+
+    it('should show the partner of the picked account beside the password', async () => {
+      // Given
+      openLogin({ accounts: accountsList('Lee', { username: 'Pat', partnerSlot: 5 }) });
+
+      // When
+      await pick('Pat');
+
+      // Then
+      expect(screen.getByRole('heading', { level: 1, name: 'Hi, Pat!' })).toBeInTheDocument();
+      expect(document.querySelector(`img[src="${PAT_ART}"]`)).toBeInTheDocument();
     });
 
     it('should ask for the password of the picked account', async () => {
