@@ -34,8 +34,7 @@ export const PartnerPicker = ({
   const text = useText('home.partnerPicker');
   const actions = useText('common.actions');
   const known = !loadFailed && slots !== undefined && current !== undefined;
-  const currentHasNoArt = known && current !== null && !slots.includes(current);
-  const noPartnerChosen = known && (current === null || currentHasNoArt);
+  const noPartnerChosen = known && (current === null || !slots.includes(current));
 
   const renderChoices = () => {
     if (loadFailed) {
