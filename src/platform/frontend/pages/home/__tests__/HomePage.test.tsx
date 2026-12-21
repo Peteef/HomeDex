@@ -443,7 +443,10 @@ describe('HomePage', () => {
   });
 
   describe('profile', () => {
-    const openHomeWithPartner = async (slot: number | null) => {
+    const openHomeWithPartner = async (
+      slot: number | null,
+      routes: Parameters<typeof fakeApi>[0] = {},
+    ) => {
       let current = slot;
 
       const savePartner = ({ body }: ApiCall): FakeResponse => {
@@ -457,6 +460,7 @@ describe('HomePage', () => {
         'GET /api/partner': () => ok({ slot: current }),
         'GET /api/partners': ok({ slots: [1, 2] }),
         'PUT /api/partner': savePartner,
+        ...routes,
       });
 
       renderApp('/');
@@ -465,6 +469,11 @@ describe('HomePage', () => {
     };
 
     const profileButton = () => screen.getByRole('button', { name: 'Your account' });
+
+    const openPicker = () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Choose your partner', hidden: true }));
+      return screen.getByRole('dialog', { name: 'Choose your partner' });
+    };
 
     const spriteOn = (element: HTMLElement) => element.querySelector('img')?.getAttribute('src');
 
@@ -504,6 +513,94 @@ describe('HomePage', () => {
 
       expect(picker).not.toHaveAttribute('open');
       expect(api.callsTo('PUT /api/partner').map(({ body }) => body)).toEqual([{ slot: 2 }]);
+    });
+
+    it('should show your initial when your partner cannot be read', async () => {
+      // Given
+      const api = await openHomeWithPartner(2, { 'GET /api/partner': status(500) });
+
+      // When
+      await waitFor(() => {
+        expect(api.callsTo('GET /api/partner').length).toBeGreaterThan(1);
+      });
+
+      // Then
+      expect(profileButton()).toHaveTextContent('M');
+      expect(spriteOn(profileButton())).toBeUndefined();
+    });
+
+    it('should mark your partner in the picker when you have one', async () => {
+      // Given
+      await openHomeWithPartner(2);
+
+      await waitFor(() => {
+        expect(spriteOn(profileButton())).toBe('/media/partners/partner-02.webp');
+      });
+
+      // When
+      const picker = openPicker();
+
+      // Then
+      expect(await within(picker).findByRole('button', { name: 'Partner 2' })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
+
+      expect(within(picker).getByRole('button', { name: 'No partner' })).toHaveAttribute(
+        'aria-pressed',
+        'false',
+      );
+    });
+
+    it('should offer a retry and list the partners when the list failed to load', async () => {
+      // Given
+      let reachable = false;
+
+      await openHomeWithPartner(null, {
+        'GET /api/partners': () => (reachable ? ok({ slots: [1, 2] }) : status(500)),
+      });
+
+      const picker = openPicker();
+      const retry = await within(picker).findByRole('button', { name: 'Try again' });
+      reachable = true;
+
+      // When
+      fireEvent.click(retry);
+
+      // Then
+      expect(await within(picker).findByRole('button', { name: 'Partner 1' })).toBeInTheDocument();
+      expect(within(picker).queryByRole('alert')).not.toBeInTheDocument();
+    });
+
+    it('should keep the picker open and say so when the save fails', async () => {
+      // Given
+      await openHomeWithPartner(null, { 'PUT /api/partner': status(500) });
+      const picker = openPicker();
+
+      // When
+      fireEvent.click(await within(picker).findByRole('button', { name: 'Partner 1' }));
+
+      // Then
+      expect(await within(picker).findByRole('alert')).toHaveTextContent(
+        "Couldn't save your partner. Try again.",
+      );
+
+      expect(picker).toHaveAttribute('open');
+    });
+
+    it('should say so in the popup when signing out fails', async () => {
+      // Given
+      await openHomeWithPartner(null, { 'POST /api/auth/logout': status(500) });
+
+      // When
+      fireEvent.click(screen.getByRole('button', { name: 'Sign out', hidden: true }));
+
+      // Then
+      expect(await screen.findByRole('alert', { hidden: true })).toHaveTextContent(
+        "Couldn't sign out. Try again.",
+      );
+
+      expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument();
     });
   });
 });

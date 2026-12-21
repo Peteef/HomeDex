@@ -33,13 +33,28 @@ const renderHooks = async () => {
   return rendered;
 };
 
-const answers = (...responses: FakeResponse[]) => {
+type Answer = FakeResponse | (() => Promise<FakeResponse>);
+
+const answers = (...responses: Answer[]) => {
   let index = 0;
 
-  return (): FakeResponse => {
+  return (): FakeResponse | Promise<FakeResponse> => {
     const response = responses[Math.min(index, responses.length - 1)] ?? status(500);
     index += 1;
-    return response;
+    return typeof response === 'function' ? response() : response;
+  };
+};
+
+const deferred = () => {
+  let resolve: (response: FakeResponse) => void = () => undefined;
+
+  const promise = new Promise<FakeResponse>((done) => {
+    resolve = done;
+  });
+
+  return {
+    promise,
+    resolve,
   };
 };
 
@@ -76,10 +91,43 @@ describe('partner queries', () => {
   });
 
   describe('useChoosePartner', () => {
-    it('should save the slot and refetch your partner before the save ends', async () => {
+    it('should end the save only after your partner was read again', async () => {
       // Given
+      const refetch = deferred();
+
       const api = fakeApi({
-        'GET /api/partner': answers(ok({ slot: null }), ok({ slot: 5 })),
+        'GET /api/partner': answers(ok({ slot: null }), () => refetch.promise),
+        'GET /api/partners': ok({ slots: [1, 5] }),
+        'PUT /api/partner': status(204),
+      });
+
+      const { result } = await renderHooks();
+
+      // When
+      act(() => {
+        result.current.choose.mutate(5);
+      });
+
+      // Then
+      await waitFor(() => {
+        expect(api.callsTo('GET /api/partner')).toHaveLength(2);
+      });
+
+      expect(result.current.choose.isPending).toBe(true);
+      refetch.resolve(ok({ slot: 5 }));
+
+      await waitFor(() => {
+        expect(result.current.choose.isSuccess).toBe(true);
+      });
+
+      expect(savedSlots(api.callsTo('PUT /api/partner'))).toEqual([{ slot: 5 }]);
+      expect(result.current.yourPartner.data).toBe(5);
+    });
+
+    it('should show the saved partner when the refetch fails', async () => {
+      // Given
+      fakeApi({
+        'GET /api/partner': answers(ok({ slot: null }), status(500)),
         'GET /api/partners': ok({ slots: [1, 5] }),
         'PUT /api/partner': status(204),
       });
@@ -90,12 +138,11 @@ describe('partner queries', () => {
       await act(() => result.current.choose.mutateAsync(5));
 
       // Then
-      expect(savedSlots(api.callsTo('PUT /api/partner'))).toEqual([{ slot: 5 }]);
-      expect(api.callsTo('GET /api/partner')).toHaveLength(2);
-
       await waitFor(() => {
-        expect(result.current.yourPartner.data).toBe(5);
+        expect(result.current.yourPartner.isError).toBe(true);
       });
+
+      expect(result.current.yourPartner.data).toBe(5);
     });
 
     it('should report a failed save', async () => {

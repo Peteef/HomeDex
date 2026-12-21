@@ -15,8 +15,9 @@ Object.assign(HTMLDialogElement.prototype, {
   },
 });
 
-// jsdom has no popover API and keeps every popover hidden, so tests find its content with
-// { hidden: true }. Opening, light dismiss and Escape are checked by the e2e tests.
+// jsdom has no popover API, so hidePopover does nothing here. It also keeps every popover hidden,
+// so tests find popover content with { hidden: true }; opening, light dismiss and Escape are
+// checked by the e2e tests.
 Object.assign(HTMLElement.prototype, {
   hidePopover() {
     return undefined;

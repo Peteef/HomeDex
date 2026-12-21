@@ -1,5 +1,4 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import i18next from 'i18next';
 import { describe, expect, it, vi } from 'vitest';
 import { PartnerChoice } from '../PartnerChoice.tsx';
 
@@ -52,14 +51,23 @@ describe('PartnerChoice', () => {
     expect(screen.getByRole('button', { name: 'Partner 4' })).toBeDisabled();
   });
 
-  it('should be named in Polish', async () => {
+  it('should show its number when the sprite fails to load', () => {
     // Given
-    await i18next.changeLanguage('pl');
+    const { container } = render(
+      <PartnerChoice slot={4} art={ART} chosen={false} disabled={false} onChoose={vi.fn()} />,
+    );
+
+    const sprite = container.querySelector('img');
+
+    if (!sprite) {
+      throw new Error('The sprite did not render');
+    }
 
     // When
-    render(<PartnerChoice slot={4} art={ART} chosen={false} disabled={false} onChoose={vi.fn()} />);
+    fireEvent.error(sprite);
 
     // Then
-    expect(screen.getByRole('button', { name: 'Partner 4' })).toBeInTheDocument();
+    expect(container.querySelector('img')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Partner 4' })).toHaveTextContent('4');
   });
 });

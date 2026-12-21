@@ -7,6 +7,7 @@ export interface ProfileCardProps {
   username: string;
   art: string | null;
   signingOut: boolean;
+  signOutFailed: boolean;
   onChoosePartner: () => void;
   onSignOut: () => void;
 }
@@ -15,6 +16,7 @@ export const ProfileCard = ({
   username,
   art,
   signingOut,
+  signOutFailed,
   onChoosePartner,
   onSignOut,
 }: ProfileCardProps) => {
@@ -27,7 +29,7 @@ export const ProfileCard = ({
         type="button"
         aria-label={actions.choosePartner}
         onClick={onChoosePartner}
-        className="focus-visible:outline-dex-ink relative rounded-full focus-visible:outline-3 focus-visible:outline-offset-2"
+        className="focus-visible:outline-dex-ink relative min-h-11 min-w-11 rounded-full focus-visible:outline-3 focus-visible:outline-offset-2"
       >
         <Avatar name={username} art={art} />
         <span
@@ -42,6 +44,11 @@ export const ProfileCard = ({
         <LogOut size={20} aria-hidden="true" />
         {text.signOut}
       </Button>
+      {signOutFailed && (
+        <p role="alert" className="text-dex-red-text text-sm font-semibold">
+          {text.signOutFailed}
+        </p>
+      )}
     </div>
   );
 };
