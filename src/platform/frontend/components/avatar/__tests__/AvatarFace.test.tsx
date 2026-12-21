@@ -43,6 +43,18 @@ describe('AvatarFace', () => {
     expect(colourOf(renderAvatar('noa'))).toBe(colour);
   });
 
+  it.each([
+    ['Noa', 'bg-avatar-red'],
+    ['Pat', 'bg-avatar-blue'],
+    ['élise', 'bg-avatar-green'],
+    ['Sam', 'bg-avatar-purple'],
+    ['Lee', 'bg-avatar-orange'],
+    ['Łódź', 'bg-avatar-teal'],
+  ])('should give %o the colour %o', (name, colour) => {
+    // When / Then
+    expect(colourOf(renderAvatar(name))).toBe(colour);
+  });
+
   it('should spread different names over several colours', () => {
     // When
     const colours = new Set(
