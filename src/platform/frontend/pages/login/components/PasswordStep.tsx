@@ -11,6 +11,7 @@ import type { LoginError } from '../internal/loginMessages.ts';
 
 export interface PasswordStepProps {
   username: string;
+  art: string | null;
   welcomeBack: boolean;
   pending: boolean;
   failure: string | null;
@@ -20,6 +21,7 @@ export interface PasswordStepProps {
 
 export const PasswordStep = ({
   username,
+  art,
   welcomeBack,
   pending,
   failure,
@@ -57,7 +59,7 @@ export const PasswordStep = ({
   return (
     <>
       <div className="flex items-center gap-4">
-        <Avatar name={username} />
+        <Avatar name={username} art={art} />
         <div className="flex min-w-0 flex-col gap-1">
           <h1 className="text-3xl font-extrabold break-words">
             {(welcomeBack ? text.welcomeBack : text.greeting)({ username })}

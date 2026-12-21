@@ -1,23 +1,27 @@
-import { LogOut } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import { useNavigate } from 'react-router';
-import { IconButton } from '../../components/icon-button/IconButton.tsx';
+import { applyIfNotNull } from '../../../shared/objects/applyIfNotNull.ts';
 import { LanguageSelect } from '../../components/language-select/LanguageSelect.tsx';
 import { Panel } from '../../components/panel/Panel.tsx';
 import { TextInput } from '../../components/text-input/TextInput.tsx';
 import { Wordmark } from '../../components/wordmark/Wordmark.tsx';
 import { useCurrentUser, useLogout } from '../../features/auth/index.ts';
+import { partnerArtUrl, usePartnerSlots, useYourPartner } from '../../features/partners/index.ts';
 import { displayText, sortTiles, useTiles, useTogglePin } from '../../features/tiles/index.ts';
 import type { Tile } from '../../features/tiles/index.ts';
 import { useTimeOfDay } from '../../features/time-of-day/index.ts';
 import { useLanguage, useText } from '../../lib/i18n/index.ts';
 import type { Language } from '../../lib/i18n/index.ts';
 import { modulePath } from '../../routes.ts';
+import { PartnerPicker } from './components/PartnerPicker.tsx';
+import { ProfileButton } from './components/ProfileButton.tsx';
+import { ProfileMenu } from './components/ProfileMenu.tsx';
 import { TileDialog } from './components/TileDialog.tsx';
 import { TileList } from './components/TileList.tsx';
 import type { TileEntry } from './components/TileList.tsx';
 import { findTiles, isBlankQuery } from './internal/quickFind.ts';
+import { useProfileMenu } from './internal/useProfileMenu.ts';
 import { useTileEditor } from './internal/useTileEditor.ts';
 
 const FINE_POINTER = '(pointer: fine)';
@@ -57,6 +61,11 @@ export const HomePage = () => {
   const { username } = useCurrentUser();
   const { language, languages, change } = useLanguage();
   const logout = useLogout();
+  const yourPartner = useYourPartner();
+  const partnerSlots = usePartnerSlots();
+  const profile = useProfileMenu();
+  const menuId = useId();
+  const yourArt = applyIfNotNull(yourPartner.data ?? null, partnerArtUrl);
   const tiles = useTiles();
   const togglePin = useTogglePin();
   const editor = useTileEditor();
@@ -116,13 +125,11 @@ export const HomePage = () => {
         <Wordmark />
         <div className="flex items-center gap-2">
           <LanguageSelect languages={languages} value={language} onChange={change} />
-          <IconButton
-            icon={<LogOut size={20} />}
-            label={text.signOut}
-            disabled={logout.isPending}
-            onClick={() => {
-              logout.mutate();
-            }}
+          <ProfileButton
+            username={username}
+            art={yourArt}
+            menuId={menuId}
+            expanded={profile.menuOpen}
           />
         </div>
       </div>
@@ -157,6 +164,31 @@ export const HomePage = () => {
         onAdd={editor.openAdd}
       />
       <TileDialog {...editor.dialog} />
+      <ProfileMenu
+        id={menuId}
+        onToggle={profile.setMenuOpen}
+        username={username}
+        art={yourArt}
+        signingOut={logout.isPending}
+        onChoosePartner={profile.openPicker}
+        onSignOut={() => {
+          logout.mutate();
+        }}
+      />
+      <PartnerPicker
+        open={profile.pickerOpen}
+        slots={partnerSlots.data}
+        slotsFailed={partnerSlots.isError && partnerSlots.data === undefined}
+        current={yourPartner.data ?? null}
+        artOf={partnerArtUrl}
+        saving={profile.saving}
+        saveFailed={profile.saveFailed}
+        onRetrySlots={() => {
+          void partnerSlots.refetch();
+        }}
+        onChoose={profile.choose}
+        onClose={profile.closePicker}
+      />
     </Panel>
   );
 };

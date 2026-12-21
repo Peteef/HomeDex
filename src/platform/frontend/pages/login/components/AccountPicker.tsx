@@ -2,15 +2,16 @@ import { Button } from '../../../components/button/Button.tsx';
 import { LoadingStatus } from '../../../components/loading-status/LoadingStatus.tsx';
 import { useText } from '../../../lib/i18n/index.ts';
 import { AccountTiles } from './AccountTiles.tsx';
+import type { AccountTile } from './AccountTiles.tsx';
 
 export interface AccountPickerProps {
-  usernames: string[] | undefined;
+  accounts: AccountTile[] | undefined;
   failed: boolean;
   onRetry: () => void;
   onPick: (username: string) => void;
 }
 
-export const AccountPicker = ({ usernames, failed, onRetry, onPick }: AccountPickerProps) => {
+export const AccountPicker = ({ accounts, failed, onRetry, onPick }: AccountPickerProps) => {
   const text = useText('login.picker');
   const actions = useText('common.actions');
   return (
@@ -25,10 +26,10 @@ export const AccountPicker = ({ usernames, failed, onRetry, onPick }: AccountPic
             {actions.tryAgain}
           </Button>
         </div>
-      ) : usernames === undefined ? (
+      ) : accounts === undefined ? (
         <LoadingStatus />
       ) : (
-        <AccountTiles usernames={usernames} onPick={onPick} />
+        <AccountTiles accounts={accounts} onPick={onPick} />
       )}
     </>
   );
