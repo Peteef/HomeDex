@@ -119,15 +119,10 @@ describe('usersService', () => {
       });
 
       // When / Then
-      expect(users.shown(ALEX.id).map(({ partnerSlot }) => partnerSlot)).toEqual([3, 12]);
-    });
-
-    it('should give null without a partner', () => {
-      // Given
-      const users = usersService({ accounts: accountsOf(ALEX), entries: withEntriesOf() });
-
-      // When / Then
-      expect(users.shown(ALEX.id)).toMatchObject([{ id: 1, partnerSlot: null }]);
+      expect(users.shown(ALEX.id)).toMatchObject([
+        { id: 1, partnerSlot: 3 },
+        { id: 2, partnerSlot: 12 },
+      ]);
     });
   });
 

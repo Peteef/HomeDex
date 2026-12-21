@@ -51,6 +51,27 @@ describe('chartService', () => {
       ]);
     });
 
+    it('should give each chart user their partner slot', () => {
+      // Given
+      const { chart, add } = newService({
+        accounts: [
+          { ...ALEX, partnerSlot: 3 },
+          { ...SAM, partnerSlot: 12 },
+        ],
+      });
+
+      add(SAM.id, '2026-07-01', 64.2);
+
+      // When
+      const answer = chart.chart(ALEX.id, '1M');
+
+      // Then
+      expect(answer.users).toMatchObject([
+        { id: 1, partnerSlot: 3 },
+        { id: 2, partnerSlot: 12 },
+      ]);
+    });
+
     it('should answer today and the period range', () => {
       // Given
       const { chart } = newService();

@@ -46,6 +46,11 @@ const WITH_PARTNERS: ChartAnswer = {
   users: [{ ...ALEX_ON_CHART, partnerSlot: 3 }, ROBIN_WITH_PARTNER],
 };
 
+const ROBIN_ONLY_WITH_PARTNER: ChartAnswer = {
+  ...CHART,
+  users: [ALEX_ON_CHART, ROBIN_WITH_PARTNER],
+};
+
 const NOBODY_WEIGHED_IN: ChartAnswer = { ...CHART, users: [SAM_WITHOUT_ENTRIES] };
 
 const NOTHING_IN_PERIOD: ChartAnswer = {
@@ -157,23 +162,20 @@ describe('ChartPage', () => {
 
   it("should give every card its user's partner sprite", async () => {
     // Given
-    renderPage({ [ROUTES.chart3M]: ok(WITH_PARTNERS) });
+    renderPage({ [ROUTES.chart3M]: ok(ROBIN_ONLY_WITH_PARTNER) });
 
     // When
     const cards = await screen.findByRole('list', { name: 'Statistics' });
 
     // Then
-    expect(
-      within(cards)
-        .getAllByRole('listitem')
-        .map((card) => card.querySelector('img')?.getAttribute('src')),
-    ).toEqual(['/media/partners/partner-03.webp', '/media/partners/partner-07.webp']);
+    const [alex, robin] = within(cards).getAllByRole('listitem');
+    expect(alex?.querySelector('img')).toBeNull();
+    expect(robin?.querySelector('img')).toHaveAttribute('src', '/media/partners/partner-07.webp');
   });
 
   it('should show the partner sprites in the legend', async () => {
     // Given
-    const chart: ChartAnswer = { ...CHART, users: [ALEX_ON_CHART, ROBIN_WITH_PARTNER] };
-    renderPage({ [ROUTES.chart3M]: ok(chart) });
+    renderPage({ [ROUTES.chart3M]: ok(ROBIN_ONLY_WITH_PARTNER) });
 
     // When
     const legend = await screen.findByRole('list', { name: 'Legend' });
@@ -193,8 +195,11 @@ describe('ChartPage', () => {
 
     // Then
     const [yours] = within(cards).getAllByRole('listitem');
+    const mark = yours?.querySelector('[aria-hidden="true"]');
     expect(within(cards).queryByRole('button')).not.toBeInTheDocument();
-    expect(yours?.querySelector('[aria-hidden="true"]')).toHaveTextContent(/^A$/);
+    expect(mark).toHaveTextContent(/^A$/);
+    expect(mark?.querySelector('img')).toHaveAttribute('src', '/media/partners/partner-03.webp');
+    expect(mark?.querySelector('svg')).toBeNull();
   });
 
   it('should show the change over the period of the answer on the cards', async () => {

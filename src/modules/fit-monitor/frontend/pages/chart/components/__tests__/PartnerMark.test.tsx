@@ -45,6 +45,16 @@ describe('PartnerMark', () => {
     expect(mark).toHaveAttribute('style', 'border-color: var(--color-dex-series-2);');
   });
 
+  it('should hide the sprite until it loads', () => {
+    // When
+    const { container } = render(
+      <PartnerMark username="Alex" colour={1} src="/media/partners/partner-03.webp" />,
+    );
+
+    // Then
+    expect(imageIn(container)).toHaveClass('invisible');
+  });
+
   it('should show the sprite over the initial when given', () => {
     // Given
     const { container } = render(
