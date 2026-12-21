@@ -11,12 +11,12 @@ const renderPicker = (props: Partial<PartnerPickerProps> = {}) =>
     <PartnerPicker
       open
       slots={[1, 3, 4]}
-      slotsFailed={false}
       current={null}
+      loadFailed={false}
       artOf={artOf}
       saving={false}
       saveFailed={false}
-      onRetrySlots={vi.fn()}
+      onRetry={vi.fn()}
       onChoose={vi.fn()}
       onClose={vi.fn()}
       {...props}
@@ -108,26 +108,37 @@ describe('PartnerPicker', () => {
     expect(noPartner()).toBeInTheDocument();
   });
 
-  it('should say it is loading while the slots load', () => {
+  it('should say it is loading and press nothing while the slots load', () => {
     // When
-    renderPicker({ slots: undefined, current: 3 });
+    renderPicker({ slots: undefined, current: null });
 
     // Then
     expect(screen.getByRole('status')).toHaveTextContent('Loading…');
     expect(noPartner()).toHaveAttribute('aria-pressed', 'false');
   });
 
-  it('should offer a retry when the slots fail to load', () => {
+  it('should say it is loading and press nothing while your partner loads', () => {
+    // When
+    renderPicker({ current: undefined });
+
+    // Then
+    expect(screen.getByRole('status')).toHaveTextContent('Loading…');
+    expect(screen.queryByRole('group', { name: 'Partners' })).not.toBeInTheDocument();
+    expect(noPartner()).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('should offer a retry and press nothing when the partners failed to load', () => {
     // Given
-    const onRetrySlots = vi.fn();
-    renderPicker({ slots: undefined, slotsFailed: true, onRetrySlots });
+    const onRetry = vi.fn();
+    renderPicker({ current: undefined, loadFailed: true, onRetry });
 
     // When
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
 
     // Then
     expect(screen.getByRole('alert')).toHaveTextContent("Can't load the partners.");
-    expect(onRetrySlots).toHaveBeenCalledOnce();
+    expect(noPartner()).toHaveAttribute('aria-pressed', 'false');
+    expect(onRetry).toHaveBeenCalledOnce();
   });
 
   it('should disable every choice while a choice is saved', () => {

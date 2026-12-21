@@ -47,13 +47,20 @@ describe('useProfileMenu', () => {
     // Given
     const menu = renderMenu();
 
-    // When
     act(() => {
       menu.current.setMenuOpen(true);
     });
 
+    const openedState = menu.current.menuOpen;
+
+    // When
+    act(() => {
+      menu.current.setMenuOpen(false);
+    });
+
     // Then
-    expect(menu.current.menuOpen).toBe(true);
+    expect(openedState).toBe(true);
+    expect(menu.current.menuOpen).toBe(false);
   });
 
   it('should save the chosen slot and close', async () => {
@@ -155,5 +162,88 @@ describe('useProfileMenu', () => {
 
     // Then
     expect(menu.current.pickerOpen).toBe(false);
+  });
+
+  it('should read your partner and the partners', async () => {
+    // Given
+    fakeApi({
+      'GET /api/partner': ok({ slot: 2 }),
+      'GET /api/partners': ok({ slots: [1, 2] }),
+    });
+
+    // When
+    const menu = renderMenu();
+
+    // Then
+    await waitFor(() => {
+      expect(menu.current.yourSlot).toBe(2);
+    });
+
+    expect(menu.current.slots).toEqual([1, 2]);
+    expect(menu.current.loadFailed).toBe(false);
+  });
+
+  it('should read the partners again when the picker opens', async () => {
+    // Given
+    const api = withPartnerApi(status(204));
+    const menu = renderMenu();
+
+    await waitFor(() => {
+      expect(menu.current.slots).toEqual([1, 2]);
+    });
+
+    // When
+    openPicker(menu);
+
+    // Then
+    await waitFor(() => {
+      expect(api.callsTo('GET /api/partners')).toHaveLength(2);
+    });
+  });
+
+  it.each([
+    ['your partner', { 'GET /api/partner': status(500), 'GET /api/partners': ok({ slots: [1] }) }],
+    ['the partners', { 'GET /api/partner': ok({ slot: null }), 'GET /api/partners': status(500) }],
+  ])('should say the load failed when %s failed to load', async (_, routes) => {
+    // Given
+    fakeApi(routes);
+
+    // When
+    const menu = renderMenu();
+
+    // Then
+    await waitFor(() => {
+      expect(menu.current.loadFailed).toBe(true);
+    });
+  });
+
+  it('should read both again on retry', async () => {
+    // Given
+    let reachable = false;
+
+    fakeApi({
+      'GET /api/partner': () => (reachable ? ok({ slot: 1 }) : status(500)),
+      'GET /api/partners': ok({ slots: [1] }),
+    });
+
+    const menu = renderMenu();
+
+    await waitFor(() => {
+      expect(menu.current.loadFailed).toBe(true);
+    });
+
+    reachable = true;
+
+    // When
+    act(() => {
+      menu.current.retryLoad();
+    });
+
+    // Then
+    await waitFor(() => {
+      expect(menu.current.yourSlot).toBe(1);
+    });
+
+    expect(menu.current.loadFailed).toBe(false);
   });
 });

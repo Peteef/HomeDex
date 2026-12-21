@@ -6,7 +6,7 @@ import { fetchPartnerSlots, fetchYourPartner, savePartner } from './internal/par
 const YOUR_PARTNER_QUERY_KEY = ['partner'] as const;
 const PARTNER_SLOTS_QUERY_KEY = ['partners'] as const;
 
-const isGoneArt = (error: Error): boolean =>
+const meansArtWentAway = (error: Error): boolean =>
   error instanceof ApiError && error.status === BAD_REQUEST;
 
 export const useYourPartner = () =>
@@ -24,11 +24,13 @@ export const usePartnerSlots = () =>
 export const useChoosePartner = () => {
   const queryClient = useQueryClient();
 
-  const showYourNewPartner = (): Promise<void> =>
-    queryClient.invalidateQueries({ queryKey: YOUR_PARTNER_QUERY_KEY });
+  const showYourNewPartner = (_saved: unknown, slot: number | null): Promise<void> => {
+    queryClient.setQueryData(YOUR_PARTNER_QUERY_KEY, slot);
+    return queryClient.invalidateQueries({ queryKey: YOUR_PARTNER_QUERY_KEY });
+  };
 
   const refreshSlotsWhenArtWentAway = async (error: Error): Promise<void> => {
-    if (isGoneArt(error)) {
+    if (meansArtWentAway(error)) {
       await queryClient.invalidateQueries({ queryKey: PARTNER_SLOTS_QUERY_KEY });
     }
   };

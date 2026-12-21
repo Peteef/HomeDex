@@ -7,7 +7,7 @@ import { Panel } from '../../components/panel/Panel.tsx';
 import { TextInput } from '../../components/text-input/TextInput.tsx';
 import { Wordmark } from '../../components/wordmark/Wordmark.tsx';
 import { useCurrentUser, useLogout } from '../../features/auth/index.ts';
-import { partnerArtUrl, usePartnerSlots, useYourPartner } from '../../features/partners/index.ts';
+import { partnerArtUrl } from '../../features/partners/index.ts';
 import { displayText, sortTiles, useTiles, useTogglePin } from '../../features/tiles/index.ts';
 import type { Tile } from '../../features/tiles/index.ts';
 import { useTimeOfDay } from '../../features/time-of-day/index.ts';
@@ -61,11 +61,9 @@ export const HomePage = () => {
   const { username } = useCurrentUser();
   const { language, languages, change } = useLanguage();
   const logout = useLogout();
-  const yourPartner = useYourPartner();
-  const partnerSlots = usePartnerSlots();
   const profile = useProfileMenu();
   const menuId = useId();
-  const yourArt = applyIfNotNull(yourPartner.data ?? null, partnerArtUrl);
+  const yourArt = applyIfNotNull(profile.yourSlot ?? null, partnerArtUrl);
   const tiles = useTiles();
   const togglePin = useTogglePin();
   const editor = useTileEditor();
@@ -170,6 +168,7 @@ export const HomePage = () => {
         username={username}
         art={yourArt}
         signingOut={logout.isPending}
+        signOutFailed={logout.isError}
         onChoosePartner={profile.openPicker}
         onSignOut={() => {
           logout.mutate();
@@ -177,15 +176,13 @@ export const HomePage = () => {
       />
       <PartnerPicker
         open={profile.pickerOpen}
-        slots={partnerSlots.data}
-        slotsFailed={partnerSlots.isError && partnerSlots.data === undefined}
-        current={yourPartner.data ?? null}
+        slots={profile.slots}
+        current={profile.yourSlot}
+        loadFailed={profile.loadFailed}
         artOf={partnerArtUrl}
         saving={profile.saving}
         saveFailed={profile.saveFailed}
-        onRetrySlots={() => {
-          void partnerSlots.refetch();
-        }}
+        onRetry={profile.retryLoad}
         onChoose={profile.choose}
         onClose={profile.closePicker}
       />

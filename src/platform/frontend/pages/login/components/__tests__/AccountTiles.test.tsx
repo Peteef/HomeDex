@@ -14,15 +14,12 @@ describe('AccountTiles', () => {
   it('should show a button per account with its name and first letter when there are accounts', () => {
     // When
     render(
-      <AccountTiles
-        accounts={[withoutPartner('Brock'), withoutPartner('Misty')]}
-        onPick={vi.fn()}
-      />,
+      <AccountTiles accounts={[withoutPartner('Kim'), withoutPartner('Noa')]} onPick={vi.fn()} />,
     );
 
     // Then
-    const brock = screen.getByRole('button', { name: 'Brock' });
-    expect(within(brock).getByText('B')).toBeInTheDocument();
+    const kim = screen.getByRole('button', { name: 'Kim' });
+    expect(within(kim).getByText('K')).toBeInTheDocument();
     expect(screen.getAllByRole('button')).toHaveLength(2);
   });
 
@@ -31,17 +28,14 @@ describe('AccountTiles', () => {
     const onPick = vi.fn();
 
     render(
-      <AccountTiles
-        accounts={[withoutPartner('Brock'), withoutPartner('Misty')]}
-        onPick={onPick}
-      />,
+      <AccountTiles accounts={[withoutPartner('Kim'), withoutPartner('Noa')]} onPick={onPick} />,
     );
 
     // When
-    fireEvent.click(screen.getByRole('button', { name: 'Misty' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Noa' }));
 
     // Then
-    expect(onPick).toHaveBeenCalledWith('Misty');
+    expect(onPick).toHaveBeenCalledWith('Noa');
   });
 
   it('should explain how to create an account when there are none', () => {

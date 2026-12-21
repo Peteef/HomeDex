@@ -7,8 +7,8 @@ const renderPicker = (props: Partial<AccountPickerProps> = {}) =>
   render(
     <AccountPicker
       accounts={[
-        { username: 'Brock', art: null },
-        { username: 'Misty', art: null },
+        { username: 'Kim', art: null },
+        { username: 'Noa', art: null },
       ]}
       failed={false}
       onRetry={vi.fn()}
@@ -41,8 +41,8 @@ describe('AccountPicker', () => {
     renderPicker();
 
     // Then
-    expect(screen.getByRole('button', { name: 'Brock' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Misty' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Kim' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Noa' })).toBeInTheDocument();
   });
 
   it('should explain the failure when loading failed', () => {
@@ -63,5 +63,36 @@ describe('AccountPicker', () => {
 
     // Then
     expect(onRetry).toHaveBeenCalledTimes(1);
+  });
+
+  it("should show each account's partner", () => {
+    // When
+    renderPicker({
+      accounts: [
+        { username: 'Lee', art: null },
+        { username: 'Pat', art: '/media/partners/partner-05.webp' },
+      ],
+    });
+
+    // Then
+    expect(screen.getByRole('button', { name: 'Pat' }).querySelector('img')).toHaveAttribute(
+      'src',
+      '/media/partners/partner-05.webp',
+    );
+  });
+
+  it('should show the initial without a partner', () => {
+    // When
+    renderPicker({
+      accounts: [
+        { username: 'Lee', art: null },
+        { username: 'Pat', art: '/media/partners/partner-05.webp' },
+      ],
+    });
+
+    // Then
+    const lee = screen.getByRole('button', { name: 'Lee' });
+    expect(lee).toHaveTextContent('L');
+    expect(lee.querySelector('img')).toBeNull();
   });
 });

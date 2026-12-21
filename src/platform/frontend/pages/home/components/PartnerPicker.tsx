@@ -9,12 +9,12 @@ import { PartnerChoice } from './PartnerChoice.tsx';
 export interface PartnerPickerProps {
   open: boolean;
   slots: readonly number[] | undefined;
-  slotsFailed: boolean;
-  current: number | null;
+  current: number | null | undefined;
+  loadFailed: boolean;
   artOf: (slot: number) => string;
   saving: boolean;
   saveFailed: boolean;
-  onRetrySlots: () => void;
+  onRetry: () => void;
   onChoose: (slot: number | null) => void;
   onClose: () => void;
 }
@@ -22,26 +22,27 @@ export interface PartnerPickerProps {
 export const PartnerPicker = ({
   open,
   slots,
-  slotsFailed,
   current,
+  loadFailed,
   artOf,
   saving,
   saveFailed,
-  onRetrySlots,
+  onRetry,
   onChoose,
   onClose,
 }: PartnerPickerProps) => {
   const text = useText('home.partnerPicker');
   const actions = useText('common.actions');
-  const currentHasNoArt = slots !== undefined && current !== null && !slots.includes(current);
-  const noPartnerChosen = current === null || currentHasNoArt;
+  const known = !loadFailed && slots !== undefined && current !== undefined;
+  const currentHasNoArt = known && current !== null && !slots.includes(current);
+  const noPartnerChosen = known && (current === null || currentHasNoArt);
 
   const renderChoices = () => {
-    if (slotsFailed) {
-      return <LoadFailed message={text.loadFailed} onRetry={onRetrySlots} />;
+    if (loadFailed) {
+      return <LoadFailed message={text.loadFailed} onRetry={onRetry} />;
     }
 
-    if (slots === undefined) {
+    if (slots === undefined || current === undefined) {
       return <LoadingStatus />;
     }
 

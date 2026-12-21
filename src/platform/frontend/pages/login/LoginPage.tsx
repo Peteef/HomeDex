@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { applyIfNotNull } from '../../../shared/objects/applyIfNotNull.ts';
 import { Navigate, useLocation } from 'react-router';
+import { applyIfNotNull } from '../../../shared/objects/applyIfNotNull.ts';
 import {
   forgetAccount,
   redirectTarget,

@@ -72,6 +72,7 @@ const en = {
     },
     profileMenu: {
       signOut: 'Sign out',
+      signOutFailed: "Couldn't sign out. Try again.",
     },
     partnerPicker: {
       label: 'Partners',

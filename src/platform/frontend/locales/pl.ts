@@ -79,6 +79,7 @@ const pl = {
     },
     profileMenu: {
       signOut: 'Wyloguj się',
+      signOutFailed: 'Nie udało się wylogować. Spróbuj ponownie.',
     },
     partnerPicker: {
       label: 'Partnerzy',

@@ -10,6 +10,7 @@ const renderMenu = (props: Partial<ProfileMenuProps> = {}) =>
       username="Lee"
       art={null}
       signingOut={false}
+      signOutFailed={false}
       onToggle={vi.fn()}
       onChoosePartner={vi.fn()}
       onSignOut={vi.fn()}

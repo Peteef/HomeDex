@@ -20,8 +20,8 @@ const colourOf = (avatar: Element): string | undefined =>
 
 describe('AvatarFace', () => {
   it.each([
-    ['misty', 'M'],
-    ['  brock', 'B'],
+    ['kim', 'K'],
+    ['  pat', 'P'],
     ['élise', 'É'],
     ['', '?'],
   ])('should show the initial of %o as %o', (name, initial) => {
@@ -31,22 +31,22 @@ describe('AvatarFace', () => {
 
   it('should hide the avatar from screen readers', () => {
     // When / Then
-    expect(renderAvatar('Misty')).toHaveAttribute('aria-hidden', 'true');
+    expect(renderAvatar('Noa')).toHaveAttribute('aria-hidden', 'true');
   });
 
   it('should give a name the same colour every time, whatever its case', () => {
     // When
-    const colour = colourOf(renderAvatar('Misty'));
+    const colour = colourOf(renderAvatar('Noa'));
 
     // Then
     expect(colour).toBeDefined();
-    expect(colourOf(renderAvatar('misty'))).toBe(colour);
+    expect(colourOf(renderAvatar('noa'))).toBe(colour);
   });
 
   it('should spread different names over several colours', () => {
     // When
     const colours = new Set(
-      ['Ash', 'Misty', 'Brock', 'Gary', 'Dawn', 'May'].map((name) => colourOf(renderAvatar(name))),
+      ['Lee', 'Pat', 'Sam', 'Kim', 'Noa', 'Ola'].map((name) => colourOf(renderAvatar(name))),
     );
 
     // Then

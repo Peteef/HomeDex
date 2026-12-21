@@ -12,6 +12,7 @@ const renderCard = (props: Partial<ProfileCardProps> = {}) =>
       username="Lee"
       art={ART}
       signingOut={false}
+      signOutFailed={false}
       onChoosePartner={vi.fn()}
       onSignOut={vi.fn()}
       {...props}
@@ -81,5 +82,27 @@ describe('ProfileCard', () => {
     // Then
     expect(screen.getByRole('button', { name: choosePartner })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: signOut })).toBeInTheDocument();
+  });
+
+  it('should show no alert while signing out works', () => {
+    // When
+    renderCard();
+
+    // Then
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['en', "Couldn't sign out. Try again."],
+    ['pl', 'Nie udało się wylogować. Spróbuj ponownie.'],
+  ])('should say so in %s when signing out failed', async (language, message) => {
+    // Given
+    await i18next.changeLanguage(language);
+
+    // When
+    renderCard({ signOutFailed: true });
+
+    // Then
+    expect(screen.getByRole('alert')).toHaveTextContent(message);
   });
 });
