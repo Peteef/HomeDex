@@ -109,6 +109,29 @@ describe('tileBadges', () => {
       expect(count).toBe(0);
       expect(error).toHaveBeenCalledWith('The tile badge failed for account 1', failure);
     });
+
+    it.each([
+      ['NaN', NaN],
+      ['Infinity', Infinity],
+      ['-Infinity', -Infinity],
+      ['not a whole number', 2.5],
+    ])('should give 0 and log the failure when the count is %s', (_case, value) => {
+      // Given
+      const badges = tileBadges();
+      const error = vi.fn();
+      badges.set('notes', () => value, { ...silentLogger(), error });
+
+      // When
+      const count = badges.countOnBadge('notes', ASH);
+
+      // Then
+      expect(count).toBe(0);
+
+      expect(error).toHaveBeenCalledExactlyOnceWith(
+        'The tile badge failed for account 1',
+        new ModuleError('The tile badge count is not a whole number'),
+      );
+    });
   });
 
   describe('set', () => {

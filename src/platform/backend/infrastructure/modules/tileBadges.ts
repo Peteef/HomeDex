@@ -1,6 +1,8 @@
 import type { Logger } from '../logger.ts';
 import { ModuleError } from './errors.ts';
 
+const NOT_A_WHOLE_NUMBER = 'The tile badge count is not a whole number';
+
 export type TileBadgeCount = (accountId: number) => number;
 
 export interface TileBadges {
@@ -16,6 +18,11 @@ interface RegisteredBadge {
 const safeCount = ({ count, logger }: RegisteredBadge, accountId: number): number => {
   try {
     const value = count(accountId);
+
+    if (!Number.isInteger(value)) {
+      throw new ModuleError(NOT_A_WHOLE_NUMBER);
+    }
+
     return Math.max(value, 0);
   } catch (error) {
     logger.error(`The tile badge failed for account ${String(accountId)}`, error);
