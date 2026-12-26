@@ -38,16 +38,18 @@ describe('tileBadges', () => {
       expect(count).toBe(0);
     });
 
-    it('should return 0 when the count is below 0', () => {
+    it('should return 0 without a log when the count is below 0', () => {
       // Given
       const badges = tileBadges();
-      badges.set('notes', () => -2, silentLogger());
+      const error = vi.fn();
+      badges.set('notes', () => -2, { ...silentLogger(), error });
 
       // When
       const count = badges.countOnBadge('notes', ASH);
 
       // Then
       expect(count).toBe(0);
+      expect(error).not.toHaveBeenCalled();
     });
 
     it('should return 0 when the module set no badge', () => {
