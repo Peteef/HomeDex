@@ -474,6 +474,7 @@ describe('tiles API', () => {
         ['module', 'broken', 0],
         ['module', 'counted', 3],
         ['module', 'idle', 0],
+        ['module', 'not-a-number', 0],
         ['module', 'per-account', 1],
         ['module', 'quiet', 0],
         ['link', null, 0],
@@ -507,6 +508,19 @@ describe('tiles API', () => {
       expect(logged).toHaveBeenCalledWith(
         '[broken] The tile badge failed for account 1',
         new Error('The count is broken'),
+      );
+    });
+
+    it('should answer 0 and log the failure when a badge count is NaN', async () => {
+      // When
+      const badges = await badgesFor(ash);
+
+      // Then
+      expect(badges).toContainEqual(['module', 'not-a-number', 0]);
+
+      expect(logged).toHaveBeenCalledWith(
+        '[not-a-number] The tile badge failed for account 1',
+        new Error('The tile badge count is not a whole number'),
       );
     });
   });
