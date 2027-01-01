@@ -1,8 +1,8 @@
 import { fakeApi, ok, withProviders } from '#platform/frontend/testing';
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import i18next from 'i18next';
 import { Route, Routes } from 'react-router';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { usePlants } from '../features/plants/index.ts';
 import { ModuleLayout } from '../ModuleLayout.tsx';
 
@@ -64,11 +64,6 @@ const linkTargets = (navigation: HTMLElement | undefined) =>
   ]);
 
 describe('ModuleLayout', () => {
-  afterEach(async () => {
-    vi.useRealTimers();
-    await i18next.changeLanguage('en');
-  });
-
   it('should show the page under the title and the tabs', () => {
     // When
     const { tabList } = openLayout();
@@ -84,78 +79,107 @@ describe('ModuleLayout', () => {
     {
       language: 'en',
       label: 'Views',
-      names: ['All plants', 'To water today', 'Calendar'],
-      shortNames: ['Plants', 'Today', 'Calendar'],
+      tabs: [
+        ['All plants', '/m/plant-assistant'],
+        ['To water today', '/m/plant-assistant/today'],
+        ['Calendar', '/m/plant-assistant/calendar'],
+      ],
+      mobileTabs: [
+        ['Plants', '/m/plant-assistant'],
+        ['Today', '/m/plant-assistant/today'],
+        ['Calendar', '/m/plant-assistant/calendar'],
+      ],
     },
     {
       language: 'pl',
       label: 'Widoki',
-      names: ['Wszystkie rośliny', 'Do podlania dziś', 'Kalendarz'],
-      shortNames: ['Rośliny', 'Dziś', 'Kalendarz'],
+      tabs: [
+        ['Wszystkie rośliny', '/m/plant-assistant'],
+        ['Do podlania dziś', '/m/plant-assistant/today'],
+        ['Kalendarz', '/m/plant-assistant/calendar'],
+      ],
+      mobileTabs: [
+        ['Rośliny', '/m/plant-assistant'],
+        ['Dziś', '/m/plant-assistant/today'],
+        ['Kalendarz', '/m/plant-assistant/calendar'],
+      ],
     },
   ])(
     'should show the three tabs when the language is $language',
-    async ({ language, label, names, shortNames }) => {
+    async ({ language, label, tabs, mobileTabs }) => {
       // Given
-      await i18next.changeLanguage(language);
+      await act(() => i18next.changeLanguage(language));
 
       // When
       const { tabList, mobileTabBar } = openLayout();
 
       // Then
-      const paths = [
-        '/m/plant-assistant',
-        '/m/plant-assistant/today',
-        '/m/plant-assistant/calendar',
-      ];
-
       expect(tabList).toHaveAccessibleName(label);
       expect(mobileTabBar).toHaveAccessibleName(label);
-      expect(linkTargets(tabList)).toEqual(names.map((name, index) => [name, paths[index]]));
-
-      expect(linkTargets(mobileTabBar)).toEqual(
-        shortNames.map((name, index) => [name, paths[index]]),
-      );
+      expect(linkTargets(tabList)).toEqual(tabs);
+      expect(linkTargets(mobileTabBar)).toEqual(mobileTabs);
     },
   );
 
   it('should show the tab icons in the mobile tab bar', () => {
     // When
-    openLayout();
+    const { mobileTabBar } = openLayout();
 
     // Then
-    const iconOf = (name: string) => screen.getByRole('link', { name }).querySelector('svg');
-    expect(iconOf('Plants')).toHaveClass('lucide-sprout');
-    expect(iconOf('Today')).toHaveClass('lucide-droplets');
-
-    const [, calendar] = screen.getAllByRole('link', { name: 'Calendar' });
+    const [plants, today, calendar] = mobileTabBar?.querySelectorAll('a') ?? [];
+    expect(plants).toHaveTextContent('Plants');
+    expect(plants?.querySelector('svg')).toHaveClass('lucide-sprout');
+    expect(today).toHaveTextContent('Today');
+    expect(today?.querySelector('svg')).toHaveClass('lucide-droplets');
+    expect(calendar).toHaveTextContent('Calendar');
     expect(calendar?.querySelector('svg')).toHaveClass('lucide-calendar-days');
   });
 
   it.each([
     {
       language: 'en',
-      name: 'To water today, 2 plants to water',
-      shortName: 'Today, 2 plants to water',
+      dueCount: 1,
+      tabs: /^All plantsTo water today1, 1 plant to waterCalendar$/,
+      mobileTabs: /^Plants1Today, 1 plant to waterCalendar$/,
+    },
+    {
+      language: 'en',
+      dueCount: 2,
+      tabs: /^All plantsTo water today2, 2 plants to waterCalendar$/,
+      mobileTabs: /^Plants2Today, 2 plants to waterCalendar$/,
     },
     {
       language: 'pl',
-      name: 'Do podlania dziś, 2 rośliny do podlania',
-      shortName: 'Dziś, 2 rośliny do podlania',
+      dueCount: 1,
+      tabs: /^Wszystkie roślinyDo podlania dziś1, 1 roślina do podlaniaKalendarz$/,
+      mobileTabs: /^Rośliny1Dziś, 1 roślina do podlaniaKalendarz$/,
+    },
+    {
+      language: 'pl',
+      dueCount: 2,
+      tabs: /^Wszystkie roślinyDo podlania dziś2, 2 rośliny do podlaniaKalendarz$/,
+      mobileTabs: /^Rośliny2Dziś, 2 rośliny do podlaniaKalendarz$/,
+    },
+    {
+      language: 'pl',
+      dueCount: 5,
+      tabs: /^Wszystkie roślinyDo podlania dziś5, 5 roślin do podlaniaKalendarz$/,
+      mobileTabs: /^Rośliny5Dziś, 5 roślin do podlaniaKalendarz$/,
     },
   ])(
-    'should show the due count on Today when another tab is open and the language is $language',
-    async ({ language, name, shortName }) => {
+    'should show a count of $dueCount only on Today when another tab is open and the language is $language',
+    async ({ language, dueCount, tabs, mobileTabs }) => {
       // Given
-      await i18next.changeLanguage(language);
-      stubPlantsDueIn(-2, 0, 4);
+      await act(() => i18next.changeLanguage(language));
+      stubPlantsDueIn(...Array.from({ length: dueCount }, (_, index) => -index), 4);
 
       // When
-      openLayout();
+      const { tabList, mobileTabBar } = openLayout();
+      await screen.findByText('Plants loaded');
 
       // Then
-      expect(await screen.findByRole('link', { name })).toHaveTextContent('2');
-      expect(screen.getByRole('link', { name: shortName })).toHaveTextContent('2');
+      expect(tabList).toHaveTextContent(tabs);
+      expect(mobileTabBar).toHaveTextContent(mobileTabs);
     },
   );
 
