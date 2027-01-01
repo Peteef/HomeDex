@@ -174,6 +174,8 @@ describe('app', () => {
           path.join(moduleAssetsDir, 'modules', 'shopping-list', 'banner.webp'),
           'fake art',
         );
+
+        fs.symlinkSync('link-to-itself.webp', path.join(moduleAssetsDir, 'link-to-itself.webp'));
       });
 
       afterAll(() => {
@@ -193,12 +195,15 @@ describe('app', () => {
           assetsDir: moduleAssetsDir,
         });
 
-      // Express logs no errors when its env is `test`. In other envs it logs them in a
-      // `setImmediate`, which can run after the response has arrived.
-      const getAndWaitForErrorLog = async (url: string) => {
+      const appThatLogsErrors = () => {
         const production = appWithModuleArt();
-        production.set('env', 'development');
-        const response = await request(production).get(url);
+        production.set('env', 'production');
+        return production;
+      };
+
+      const getAndWaitForErrorLog = async (app: ReturnType<typeof createApp>, url: string) => {
+        const response = await request(app).get(url);
+        // Express logs an error in a `setImmediate`, which can run after the response arrives.
         await setImmediate();
         return response;
       };
@@ -228,15 +233,34 @@ describe('app', () => {
         expect(response.text).not.toContain('fake app');
       });
 
-      it('should answer 404 and log nothing when a media file is missing', async () => {
+      it('should answer 404 when a media file is requested with a method other than GET or HEAD', async () => {
         // Given
-        const errorLog = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+        const production = appWithModuleArt();
 
         // When
-        const response = await getAndWaitForErrorLog('/media/modules/shopping-list/gone.webp');
+        const response = await request(production).post('/media/modules/shopping-list/banner.webp');
 
         // Then
-        expect(errorLog).not.toHaveBeenCalled();
+        expect(response.status).toBe(404);
+        expect(response.text).toBe('Not Found');
+      });
+
+      it('should answer 404 and log nothing when a media file is missing', async () => {
+        // Given
+        const log = vi.fn();
+        vi.spyOn(console, 'log').mockImplementation(log);
+        vi.spyOn(console, 'warn').mockImplementation(log);
+        vi.spyOn(console, 'error').mockImplementation(log);
+        const production = appThatLogsErrors();
+
+        // When
+        const response = await getAndWaitForErrorLog(
+          production,
+          '/media/modules/shopping-list/gone.webp',
+        );
+
+        // Then
+        expect(log).not.toHaveBeenCalled();
         expect(response.status).toBe(404);
         expect(response.text).toBe('Not Found');
       });
@@ -244,11 +268,10 @@ describe('app', () => {
       it('should answer 500 and log the error when a media file cannot be read', async () => {
         // Given
         const errorLog = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-        const linkToItself = 'loop.webp';
-        fs.symlinkSync(linkToItself, path.join(moduleAssetsDir, linkToItself));
+        const production = appThatLogsErrors();
 
         // When
-        const response = await getAndWaitForErrorLog('/media/loop.webp');
+        const response = await getAndWaitForErrorLog(production, '/media/link-to-itself.webp');
 
         // Then
         expect(response.status).toBe(500);
