@@ -1,11 +1,10 @@
-import { Button, Dialog, LoadFailed, LoadingStatus } from '#platform/frontend';
+import { Button, Dialog, LoadFailed, LoadingStatus, UndoNotice } from '#platform/frontend';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PlantDetailsDialog } from '../../components/plant-details/PlantDetailsDialog.tsx';
 import { Section } from '../../components/section/Section.tsx';
 import { SelectableTagChip } from '../../components/tag-chip/SelectableTagChip.tsx';
-import { UndoNotice } from '../../components/undo-notice/UndoNotice.tsx';
 import {
   photoUrl,
   useDeletePlant,

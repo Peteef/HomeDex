@@ -58,9 +58,6 @@ export default {
       nextWatering: 'Next watering',
       loadFailed: "Can't load this plant.",
     },
-    undoNotice: {
-      undo: 'Undo',
-    },
   },
   allPlants: {
     heading: 'All plants',

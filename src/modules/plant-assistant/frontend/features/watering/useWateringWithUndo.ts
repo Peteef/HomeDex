@@ -1,7 +1,7 @@
+import { useNotice } from '#platform/frontend';
 import type { PlantSummary } from '../plants/index.ts';
 import { useText } from '../../locales/index.ts';
 import { isConflict } from './conflict.ts';
-import { useNotice } from './internal/useNotice.ts';
 import type { Watering } from './types.ts';
 import { useUndoWatering, useWater } from './wateringMutations.ts';
 

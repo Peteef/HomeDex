@@ -69,9 +69,6 @@ export default {
       nextWatering: 'Następne podlewanie',
       loadFailed: 'Nie udało się wczytać tej rośliny.',
     },
-    undoNotice: {
-      undo: 'Cofnij',
-    },
   },
   allPlants: {
     heading: 'Wszystkie rośliny',
