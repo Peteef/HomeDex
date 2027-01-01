@@ -2,6 +2,7 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { setImmediate } from 'node:timers/promises';
 import request from 'supertest';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../app.ts';
@@ -179,6 +180,10 @@ describe('app', () => {
         fs.rmSync(moduleAssetsDir, { recursive: true, force: true });
       });
 
+      afterEach(() => {
+        vi.restoreAllMocks();
+      });
+
       const appWithModuleArt = () =>
         createApp({
           config: loadConfig({ NODE_ENV: 'production' }),
@@ -187,6 +192,16 @@ describe('app', () => {
           webDir,
           assetsDir: moduleAssetsDir,
         });
+
+      // Express logs no errors when its env is `test`. In other envs it logs them in a
+      // `setImmediate`, which can run after the response has arrived.
+      const getAndWaitForErrorLog = async (url: string) => {
+        const production = appWithModuleArt();
+        production.set('env', 'development');
+        const response = await request(production).get(url);
+        await setImmediate();
+        return response;
+      };
 
       it("should serve a module's art file when it exists in the assets folder", async () => {
         // Given
@@ -211,6 +226,36 @@ describe('app', () => {
         // Then
         expect(response.status).toBe(404);
         expect(response.text).not.toContain('fake app');
+      });
+
+      it('should answer 404 and log nothing when a media file is missing', async () => {
+        // Given
+        const errorLog = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+        // When
+        const response = await getAndWaitForErrorLog('/media/modules/shopping-list/gone.webp');
+
+        // Then
+        expect(errorLog).not.toHaveBeenCalled();
+        expect(response.status).toBe(404);
+        expect(response.text).toBe('Not Found');
+      });
+
+      it('should answer 500 and log the error when a media file cannot be read', async () => {
+        // Given
+        const errorLog = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+        const linkToItself = 'loop.webp';
+        fs.symlinkSync(linkToItself, path.join(moduleAssetsDir, linkToItself));
+
+        // When
+        const response = await getAndWaitForErrorLog('/media/loop.webp');
+
+        // Then
+        expect(response.status).toBe(500);
+
+        expect(errorLog).toHaveBeenCalledExactlyOnceWith(
+          expect.objectContaining({ code: 'ELOOP' }),
+        );
       });
     });
 

@@ -106,7 +106,11 @@ export const createApp = ({
 
   app.use(API_PATH, apiErrorHandler);
 
-  app.use(MEDIA_PATH, express.static(assetsDir, { fallthrough: false }));
+  app.use(MEDIA_PATH, express.static(assetsDir));
+
+  app.use(MEDIA_PATH, (_req, res) => {
+    res.sendStatus(NOT_FOUND);
+  });
 
   if (config.NODE_ENV === 'production') {
     // Vite names these files after their content, so a name never gets new content: browsers may
