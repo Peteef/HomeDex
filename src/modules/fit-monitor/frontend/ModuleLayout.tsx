@@ -26,6 +26,8 @@ const VIEW_ICONS: Record<View, LucideIcon> = {
 const TITLE_ART = moduleArtUrl(manifest.id, PLACE_FILES.title);
 const REMINDER_ART = moduleArtUrl(manifest.id, PLACE_FILES.reminder);
 
+// ModulePage lays its children out in a flex column, so self-end without offsets is the panel's top
+// right corner. The margins follow the heights of its title row and the tabs.
 const TOP_RIGHT_WITHOUT_TAKING_SPACE = 'pointer-events-none absolute self-end';
 const BESIDE_THE_TITLE_ON_PHONES = '-mt-1.5 size-14';
 const STANDING_ON_THE_TAB_LINE_ON_DESKTOP = 'lg:mt-6 lg:size-20';

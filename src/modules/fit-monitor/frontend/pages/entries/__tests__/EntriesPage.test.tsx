@@ -255,6 +255,19 @@ describe('EntriesPage', () => {
     expect(await screen.findByText('No entries')).toBeInTheDocument();
   });
 
+  it('should show no art when another user has no entries', async () => {
+    // Given
+    renderPage({ [ROUTES.robinEntries]: ok({ today: TODAY, user: ROBIN, entries: [] }) });
+    await loaded();
+
+    // When
+    fireEvent.change(picker(), { target: { value: '2' } });
+
+    // Then
+    const empty = await screen.findByText('No entries');
+    expect(empty.parentElement?.querySelector('img')).toBeNull();
+  });
+
   it('should say so and try again when the entries fail to load', async () => {
     // Given
     let answer = status(500);

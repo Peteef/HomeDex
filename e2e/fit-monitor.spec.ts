@@ -1752,8 +1752,6 @@ const REMINDER_ART = 'place-reminder.webp';
 
 const NO_WEIGHTS_YET = 'No weights yet. Add your first one.';
 const NO_WEIGHTS_IN_PERIOD = 'No weights in this period.';
-const EMPTY_ART_SIZE = 96;
-const GAP_UNDER_EMPTY_ART = 12;
 
 const placeArt = (page: Page, file: string) => page.locator(`img[src$="/${file}"]`);
 const allPlaceArt = (page: Page) => page.locator('img[src*="/place-"]');
@@ -1771,48 +1769,65 @@ const openWithoutWeights = async (page: Page, path: string): Promise<void> => {
   await expect(page.getByText(NO_WEIGHTS_YET)).toBeVisible();
 };
 
-const EMPTY_STATES = [
+const openEmptyEntries = async (page: Page): Promise<void> => {
+  await openWithoutWeights(page, FIT_MONITOR_ENTRIES_PATH);
+  await expect(picker(page)).toBeVisible();
+};
+
+const openChartWithNote = async (page: Page): Promise<void> => {
+  await openSampleReminder(page, FIT_MONITOR_PATH);
+  await expect(weightLines(page)).toHaveCount(3);
+};
+
+const openEntriesWithNote = async (page: Page): Promise<void> => {
+  await openSampleReminder(page, FIT_MONITOR_ENTRIES_PATH);
+  await expect(picker(page)).toBeVisible();
+};
+
+const STATES_WITHOUT_WEIGHTS = [
   {
     state: 'an empty Chart',
     message: NO_WEIGHTS_YET,
     open: (page: Page) => openWithoutWeights(page, FIT_MONITOR_PATH),
   },
-  {
-    state: 'empty Entries',
-    message: NO_WEIGHTS_YET,
-    open: (page: Page) => openWithoutWeights(page, FIT_MONITOR_ENTRIES_PATH),
-  },
+  { state: 'empty Entries', message: NO_WEIGHTS_YET, open: openEmptyEntries },
+];
+
+const EMPTY_STATES = [
+  ...STATES_WITHOUT_WEIGHTS,
   { state: 'an empty period', message: NO_WEIGHTS_IN_PERIOD, open: openEmptyPeriod },
 ];
 
 const REMINDER_STATES = [
-  {
-    state: 'Chart with the note',
-    open: (page: Page) => openSampleReminder(page, FIT_MONITOR_PATH),
-  },
-  {
-    state: 'Entries with the note',
-    open: (page: Page) => openSampleReminder(page, FIT_MONITOR_ENTRIES_PATH),
-  },
+  { state: 'Chart with the note', open: openChartWithNote },
+  { state: 'Entries with the note', open: openEntriesWithNote },
 ];
 
 const coveredByArt = (page: Page) =>
   allPlaceArt(page).evaluateAll((images) => {
-    const overlap = (one: DOMRect, other: DOMRect): boolean =>
-      Math.min(one.right, other.right) - Math.max(one.left, other.left) > 0.5 &&
-      Math.min(one.bottom, other.bottom) - Math.max(one.top, other.top) > 0.5;
+    const ROUNDING_PX = 0.5;
 
-    const textBoxes = (element: Element) =>
-      [...element.childNodes]
-        .filter((node) => node.nodeType === Node.TEXT_NODE && node.textContent?.trim() !== '')
-        .flatMap((node) => {
-          const range = document.createRange();
-          range.selectNode(node);
-          return [...range.getClientRects()].map((box) => ({
-            name: node.textContent,
-            box,
-          }));
-        });
+    const overlap = (one: DOMRect, other: DOMRect): boolean =>
+      Math.min(one.right, other.right) - Math.max(one.left, other.left) > ROUNDING_PX &&
+      Math.min(one.bottom, other.bottom) - Math.max(one.top, other.top) > ROUNDING_PX;
+
+    const hasText = (node: Node): boolean =>
+      node.nodeType === Node.TEXT_NODE && node.textContent?.trim() !== '';
+
+    const boxesOfText = (node: Node) => {
+      const range = document.createRange();
+      range.selectNode(node);
+
+      return [...range.getClientRects()].map((box) => ({
+        name: node.textContent,
+        box,
+      }));
+    };
+
+    const texts = [...document.body.querySelectorAll('*')]
+      .flatMap((element) => [...element.childNodes])
+      .filter(hasText)
+      .flatMap(boxesOfText);
 
     const controls = [...document.querySelectorAll('a, button, input, select, textarea')].map(
       (element) => ({
@@ -1821,10 +1836,8 @@ const coveredByArt = (page: Page) =>
       }),
     );
 
-    const content = [...controls, ...[...document.body.querySelectorAll('*')].flatMap(textBoxes)];
-
     return images.flatMap((image) =>
-      content
+      [...controls, ...texts]
         .filter(({ box }) => overlap(image.getBoundingClientRect(), box))
         .map(({ name }) => name),
     );
@@ -1936,20 +1949,20 @@ test.describe('fit monitor art', () => {
 
     // Then
     await expect(placeArt(page, TITLE_ART)).toBeVisible();
-    await expect(placeArt(page, REMINDER_ART)).toBeHidden();
+    await expect(placeArt(page, REMINDER_ART)).toHaveCSS('display', 'none');
   });
 
   test('should keep the note and the page in place when art shows', async ({ page }) => {
     // Given
     await stubMissingPlaceArt(page);
-    await openSampleReminder(page, FIT_MONITOR_PATH);
+    await openChartWithNote(page);
     await expect(allPlaceArt(page)).toHaveCount(0);
     const noteWithoutArt = await boxOf(reminderNote(page));
     const chartWithoutArt = await boxOf(page.getByRole('region', { name: 'Chart' }));
 
     // When
     await stubPlaceArt(page);
-    await openSampleReminder(page, FIT_MONITOR_PATH);
+    await openChartWithNote(page);
     await expect(placeArt(page, TITLE_ART)).toBeVisible();
 
     // Then
@@ -1974,10 +1987,10 @@ test.describe('fit monitor art', () => {
       // Then
       const art = await boxOf(placeArt(page, EMPTY_ART));
       const withArt = await boxOf(page.getByText(message, { exact: true }));
-      expect(art).toMatchObject({ width: EMPTY_ART_SIZE, height: EMPTY_ART_SIZE });
+      expect(art).toMatchObject({ width: 96, height: 96 });
       expect(art.x + art.width / 2).toBeCloseTo(withArt.x + withArt.width / 2, 0);
-      expect(withArt.y - (art.y + art.height)).toBeCloseTo(GAP_UNDER_EMPTY_ART, 0);
-      expect(withArt.y - withoutArt.y).toBeCloseTo(EMPTY_ART_SIZE + GAP_UNDER_EMPTY_ART, 0);
+      expect(withArt.y - (art.y + art.height)).toBeCloseTo(12, 0);
+      expect(withArt.y - withoutArt.y).toBeCloseTo(108, 0);
     });
   }
 
@@ -1993,7 +2006,9 @@ test.describe('fit monitor art', () => {
       // Then
       expect(await coveredByArt(page)).toEqual([]);
     });
+  }
 
+  for (const { state, open } of STATES_WITHOUT_WEIGHTS) {
     for (const [time, at] of [
       ['day', MORNING],
       ['night', LATE_EVENING],
