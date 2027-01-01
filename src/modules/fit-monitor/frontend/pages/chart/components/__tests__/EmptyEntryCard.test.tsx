@@ -1,0 +1,31 @@
+import { act, render, screen } from '@testing-library/react';
+import i18next from 'i18next';
+import { describe, expect, it } from 'vitest';
+import { ROBIN } from '../../../../../shared/__tests__/fixtures.ts';
+import { EmptyEntryCard } from '../EmptyEntryCard.tsx';
+
+describe('EmptyEntryCard', () => {
+  it('should say there are no weights in this period and show the last weigh-in', () => {
+    // When
+    render(<EmptyEntryCard user={ROBIN} daysSinceLastEntry={120} partner={<span>Partner</span>} />);
+
+    // Then
+    expect(screen.getByRole('heading', { level: 3 })).toHaveTextContent(/^Robin$/);
+    expect(screen.getByText('Partner')).toBeInTheDocument();
+    expect(screen.getByText('No weights in this period')).toBeInTheDocument();
+    expect(screen.getByRole('term')).toHaveTextContent('Last weigh-in');
+    expect(screen.getByRole('definition')).toHaveTextContent('120 days ago');
+  });
+
+  it('should say it in Polish', async () => {
+    // Given
+    await act(() => i18next.changeLanguage('pl'));
+
+    // When
+    render(<EmptyEntryCard user={ROBIN} daysSinceLastEntry={1} partner={null} />);
+
+    // Then
+    expect(screen.getByText('Brak wag w tym okresie')).toBeInTheDocument();
+    expect(screen.getByRole('definition')).toHaveTextContent('wczoraj');
+  });
+});

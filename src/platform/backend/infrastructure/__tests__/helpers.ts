@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import type Database from 'better-sqlite3';
 import request from 'supertest';
@@ -6,14 +8,16 @@ import { createApp } from '../app.ts';
 import type { LoginLimit } from '../http/auth/loginRateLimit.ts';
 import type { LoadedModule } from '../modules/types.ts';
 import { loadConfig } from '../config.ts';
-import type { Account, Argon2Params } from '../../domain/accounts/index.ts';
+import type { Account, Argon2Params, AvailablePartnerSlots } from '../../domain/accounts/index.ts';
 import { domainServices } from '../../domain/services.ts';
 import type { DomainServices } from '../../domain/services.ts';
 import { migratePlatform, openDatabase } from '../storage/index.ts';
+import { PARTNER_ART_FOLDER, partnerFileName } from '../../../shared/partners/partnerFiles.ts';
 
 const root = path.resolve(import.meta.dirname, '../../../../..');
 const IN_MEMORY = ':memory:';
 const SESSION_TTL_DAYS = 365;
+const NO_PARTNER_ART: AvailablePartnerSlots = () => [];
 
 export const FAST_ARGON2: Argon2Params = { memory: 8, passes: 1, parallelism: 1 };
 export const TEST_PASSWORD = 'correct-horse-battery';
@@ -32,6 +36,7 @@ export interface TestApp {
 
 interface TestAppOverrides {
   db?: Database.Database;
+  assetsDir?: string;
   loginLimit?: LoginLimit;
   modules?: LoadedModule[];
   now?: () => number;
@@ -61,8 +66,31 @@ export const createTestApp = (
   };
 };
 
-export const testServices = (db: Database.Database): DomainServices =>
-  domainServices(db, { sessionTtlDays: SESSION_TTL_DAYS, argon2Params: FAST_ARGON2 });
+export const testServices = (
+  db: Database.Database,
+  availablePartnerSlots = NO_PARTNER_ART,
+): DomainServices =>
+  domainServices(db, {
+    sessionTtlDays: SESSION_TTL_DAYS,
+    availablePartnerSlots,
+    argon2Params: FAST_ARGON2,
+  });
+
+export const assetsDirWithPartners = (...slots: number[]): string => {
+  const assetsDir = fs.mkdtempSync(path.join(os.tmpdir(), 'homedex-assets-'));
+  const partnersDir = path.join(assetsDir, PARTNER_ART_FOLDER);
+  fs.mkdirSync(partnersDir);
+
+  slots.forEach((slot) => {
+    fs.writeFileSync(path.join(partnersDir, partnerFileName(slot)), '');
+  });
+
+  return assetsDir;
+};
+
+export const removeAssetsDir = (assetsDir: string): void => {
+  fs.rmSync(assetsDir, { recursive: true, force: true });
+};
 
 export const createTestUser = (db: Database.Database, username: string): Promise<Account> =>
   testServices(db).accounts.create(username, TEST_PASSWORD);

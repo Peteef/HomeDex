@@ -80,6 +80,18 @@ export const stubPlants = async (page: Page, plants: E2EPlant[]): Promise<void> 
   await page.route('**/api/m/plant-assistant/plants/*', getPlant);
 };
 
+export const stubWatering = async (page: Page): Promise<void> => {
+  const water = (route: Route) =>
+    route.fulfill({
+      json: {
+        wateringId: 1,
+        previous: { lastWateredOn: '2026-11-10', nextWateringOn: '2026-11-17' },
+      },
+    });
+
+  await page.route('**/api/m/plant-assistant/plants/*/waterings', water);
+};
+
 const DAY_MS = 86_400_000;
 const DAYS_IN_WEEK = 7;
 const SATURDAY_INDEX = 5;

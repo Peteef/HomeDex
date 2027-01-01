@@ -7,7 +7,7 @@ import { toTile } from './internal/toTile.ts';
 import { linkTileSchema, validate } from './internal/validation.ts';
 import type { EnabledModule, NewLinkTile, Tile, TileEdit, TileScope } from './types.ts';
 
-export type CountOnBadge = (moduleId: string) => number;
+export type CountOnBadge = (moduleId: string, accountId: number) => number;
 
 interface TilesOptions {
   enabledModuleIds: readonly string[];
@@ -87,11 +87,14 @@ export const tilesService = (
     }
   };
 
-  const countOnBadgeOf = (row: UserTileRow): number =>
-    row.module_id === null ? 0 : countOnBadge(row.module_id);
+  const countOnBadgeOf = (row: UserTileRow, userId: number): number =>
+    row.module_id === null ? 0 : countOnBadge(row.module_id, userId);
 
   const toUserTile = (row: UserTileRow, userId: number): Tile =>
-    toTile(row, { editable: isEditable(row, userId), countOnBadge: countOnBadgeOf(row) });
+    toTile(row, {
+      editable: isEditable(row, userId),
+      countOnBadge: countOnBadgeOf(row, userId),
+    });
 
   const tileFor = (userId: number, id: number): Tile =>
     toUserTile(requireVisible(userId, id), userId);

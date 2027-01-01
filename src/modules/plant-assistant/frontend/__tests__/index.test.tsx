@@ -3,9 +3,6 @@ import { render, screen } from '@testing-library/react';
 import { Route, Routes } from 'react-router';
 import { beforeEach, describe, expect, it } from 'vitest';
 import PlantAssistant from '../index.tsx';
-import { stubScreenWidth } from './screenWidth.ts';
-
-const PHONE_WIDTH_REM = 23.4375;
 
 const openAt = (path: string) => {
   render(
@@ -22,7 +19,6 @@ const viewHeading = () => screen.getByRole('heading', { level: 2 }).textContent;
 
 describe('plant assistant module page', () => {
   beforeEach(() => {
-    stubScreenWidth(PHONE_WIDTH_REM);
     fakeApi({ 'GET /api/m/plant-assistant/plants': ok({ today: '2026-11-20', plants: [] }) });
   });
 

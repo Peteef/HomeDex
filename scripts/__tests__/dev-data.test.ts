@@ -34,14 +34,17 @@ const runScript = (args: string[], workDir = newWorkDir(), env: NodeJS.ProcessEn
   };
 };
 
+const NO_PARTNER_ART = () => [];
+
 const createAccount = async (workDir: string, username: string): Promise<void> => {
   const db = openStorage(dataDirOf(workDir));
 
   try {
-    await domainServices(db, { sessionTtlDays: 1, argon2Params: FAST_ARGON2 }).accounts.create(
-      username,
-      'test12345',
-    );
+    await domainServices(db, {
+      sessionTtlDays: 1,
+      availablePartnerSlots: NO_PARTNER_ART,
+      argon2Params: FAST_ARGON2,
+    }).accounts.create(username, 'test12345');
   } finally {
     db.close();
   }
@@ -51,7 +54,7 @@ const usernamesIn = (workDir: string): string[] => {
   const db = openStorage(dataDirOf(workDir));
 
   try {
-    return domainServices(db, { sessionTtlDays: 1 })
+    return domainServices(db, { sessionTtlDays: 1, availablePartnerSlots: NO_PARTNER_ART })
       .accounts.list()
       .map(({ username }) => username);
   } finally {

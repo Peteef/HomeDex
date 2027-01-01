@@ -9,7 +9,7 @@ import {
   signedIn,
   status,
 } from '../../../__tests__/helpers.tsx';
-import type { FakeResponse } from '../../../__tests__/helpers.tsx';
+import type { ApiCall, FakeResponse } from '../../../__tests__/helpers.tsx';
 import { linkTile, moduleTile } from '../../../__tests__/tiles.ts';
 import type { Tile } from '../../../features/tiles/index.ts';
 
@@ -38,6 +38,8 @@ const openHome = async (tiles: Tile[] | FakeResponse = [FINANCES, WEIGHT, SHOPPI
   const api = fakeApi({
     'GET /api/auth/me': signedIn(),
     'GET /api/tiles': Array.isArray(tiles) ? ok({ tiles }) : tiles,
+    'GET /api/partner': ok({ slot: null }),
+    'GET /api/partners': ok({ slots: [] }),
   });
 
   renderApp('/');
@@ -404,7 +406,7 @@ describe('HomePage', () => {
       expect(tileTitles()).toEqual(['Finances', 'Recipes']);
     });
 
-    expect(screen.getByRole('dialog', { hidden: true })).not.toHaveAttribute('open');
+    expect(dialog).not.toHaveAttribute('open');
 
     expect(api.callsTo('POST /api/tiles')[0]?.body).toEqual({
       texts: { en: { title: 'Recipes', description: null } },
@@ -438,5 +440,192 @@ describe('HomePage', () => {
     // Then
     await screen.findByText('Finances');
     expect(screen.queryByRole('button', { name: 'Edit Finances' })).not.toBeInTheDocument();
+  });
+
+  describe('profile', () => {
+    const openHomeWithPartner = async (
+      slot: number | null,
+      routes: Parameters<typeof fakeApi>[0] = {},
+    ) => {
+      let current = slot;
+
+      const savePartner = ({ body }: ApiCall): FakeResponse => {
+        current = (body as { slot: number | null }).slot;
+        return status(204);
+      };
+
+      const api = fakeApi({
+        'GET /api/auth/me': signedIn(),
+        'GET /api/tiles': ok({ tiles: [FINANCES] }),
+        'GET /api/partner': () => ok({ slot: current }),
+        'GET /api/partners': ok({ slots: [1, 2] }),
+        'PUT /api/partner': savePartner,
+        ...routes,
+      });
+
+      renderApp('/');
+      await screen.findByRole('heading', { level: 1 });
+      return api;
+    };
+
+    const profileButton = () => screen.getByRole('button', { name: 'Your account' });
+
+    const openPicker = () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Choose your partner', hidden: true }));
+      return screen.getByRole('dialog', { name: 'Choose your partner' });
+    };
+
+    const spriteOn = (element: HTMLElement) => element.querySelector('img')?.getAttribute('src');
+
+    it('should show the profile button instead of Sign out', async () => {
+      // When
+      await openHomeWithPartner(null);
+
+      // Then
+      expect(profileButton()).toHaveTextContent('M');
+      expect(screen.queryByRole('button', { name: 'Sign out' })).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Sign out', hidden: true })).toBeInTheDocument();
+    });
+
+    it('should show your partner on the profile button', async () => {
+      // When
+      await openHomeWithPartner(2);
+
+      // Then
+      await waitFor(() => {
+        expect(spriteOn(profileButton())).toBe('/media/partners/partner-02.webp');
+      });
+    });
+
+    it('should choose a partner in the picker and show it on the profile button', async () => {
+      // Given
+      const api = await openHomeWithPartner(null);
+      fireEvent.click(screen.getByRole('button', { name: 'Choose your partner', hidden: true }));
+      const picker = screen.getByRole('dialog', { name: 'Choose your partner' });
+
+      // When
+      fireEvent.click(await within(picker).findByRole('button', { name: 'Partner 2' }));
+
+      // Then
+      await waitFor(() => {
+        expect(spriteOn(profileButton())).toBe('/media/partners/partner-02.webp');
+      });
+
+      expect(picker).not.toHaveAttribute('open');
+      expect(api.callsTo('PUT /api/partner').map(({ body }) => body)).toEqual([{ slot: 2 }]);
+    });
+
+    it('should show your initial when your partner cannot be read', async () => {
+      // Given
+      await openHomeWithPartner(2, { 'GET /api/partner': status(500) });
+
+      // When
+      const picker = openPicker();
+
+      // Then
+      expect(await within(picker).findByRole('alert')).toHaveTextContent(
+        "Can't load the partners.",
+      );
+
+      expect(profileButton()).toHaveTextContent('M');
+      expect(spriteOn(profileButton())).toBeUndefined();
+    });
+
+    it('should mark your partner in the picker when you have one', async () => {
+      // Given
+      await openHomeWithPartner(2);
+
+      await waitFor(() => {
+        expect(spriteOn(profileButton())).toBe('/media/partners/partner-02.webp');
+      });
+
+      // When
+      const picker = openPicker();
+
+      // Then
+      expect(await within(picker).findByRole('button', { name: 'Partner 2' })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
+
+      expect(within(picker).getByRole('button', { name: 'No partner' })).toHaveAttribute(
+        'aria-pressed',
+        'false',
+      );
+    });
+
+    it('should offer a retry and list the partners when the list failed to load', async () => {
+      // Given
+      let reachable = false;
+
+      await openHomeWithPartner(null, {
+        'GET /api/partners': () => (reachable ? ok({ slots: [1, 2] }) : status(500)),
+      });
+
+      const picker = openPicker();
+      const retry = await within(picker).findByRole('button', { name: 'Try again' });
+      reachable = true;
+
+      // When
+      fireEvent.click(retry);
+
+      // Then
+      expect(await within(picker).findByRole('button', { name: 'Partner 1' })).toBeInTheDocument();
+      expect(within(picker).queryByRole('alert')).not.toBeInTheDocument();
+    });
+
+    it('should keep the picker open and say so when the save fails', async () => {
+      // Given
+      await openHomeWithPartner(null, { 'PUT /api/partner': status(500) });
+      const picker = openPicker();
+
+      // When
+      fireEvent.click(await within(picker).findByRole('button', { name: 'Partner 1' }));
+
+      // Then
+      expect(await within(picker).findByRole('alert')).toHaveTextContent(
+        "Couldn't save your partner. Try again.",
+      );
+
+      expect(picker).toHaveAttribute('open');
+    });
+
+    it('should say so in the popup when signing out fails', async () => {
+      // Given
+      await openHomeWithPartner(null, { 'POST /api/auth/logout': status(500) });
+
+      // When
+      fireEvent.click(screen.getByRole('button', { name: 'Sign out', hidden: true }));
+
+      // Then
+      expect(await screen.findByRole('alert', { hidden: true })).toHaveTextContent(
+        "Couldn't sign out. Try again.",
+      );
+
+      expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument();
+    });
+
+    it('should drop the sign-out failure when the popup opens again', async () => {
+      // Given
+      await openHomeWithPartner(null, { 'POST /api/auth/logout': status(500) });
+      fireEvent.click(screen.getByRole('button', { name: 'Sign out', hidden: true }));
+      await screen.findByRole('alert', { hidden: true });
+      const popup = document.querySelector('[popover]');
+
+      if (popup === null) {
+        throw new Error('The profile popup did not render');
+      }
+
+      // When
+      fireEvent(
+        popup,
+        Object.assign(new Event('toggle'), { oldState: 'closed', newState: 'open' }),
+      );
+
+      // Then
+      await waitFor(() => {
+        expect(screen.queryByRole('alert', { hidden: true })).not.toBeInTheDocument();
+      });
+    });
   });
 });

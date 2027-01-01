@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import { MemoryRouter } from 'react-router';
 import { vi } from 'vitest';
 import { App } from '../App.tsx';
+import type { SignInAccount } from '../features/auth/index.ts';
 import { appQueryClient } from '../queryClient.ts';
 
 export const TEST_USER = { id: 1, username: 'Misty' };
@@ -39,8 +40,12 @@ export const status = (code: number): FakeResponse => ({
 });
 export const signedIn = (user = TEST_USER): FakeResponse => ok({ user });
 export const signedOut = (): FakeResponse => status(401);
-export const accountsList = (...usernames: string[]): FakeResponse =>
-  ok({ accounts: usernames.map((username) => ({ username })) });
+
+const toSignInAccount = (account: string | SignInAccount): SignInAccount =>
+  typeof account === 'string' ? { username: account, partnerSlot: null } : account;
+
+export const accountsList = (...accounts: (string | SignInAccount)[]): FakeResponse =>
+  ok({ accounts: accounts.map(toSignInAccount) });
 
 const NO_BODY_STATUSES = new Set([204]);
 

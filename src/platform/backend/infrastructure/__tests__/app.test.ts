@@ -2,6 +2,7 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { setImmediate } from 'node:timers/promises';
 import request from 'supertest';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../app.ts';
@@ -160,6 +161,125 @@ describe('app', () => {
       // Then
       expect(response.status).toBe(200);
       expect(response.headers['cache-control']).not.toContain('immutable');
+    });
+
+    describe('with module art in the assets folder', () => {
+      let moduleAssetsDir: string;
+
+      beforeAll(() => {
+        moduleAssetsDir = fs.mkdtempSync(path.join(os.tmpdir(), 'homedex-assets-'));
+        fs.mkdirSync(path.join(moduleAssetsDir, 'modules', 'shopping-list'), { recursive: true });
+
+        fs.writeFileSync(
+          path.join(moduleAssetsDir, 'modules', 'shopping-list', 'banner.webp'),
+          'fake art',
+        );
+
+        fs.symlinkSync('link-to-itself.webp', path.join(moduleAssetsDir, 'link-to-itself.webp'));
+      });
+
+      afterAll(() => {
+        fs.rmSync(moduleAssetsDir, { recursive: true, force: true });
+      });
+
+      afterEach(() => {
+        vi.restoreAllMocks();
+      });
+
+      const appWithModuleArt = () =>
+        createApp({
+          config: loadConfig({ NODE_ENV: 'production' }),
+          storage: createTestDatabase(),
+          modules: [],
+          webDir,
+          assetsDir: moduleAssetsDir,
+        });
+
+      const appThatLogsErrors = () => {
+        const production = appWithModuleArt();
+        production.set('env', 'production');
+        return production;
+      };
+
+      const getAndWaitForErrorLog = async (app: ReturnType<typeof createApp>, url: string) => {
+        const response = await request(app).get(url);
+        // Express logs an error in a `setImmediate`, which can run after the response arrives.
+        await setImmediate();
+        return response;
+      };
+
+      it("should serve a module's art file when it exists in the assets folder", async () => {
+        // Given
+        const production = appWithModuleArt();
+
+        // When
+        const response = await request(production).get('/media/modules/shopping-list/banner.webp');
+
+        // Then
+        expect(response.status).toBe(200);
+        expect(response.headers['content-type']).toBe('image/webp');
+        expect(response.body).toEqual(Buffer.from('fake art'));
+      });
+
+      it("should answer 404 when a module's art file is missing", async () => {
+        // Given
+        const production = appWithModuleArt();
+
+        // When
+        const response = await request(production).get('/media/modules/shopping-list/gone.webp');
+
+        // Then
+        expect(response.status).toBe(404);
+        expect(response.text).not.toContain('fake app');
+      });
+
+      it('should answer 404 when a media file is requested with a method other than GET or HEAD', async () => {
+        // Given
+        const production = appWithModuleArt();
+
+        // When
+        const response = await request(production).post('/media/modules/shopping-list/banner.webp');
+
+        // Then
+        expect(response.status).toBe(404);
+        expect(response.text).toBe('Not Found');
+      });
+
+      it('should answer 404 and log nothing when a media file is missing', async () => {
+        // Given
+        const log = vi.fn();
+        vi.spyOn(console, 'log').mockImplementation(log);
+        vi.spyOn(console, 'warn').mockImplementation(log);
+        vi.spyOn(console, 'error').mockImplementation(log);
+        const production = appThatLogsErrors();
+
+        // When
+        const response = await getAndWaitForErrorLog(
+          production,
+          '/media/modules/shopping-list/gone.webp',
+        );
+
+        // Then
+        expect(log).not.toHaveBeenCalled();
+        expect(response.status).toBe(404);
+        expect(response.text).toBe('Not Found');
+      });
+
+      it('should answer 500 and log the error when a media file cannot be read', async () => {
+        // Given
+        const errorLog = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+        const production = appThatLogsErrors();
+
+        // When
+        const response = await getAndWaitForErrorLog(production, '/media/link-to-itself.webp');
+
+        // Then
+        expect(response.status).toBe(500);
+
+        expect(errorLog).toHaveBeenCalledExactlyOnceWith(
+          expect.objectContaining({ code: 'ELOOP' }),
+        );
+      });
     });
 
     describe('when the app folder sits under a dot folder', () => {

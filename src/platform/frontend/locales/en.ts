@@ -3,6 +3,7 @@ const en = {
     actions: {
       tryAgain: 'Try again',
       backToDex: 'Back to the Dex',
+      choosePartner: 'Choose your partner',
     },
   },
   components: {
@@ -26,6 +27,9 @@ const en = {
       add: 'Add tile',
       badge_one: '{{count}} waiting',
       badge_other: '{{count}} waiting',
+    },
+    undoNotice: {
+      undo: 'Undo',
     },
   },
   login: {
@@ -57,13 +61,31 @@ const en = {
       evening: 'Good evening, {{username}}! What do you need tonight?',
       night: 'Still up, {{username}}? What do you need?',
     },
-    signOut: 'Sign out',
     search: {
       label: 'Find a tile',
       placeholder: 'Search the Dex...',
     },
     allEntries: 'All entries',
     results: 'Results',
+    profileButton: {
+      label: 'Your account',
+    },
+    profileMenu: {
+      signOut: 'Sign out',
+      signOutFailed: "Couldn't sign out. Try again.",
+    },
+    partnerPicker: {
+      label: 'Partners',
+      noPartner: 'No partner',
+      loadFailed: "Can't load the partners.",
+      saveFailed: "Couldn't save your partner. Try again.",
+    },
+    partnerChoice: {
+      label: 'Partner {{slot}}',
+    },
+    noPartnerArt: {
+      message: 'No partner art yet.',
+    },
     tileList: {
       loadFailed: "Can't load the tiles.",
       empty: 'Your Dex is empty.',
@@ -127,6 +149,7 @@ const en = {
         work: 'Work',
         star: 'Star',
         plant: 'Plant',
+        weight: 'Weight',
       },
     },
   },

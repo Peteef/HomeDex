@@ -25,6 +25,7 @@ export default defineConfig({
             'src/platform/backend/**/__tests__/**/*.test.ts',
             'src/platform/shared/**/__tests__/**/*.test.ts',
             'src/modules/*/backend/**/__tests__/**/*.test.ts',
+            'src/modules/*/shared/**/__tests__/**/*.test.ts',
             'scripts/**/__tests__/**/*.test.ts',
             'tests/**/*.test.ts',
           ],

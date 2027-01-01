@@ -42,6 +42,8 @@ const runScript = (env: NodeJS.ProcessEnv, workDir = newWorkDir()) => {
   };
 };
 
+const NO_PARTNER_ART = () => [];
+
 const withAccounts = async <T>(
   workDir: string,
   use: (accounts: AccountsService) => T | Promise<T>,
@@ -49,7 +51,13 @@ const withAccounts = async <T>(
   const db = openStorage(dataDirOf(workDir));
 
   try {
-    return await use(domainServices(db, { sessionTtlDays: 1, argon2Params: FAST_ARGON2 }).accounts);
+    const services = domainServices(db, {
+      sessionTtlDays: 1,
+      availablePartnerSlots: NO_PARTNER_ART,
+      argon2Params: FAST_ARGON2,
+    });
+
+    return await use(services.accounts);
   } finally {
     db.close();
   }

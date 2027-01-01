@@ -1,10 +1,9 @@
-import { Dialog, LoadFailed, LoadingStatus } from '#platform/frontend';
+import { Dialog, LoadFailed, LoadingStatus, UndoNotice } from '#platform/frontend';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PlantDetailsDialog } from '../../components/plant-details/PlantDetailsDialog.tsx';
 import { Section } from '../../components/section/Section.tsx';
 import { TagChip } from '../../components/tag-chip/TagChip.tsx';
-import { UndoNotice } from '../../components/undo-notice/UndoNotice.tsx';
 import { photoUrl, usePlant, usePlants } from '../../features/plants/index.ts';
 import type { PlantSummary } from '../../features/plants/index.ts';
 import { isConflict, usePostpone, useWateringWithUndo } from '../../features/watering/index.ts';

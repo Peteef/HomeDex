@@ -5,20 +5,19 @@ export default {
   },
   layout: {
     title: 'Plant Assistant',
-    tabBar: {
-      label: 'Views',
-      plants: 'Plants',
-      today: 'Today',
-      calendar: 'Calendar',
-    },
-    viewTabs: {
+    tabs: {
       label: 'Views',
       plants: 'All plants',
       today: 'To water today',
       calendar: 'Calendar',
     },
-    toWater_one: ', {{count}} plant to water',
-    toWater_other: ', {{count}} plants to water',
+    shortTabs: {
+      plants: 'Plants',
+      today: 'Today',
+      calendar: 'Calendar',
+    },
+    toWater_one: '{{count}} plant to water',
+    toWater_other: '{{count}} plants to water',
   },
   common: {
     plantsLoadFailed: "Can't load the plants.",
@@ -57,9 +56,6 @@ export default {
       lastWatered: 'Last watered',
       nextWatering: 'Next watering',
       loadFailed: "Can't load this plant.",
-    },
-    undoNotice: {
-      undo: 'Undo',
     },
   },
   allPlants: {

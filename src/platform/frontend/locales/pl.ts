@@ -8,6 +8,7 @@ const pl = {
     actions: {
       tryAgain: 'Spróbuj ponownie',
       backToDex: 'Wróć do Dexu',
+      choosePartner: 'Wybierz partnera',
     },
   },
   components: {
@@ -33,6 +34,9 @@ const pl = {
       badge_few: '{{count}} czekają',
       badge_many: '{{count}} czeka',
       badge_other: '{{count}} czeka',
+    },
+    undoNotice: {
+      undo: 'Cofnij',
     },
   },
   login: {
@@ -64,13 +68,31 @@ const pl = {
       evening: 'Dobry wieczór, {{username}}! Czego dziś potrzebujesz?',
       night: 'Jeszcze nie śpisz, {{username}}? Czego potrzebujesz?',
     },
-    signOut: 'Wyloguj się',
     search: {
       label: 'Znajdź kafelek',
       placeholder: 'Szukaj w Dexie...',
     },
     allEntries: 'Wszystkie wpisy',
     results: 'Wyniki',
+    profileButton: {
+      label: 'Twoje konto',
+    },
+    profileMenu: {
+      signOut: 'Wyloguj się',
+      signOutFailed: 'Nie udało się wylogować. Spróbuj ponownie.',
+    },
+    partnerPicker: {
+      label: 'Partnerzy',
+      noPartner: 'Bez partnera',
+      loadFailed: 'Nie udało się wczytać partnerów.',
+      saveFailed: 'Nie udało się zapisać partnera. Spróbuj ponownie.',
+    },
+    partnerChoice: {
+      label: 'Partner {{slot}}',
+    },
+    noPartnerArt: {
+      message: 'Brak grafik partnerów.',
+    },
     tileList: {
       loadFailed: 'Nie udało się wczytać kafelków.',
       empty: 'Twój Dex jest pusty.',
@@ -134,6 +156,7 @@ const pl = {
         work: 'Praca',
         star: 'Gwiazdka',
         plant: 'Roślina',
+        weight: 'Ciężarek',
       },
     },
   },

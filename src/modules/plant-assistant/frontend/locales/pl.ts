@@ -8,22 +8,21 @@ export default {
   },
   layout: {
     title: 'Zielony Asystent',
-    tabBar: {
-      label: 'Widoki',
-      plants: 'Rośliny',
-      today: 'Dziś',
-      calendar: 'Kalendarz',
-    },
-    viewTabs: {
+    tabs: {
       label: 'Widoki',
       plants: 'Wszystkie rośliny',
       today: 'Do podlania dziś',
       calendar: 'Kalendarz',
     },
-    toWater_one: ', {{count}} roślina do podlania',
-    toWater_few: ', {{count}} rośliny do podlania',
-    toWater_many: ', {{count}} roślin do podlania',
-    toWater_other: ', {{count}} rośliny do podlania',
+    shortTabs: {
+      plants: 'Rośliny',
+      today: 'Dziś',
+      calendar: 'Kalendarz',
+    },
+    toWater_one: '{{count}} roślina do podlania',
+    toWater_few: '{{count}} rośliny do podlania',
+    toWater_many: '{{count}} roślin do podlania',
+    toWater_other: '{{count}} rośliny do podlania',
   },
   common: {
     plantsLoadFailed: 'Nie udało się wczytać roślin.',
@@ -68,9 +67,6 @@ export default {
       lastWatered: 'Ostatnie podlewanie',
       nextWatering: 'Następne podlewanie',
       loadFailed: 'Nie udało się wczytać tej rośliny.',
-    },
-    undoNotice: {
-      undo: 'Cofnij',
     },
   },
   allPlants: {

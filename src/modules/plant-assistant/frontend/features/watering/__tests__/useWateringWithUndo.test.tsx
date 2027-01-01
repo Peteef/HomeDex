@@ -1,7 +1,8 @@
 import { fakeApi, ok, status, withProviders } from '#platform/frontend/testing';
+import type { FakeResponse } from '#platform/frontend/testing';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { PlantSummary } from '../../plants/index.ts';
 import { useWateringWithUndo } from '../index.ts';
 
@@ -78,6 +79,69 @@ describe('useWateringWithUndo', () => {
     });
 
     expect(api.callsTo(UNDO_FERN)[0]?.body).toEqual({ previous: PREVIOUS });
+  });
+
+  it('should be undoing when the undo has no answer yet', async () => {
+    // Given
+    const { result } = renderWatering({
+      [WATER_FERN]: WATERED,
+      [UNDO_FERN]: () => new Promise<FakeResponse>(() => undefined),
+    });
+
+    await act(() => result.current.water(FERN));
+    expect(result.current.undoing).toBe(false);
+
+    // When
+    act(() => {
+      result.current.undo();
+    });
+
+    // Then
+    await waitFor(() => {
+      expect(result.current.undoing).toBe(true);
+    });
+  });
+
+  it('should keep the notice when it is paused and hide it 6 seconds after it resumes', () => {
+    // Given
+    vi.useFakeTimers();
+    const { result } = renderWatering({});
+
+    act(() => {
+      result.current.showAlreadyDone(FERN);
+    });
+
+    // When
+    act(() => {
+      result.current.pause();
+    });
+
+    act(() => {
+      vi.advanceTimersByTime(10_000);
+    });
+
+    // Then
+    expect(result.current.message).toBe("Someone already took care of Bulbasaur's fern.");
+
+    // When
+    act(() => {
+      result.current.resume();
+    });
+
+    act(() => {
+      vi.advanceTimersByTime(5_999);
+    });
+
+    // Then
+    expect(result.current.message).toBe("Someone already took care of Bulbasaur's fern.");
+
+    // When
+    act(() => {
+      vi.advanceTimersByTime(1);
+    });
+
+    // Then
+    expect(result.current.message).toBeNull();
   });
 
   it('should say so when someone else watered the plant first', async () => {
