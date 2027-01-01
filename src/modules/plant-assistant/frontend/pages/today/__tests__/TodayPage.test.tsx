@@ -1,7 +1,7 @@
 import { fakeApi, ok, status, withProviders } from '#platform/frontend/testing';
 import type { FakeResponse } from '#platform/frontend/testing';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import type { PlantDetails, PlantSummary } from '../../../features/plants/index.ts';
 import { TodayPage } from '../TodayPage.tsx';
 
@@ -149,6 +149,53 @@ describe('TodayPage', () => {
 
     expect(api.callsTo(UNDO_FERN)[0]?.body).toEqual({ previous: PREVIOUS });
     expect(notice()).toBeEmptyDOMElement();
+  });
+
+  it('should disable Undo when the undo has no answer yet', async () => {
+    // Given
+    openPage({
+      [PLANTS]: ok({ today: TODAY, plants: [FERN] }),
+      [WATER_FERN]: { status: 201, body: { wateringId: 7, previous: PREVIOUS } },
+      [UNDO_FERN]: () => new Promise<FakeResponse>(() => undefined),
+    });
+
+    fireEvent.click(await screen.findByRole('button', { name: "Watered: Bulbasaur's fern" }));
+
+    // When
+    fireEvent.click(await screen.findByRole('button', { name: 'Undo' }));
+
+    // Then
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Undo' })).toBeDisabled();
+    });
+  });
+
+  it('should keep the notice when the pointer is on it and hide it 6 seconds after it leaves', async () => {
+    // Given
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+
+    openPage({
+      [PLANTS]: ok({ today: TODAY, plants: [FERN] }),
+      [WATER_FERN]: { status: 201, body: { wateringId: 7, previous: PREVIOUS } },
+    });
+
+    fireEvent.click(await screen.findByRole('button', { name: "Watered: Bulbasaur's fern" }));
+
+    const undo = await screen.findByRole('button', { name: 'Undo' });
+
+    // When
+    fireEvent.pointerEnter(undo);
+    await act(() => vi.advanceTimersByTimeAsync(10_000));
+
+    // Then
+    expect(screen.getByText("Bulbasaur's fern watered.")).toBeInTheDocument();
+
+    // When
+    fireEvent.pointerLeave(undo);
+    await act(() => vi.advanceTimersByTimeAsync(6_000));
+
+    // Then
+    expect(screen.queryByText("Bulbasaur's fern watered.")).not.toBeInTheDocument();
   });
 
   it('should refresh and say so when someone else watered the plant first', async () => {

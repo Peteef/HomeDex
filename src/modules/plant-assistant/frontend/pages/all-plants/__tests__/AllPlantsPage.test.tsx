@@ -291,6 +291,55 @@ describe('AllPlantsPage', () => {
       expect(api.callsTo(UNDO_FERN)[0]?.body).toEqual({ previous: PREVIOUS });
     });
 
+    it('should disable Undo when the undo has no answer yet', async () => {
+      // Given
+      openPage([FERN], {
+        [FERN_PATH]: ok({ today: TODAY, plant: FERN_DETAILS }),
+        [WATER_FERN]: { status: 201, body: { wateringId: 7, previous: PREVIOUS } },
+        [UNDO_FERN]: () => new Promise<FakeResponse>(() => undefined),
+      });
+
+      const details = await openDetails();
+      fireEvent.click(within(details).getByRole('button', { name: "Watered: Bulbasaur's fern" }));
+
+      // When
+      fireEvent.click(await screen.findByRole('button', { name: 'Undo' }));
+
+      // Then
+      await waitFor(() => {
+        expect(screen.getByRole('button', { name: 'Undo' })).toBeDisabled();
+      });
+    });
+
+    it('should keep the notice when the pointer is on it and hide it 6 seconds after it leaves', async () => {
+      // Given
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+
+      openPage([FERN], {
+        [FERN_PATH]: ok({ today: TODAY, plant: FERN_DETAILS }),
+        [WATER_FERN]: { status: 201, body: { wateringId: 7, previous: PREVIOUS } },
+      });
+
+      const details = await openDetails();
+      fireEvent.click(within(details).getByRole('button', { name: "Watered: Bulbasaur's fern" }));
+
+      const undo = await screen.findByRole('button', { name: 'Undo' });
+
+      // When
+      fireEvent.pointerEnter(undo);
+      await act(() => vi.advanceTimersByTimeAsync(10_000));
+
+      // Then
+      expect(screen.getByText("Bulbasaur's fern watered.")).toBeInTheDocument();
+
+      // When
+      fireEvent.pointerLeave(undo);
+      await act(() => vi.advanceTimersByTimeAsync(6_000));
+
+      // Then
+      expect(screen.queryByText("Bulbasaur's fern watered.")).not.toBeInTheDocument();
+    });
+
     it('should say so when the plant was already watered today', async () => {
       // Given
       openPage([FERN], {
