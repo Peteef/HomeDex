@@ -14,6 +14,7 @@ export interface EntriesService {
   save(accountId: number, date: string, input: EntryInput): number;
   remove(accountId: number, date: string): void;
   status(accountId: number): EntryStatus;
+  countOnBadge(accountId: number): number;
   accountIdsHavingEntries(): number[];
   storedOf(accountIds: number[]): AccountEntry[];
 }
@@ -60,6 +61,8 @@ export const entriesService = (db: Storage, { today }: EntriesServiceOptions): E
     };
   };
 
+  const countOnBadge = (accountId: number): number => (status(accountId).reminderDue ? 1 : 0);
+
   const accountIdsHavingEntries = (): number[] => entries.accountIdsHavingEntries();
 
   const storedOf = (accountIds: number[]): AccountEntry[] => entries.listOfAccounts(accountIds);
@@ -69,6 +72,7 @@ export const entriesService = (db: Storage, { today }: EntriesServiceOptions): E
     save,
     remove,
     status,
+    countOnBadge,
     accountIdsHavingEntries,
     storedOf,
   };

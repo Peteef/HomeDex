@@ -400,6 +400,34 @@ describe('entriesService', () => {
     });
   });
 
+  describe('countOnBadge', () => {
+    it('should give 0 without entries', () => {
+      // Given
+      const { entries } = newService();
+
+      // When / Then
+      expect(entries.countOnBadge(ALEX)).toBe(0);
+    });
+
+    it('should give 0 when the last entry is 6 days old', () => {
+      // Given
+      const { entries } = newService();
+      entries.save(ALEX, '2026-06-02', { weightKg: 80, note: null });
+
+      // When / Then
+      expect(entries.countOnBadge(ALEX)).toBe(0);
+    });
+
+    it('should give 1 when it is 7 days old', () => {
+      // Given
+      const { entries } = newService();
+      entries.save(ALEX, '2026-06-01', { weightKg: 80, note: null });
+
+      // When / Then
+      expect(entries.countOnBadge(ALEX)).toBe(1);
+    });
+  });
+
   describe('accountIdsHavingEntries', () => {
     it('should list the accounts that have entries', () => {
       // Given
