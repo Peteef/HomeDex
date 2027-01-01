@@ -1,12 +1,10 @@
 import { fakeApi, ok, withProviders } from '#platform/frontend/testing';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
+import i18next from 'i18next';
 import { Route, Routes } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { usePlants } from '../features/plants/index.ts';
 import { ModuleLayout } from '../ModuleLayout.tsx';
-import { stubScreenWidth } from './screenWidth.ts';
-
-const PHONE_WIDTH_REM = 23.4375;
-const DESKTOP_WIDTH_REM = 80;
 
 const plantDueIn = (id: number, daysUntil: number) => ({
   id,
@@ -20,80 +18,163 @@ const plantDueIn = (id: number, daysUntil: number) => ({
   urgency: daysUntil < 0 ? 'overdue' : 'later',
 });
 
+const stubPlantsDueIn = (...days: number[]) =>
+  fakeApi({
+    'GET /api/m/plant-assistant/plants': ok({
+      today: '2026-11-20',
+      plants: days.map((daysUntil, index) => plantDueIn(index + 1, daysUntil)),
+    }),
+  });
+
+const Page = () => {
+  const plants = usePlants();
+
+  return (
+    <>
+      <p>Page content</p>
+      {plants.isSuccess && <p>Plants loaded</p>}
+    </>
+  );
+};
+
 const openLayout = () => {
-  render(
+  const { container } = render(
     withProviders(
       <Routes>
         <Route path="/m/plant-assistant" element={<ModuleLayout />}>
-          <Route index element={<p>Page content</p>} />
+          <Route index element={<Page />} />
         </Route>
       </Routes>,
       { path: '/m/plant-assistant' },
     ),
   );
+
+  return {
+    tabList: within(container).getByRole('navigation'),
+    mobileTabBar: within(document.body)
+      .getAllByRole('navigation')
+      .find((navigation) => !container.contains(navigation)),
+  };
 };
 
+const linkTargets = (navigation: HTMLElement | undefined) =>
+  [...(navigation?.querySelectorAll('a') ?? [])].map((link) => [
+    link.textContent,
+    link.getAttribute('href'),
+  ]);
+
 describe('ModuleLayout', () => {
-  afterEach(() => {
+  afterEach(async () => {
     vi.useRealTimers();
+    await i18next.changeLanguage('en');
   });
 
-  it('should show the page under the title and the tab bar on a phone', () => {
-    // Given
-    stubScreenWidth(PHONE_WIDTH_REM);
+  it('should show the page under the title and the tabs', () => {
+    // When
+    const { tabList } = openLayout();
 
+    // Then
+    const title = screen.getByRole('heading', { level: 1, name: 'Plant Assistant' });
+    const page = screen.getByText('Page content');
+    expect(title.compareDocumentPosition(tabList)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(tabList.compareDocumentPosition(page)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
+  it.each([
+    {
+      language: 'en',
+      label: 'Views',
+      names: ['All plants', 'To water today', 'Calendar'],
+      shortNames: ['Plants', 'Today', 'Calendar'],
+    },
+    {
+      language: 'pl',
+      label: 'Widoki',
+      names: ['Wszystkie rośliny', 'Do podlania dziś', 'Kalendarz'],
+      shortNames: ['Rośliny', 'Dziś', 'Kalendarz'],
+    },
+  ])(
+    'should show the three tabs when the language is $language',
+    async ({ language, label, names, shortNames }) => {
+      // Given
+      await i18next.changeLanguage(language);
+
+      // When
+      const { tabList, mobileTabBar } = openLayout();
+
+      // Then
+      const paths = [
+        '/m/plant-assistant',
+        '/m/plant-assistant/today',
+        '/m/plant-assistant/calendar',
+      ];
+
+      expect(tabList).toHaveAccessibleName(label);
+      expect(mobileTabBar).toHaveAccessibleName(label);
+      expect(linkTargets(tabList)).toEqual(names.map((name, index) => [name, paths[index]]));
+
+      expect(linkTargets(mobileTabBar)).toEqual(
+        shortNames.map((name, index) => [name, paths[index]]),
+      );
+    },
+  );
+
+  it('should show the tab icons in the mobile tab bar', () => {
     // When
     openLayout();
 
     // Then
-    expect(screen.getByRole('heading', { level: 1, name: 'Plant Assistant' })).toBeInTheDocument();
-    expect(screen.getByText('Page content')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Plants' })).toHaveAttribute('aria-current', 'page');
-    expect(screen.queryByRole('link', { name: 'All plants' })).toBeNull();
+    const iconOf = (name: string) => screen.getByRole('link', { name }).querySelector('svg');
+    expect(iconOf('Plants')).toHaveClass('lucide-sprout');
+    expect(iconOf('Today')).toHaveClass('lucide-droplets');
+
+    const [, calendar] = screen.getAllByRole('link', { name: 'Calendar' });
+    expect(calendar?.querySelector('svg')).toHaveClass('lucide-calendar-days');
   });
 
-  it('should show the view tabs above the page on desktop', () => {
+  it.each([
+    {
+      language: 'en',
+      name: 'To water today, 2 plants to water',
+      shortName: 'Today, 2 plants to water',
+    },
+    {
+      language: 'pl',
+      name: 'Do podlania dziś, 2 rośliny do podlania',
+      shortName: 'Dziś, 2 rośliny do podlania',
+    },
+  ])(
+    'should show the due count on Today when another tab is open and the language is $language',
+    async ({ language, name, shortName }) => {
+      // Given
+      await i18next.changeLanguage(language);
+      stubPlantsDueIn(-2, 0, 4);
+
+      // When
+      openLayout();
+
+      // Then
+      expect(await screen.findByRole('link', { name })).toHaveTextContent('2');
+      expect(screen.getByRole('link', { name: shortName })).toHaveTextContent('2');
+    },
+  );
+
+  it('should show no count when no plant is due', async () => {
     // Given
-    stubScreenWidth(DESKTOP_WIDTH_REM);
+    stubPlantsDueIn(1, 4);
 
     // When
-    openLayout();
+    const { tabList, mobileTabBar } = openLayout();
+    await screen.findByText('Plants loaded');
 
     // Then
-    expect(screen.getByText('Page content')).toBeInTheDocument();
-
-    expect(screen.getByRole('link', { name: 'All plants' })).toHaveAttribute(
-      'aria-current',
-      'page',
-    );
-
-    expect(screen.queryByRole('link', { name: 'Plants' })).toBeNull();
-  });
-
-  it('should count the plants due on the Today tab', async () => {
-    // Given
-    stubScreenWidth(PHONE_WIDTH_REM);
-
-    fakeApi({
-      'GET /api/m/plant-assistant/plants': ok({
-        today: '2026-11-20',
-        plants: [plantDueIn(1, -2), plantDueIn(2, 0), plantDueIn(3, 4)],
-      }),
-    });
-
-    // When
-    openLayout();
-
-    // Then
-    expect(
-      await screen.findByRole('link', { name: 'Today, 2 plants to water' }),
-    ).toBeInTheDocument();
+    expect(tabList).toHaveTextContent(/^All plantsTo water todayCalendar$/);
+    expect(mobileTabBar).toHaveTextContent(/^PlantsTodayCalendar$/);
   });
 
   it('should remove the expired drafts when the module opens', () => {
     // Given
     vi.useFakeTimers({ now: Date.UTC(2026, 10, 20, 12, 5, 0), toFake: ['Date'] });
-    stubScreenWidth(PHONE_WIDTH_REM);
 
     sessionStorage.setItem(
       'plant-assistant.add-plant-draft',

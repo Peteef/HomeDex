@@ -3,7 +3,13 @@ import { expect, test } from '@playwright/test';
 import type { Page, TestInfo } from '@playwright/test';
 import { definedProps } from '../src/platform/shared/objects/definedProps.ts';
 import { E2E_SECOND_USER, PROJECTS } from './fixtures.ts';
-import { PLANT_ASSISTANT_PATH, SAMPLE_PLANTS, stubCalendar, stubPlants } from './plantAssistant.ts';
+import {
+  PLANT_ASSISTANT_PATH,
+  SAMPLE_PLANTS,
+  stubCalendar,
+  stubPlants,
+  stubWatering,
+} from './plantAssistant.ts';
 import { E2E_GREETING, fixClock, LATE_EVENING, MORNING, signIn } from './session.ts';
 
 const isPhone = (testInfo: TestInfo): boolean => testInfo.project.use.isMobile === true;
@@ -13,6 +19,7 @@ const FILTER_PROJECTS: string[] = [PROJECTS.iphone13Mini, PROJECTS.desktopSafari
 const LONG_AGO = '2025-01-01';
 const DAY_MS = 86_400_000;
 const MIN_TOUCH_TARGET = 44;
+const NOTICE_TO_TAB_BAR_GAP = 24;
 const PLANTS_API = '/api/m/plant-assistant/plants';
 const DESKTOP_SCREEN = { width: 1440, height: 800 };
 const LARGE_SCREEN = { width: 1920, height: 1080 };
@@ -182,6 +189,26 @@ test.describe('plant assistant', () => {
     expect(footer).not.toBeNull();
     expect(bar).not.toBeNull();
     expect((footer?.y ?? 0) + (footer?.height ?? 0)).toBeLessThanOrEqual(bar?.y ?? 0);
+  });
+
+  test('should show the undo notice above the tab bar on a phone', async ({ page }, testInfo) => {
+    test.skip(!isPhone(testInfo), 'Desktops have no tab bar');
+
+    // Given
+    await stubPlants(page, SAMPLE_PLANTS);
+    await stubWatering(page);
+    await page.goto(`${PLANT_ASSISTANT_PATH}/today`);
+
+    // When
+    await page.getByRole('button', { name: "Watered: Bulbasaur's fern" }).click();
+
+    // Then
+    const message = page.getByText("Bulbasaur's fern watered.");
+    await expect(message).toBeVisible();
+    const notice = await message.locator('..').boundingBox();
+    const bar = await tabBar(page).boundingBox();
+    const noticeBottom = (notice?.y ?? 0) + (notice?.height ?? 0);
+    expect((bar?.y ?? 0) - noticeBottom).toBeCloseTo(NOTICE_TO_TAB_BAR_GAP, 0);
   });
 
   test('should switch views with the tabs on desktop', async ({ page }, testInfo) => {
