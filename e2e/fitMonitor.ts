@@ -7,6 +7,8 @@ export const FIT_MONITOR_ENTRIES_PATH = `${FIT_MONITOR_PATH}/entries`;
 const API_PATH = '/api/m/fit-monitor';
 const TODAY = '2026-12-08';
 const OTHER_USER_ID = 2;
+const LATE_LAST_ENTRY_ON = '2026-11-30';
+const DAYS_SINCE_LATE_ENTRY = 8;
 
 export const SAMPLE_USERS = [
   { id: 1, username: E2E_USER.username, isYou: true, colour: 1, partnerSlot: null },
@@ -186,9 +188,6 @@ const CHART_USERS = [
   },
 ];
 
-const LATE_LAST_ENTRY_ON = '2026-11-30';
-const DAYS_SINCE_LATE_ENTRY = 8;
-
 const LATE_CHART_USER = {
   ...chartUser(3, [
     ['2026-11-20', 70.4, null],
@@ -233,6 +232,19 @@ const routeChart = async (page: Page, chartFor: (period: string) => object): Pro
     const period = new URL(route.request().url()).searchParams.get('period') ?? '';
     return route.fulfill({ json: chartFor(period) });
   });
+};
+
+export const stubDueReminder = async (page: Page): Promise<void> => {
+  await page.route(`**${API_PATH}/status`, (route: Route) =>
+    route.fulfill({
+      json: {
+        today: TODAY,
+        lastEntryOn: LATE_LAST_ENTRY_ON,
+        daysSinceLastEntry: DAYS_SINCE_LATE_ENTRY,
+        reminderDue: true,
+      },
+    }),
+  );
 };
 
 export const stubChart = (page: Page): Promise<void> => routeChart(page, chartOf(CHART_USERS));
@@ -310,4 +322,17 @@ export const saveEntry = async (page: Page, date: string, weightKg: number): Pro
 
 export const deleteEntry = async (page: Page, date: string): Promise<void> => {
   await page.request.delete(`${API_PATH}/entries/${date}`, { data: {} });
+};
+
+const daysBefore = (date: string, days: number): string => {
+  const day = new Date(date);
+  day.setUTCDate(day.getUTCDate() - days);
+  return day.toISOString().slice(0, 'YYYY-MM-DD'.length);
+};
+
+export const makeLateToWeighIn = async (page: Page): Promise<void> => {
+  const response = await page.request.get(`${API_PATH}/status`);
+  const { today } = (await response.json()) as { today: string };
+  await deleteEntry(page, today);
+  await saveEntry(page, daysBefore(today, DAYS_SINCE_LATE_ENTRY), 80);
 };
