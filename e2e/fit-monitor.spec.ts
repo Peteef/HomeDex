@@ -2,17 +2,19 @@ import fs from 'node:fs/promises';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import type { Locator, Page, TestInfo } from '@playwright/test';
-import { E2E_SECOND_USER, E2E_USER, PROJECTS } from './fixtures.ts';
+import { E2E_LATE_USERS, E2E_SECOND_USER, E2E_USER, PROJECTS } from './fixtures.ts';
 import {
   deleteEntry,
   FIT_MONITOR_ENTRIES_PATH,
   FIT_MONITOR_PATH,
   entryOnlyThisTestWrites,
+  makeLateToWeighIn,
   PARTNER_SLOTS_ON_CHART,
   saveEntry,
   stubChart,
   stubChartForCards,
   stubChartWithPartners,
+  stubDueReminder,
   stubEntries,
   stubOneUserChart,
 } from './fitMonitor.ts';
@@ -1596,4 +1598,147 @@ test.describe('fit monitor partners', () => {
       });
     });
   }
+});
+
+const reminderMessage = (page: Page) => page.getByText('Your last weight is 8 days old.');
+
+const reminderNote = (page: Page) =>
+  page
+    .locator('div')
+    .filter({ has: reminderMessage(page) })
+    .last();
+
+const homeTile = (page: Page) => page.getByRole('link', { name: /^No\. \d+ Fit Monitor/ });
+
+const lateUserOf = (testInfo: TestInfo) => {
+  const user = E2E_LATE_USERS[testInfo.project.name];
+
+  if (user === undefined) {
+    throw new Error(`No late user for the project ${testInfo.project.name}`);
+  }
+
+  return user;
+};
+
+const openSampleReminder = async (page: Page, path: string): Promise<void> => {
+  await stubEntries(page);
+  await stubChart(page);
+  await stubDueReminder(page);
+  await page.goto(path);
+  await expect(reminderMessage(page)).toBeVisible();
+};
+
+test.describe('fit monitor reminder', () => {
+  test.beforeEach(async ({ page }) => {
+    await fixClock(page);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+  });
+
+  for (const [view, path] of [
+    ['Chart', FIT_MONITOR_PATH],
+    ['Entries', FIT_MONITOR_ENTRIES_PATH],
+  ] as const) {
+    test(`should make every control at least 44 pt large on ${view} with the note`, async ({
+      page,
+    }) => {
+      // Given
+      await signIn(page);
+
+      // When
+      await openSampleReminder(page, path);
+
+      // Then
+      expect(await smallControls(page)).toEqual([]);
+    });
+
+    for (const [time, at] of [
+      ['day', MORNING],
+      ['night', LATE_EVENING],
+    ] as const) {
+      test(`should have no accessibility or colour contrast violations on ${view} with the note by ${time}`, async ({
+        page,
+      }, testInfo) => {
+        // Given
+        await fixClock(page, at);
+        await signIn(page);
+        await openSampleReminder(page, path);
+
+        // When
+        const results = await new AxeBuilder({ page }).analyze();
+
+        // Then
+        expect(results.violations).toEqual([]);
+
+        await testInfo.attach(`fit monitor reminder on ${view} by ${time}.png`, {
+          body: await page.screenshot(),
+          contentType: 'image/png',
+        });
+      });
+    }
+  }
+
+  test.describe('against the real API', () => {
+    test.describe.configure({ mode: 'serial' });
+
+    test('should remind a late user until they add a weight', async ({ page }, testInfo) => {
+      skipUnlessRealApiProject(testInfo);
+
+      // Given
+      await signIn(page, lateUserOf(testInfo));
+      await makeLateToWeighIn(page);
+
+      // When
+      await page.goto('/');
+
+      // Then
+      await expect(homeTile(page)).toContainText('1 waiting');
+
+      // When
+      await homeTile(page).click();
+
+      // Then
+      await expect(reminderMessage(page)).toBeVisible();
+      await tab(page, 'Entries').click();
+      await expect(viewHeading(page)).toHaveText(['Entries']);
+      await expect(reminderMessage(page)).toBeVisible();
+
+      // When
+      await reminderNote(page).getByRole('button', { name: ADD_WEIGHT }).click();
+      const dialog = addDialog(page);
+      await dialog.getByRole('textbox', { name: 'Weight' }).fill('79.5');
+      await dialog.getByRole('button', { name: 'Save' }).click();
+
+      // Then
+      await expect(dialog).toBeHidden();
+      await expect(reminderMessage(page)).toHaveCount(0);
+      await page.getByRole('link', { name: 'Back to the Dex' }).click();
+      await expect(homeTile(page)).toBeVisible();
+      await expect(homeTile(page)).not.toContainText('waiting');
+    });
+
+    test('should not remind another user while one is late', async ({ page }, testInfo) => {
+      skipUnlessRealApiProject(testInfo);
+
+      // Given
+      await signIn(page, lateUserOf(testInfo));
+      await makeLateToWeighIn(page);
+      await page.context().clearCookies();
+      await signIn(page, E2E_SECOND_USER);
+
+      // When
+      await page.goto('/');
+
+      // Then
+      await expect(homeTile(page)).toBeVisible();
+      await expect(homeTile(page)).not.toContainText('waiting');
+
+      for (const path of [FIT_MONITOR_PATH, FIT_MONITOR_ENTRIES_PATH]) {
+        const statusLoaded = page.waitForResponse('**/api/m/fit-monitor/status');
+        await page.goto(path);
+        await statusLoaded;
+        await expect(page.getByRole('button', { name: ADD_WEIGHT }).first()).toBeVisible();
+        await expect(page.getByText(/^Your last weight is/)).toHaveCount(0);
+      }
+    });
+  });
 });

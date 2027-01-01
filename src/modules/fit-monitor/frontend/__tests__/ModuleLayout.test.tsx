@@ -2,6 +2,7 @@ import { fakeApi, ok, status, withProviders } from '#platform/frontend/testing';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { Route, Routes } from 'react-router';
 import { describe, expect, it } from 'vitest';
+import type { StatusAnswer } from '../../shared/api.ts';
 import { useOpenAddWeight } from '../features/add-weight/index.ts';
 import { ModuleLayout } from '../ModuleLayout.tsx';
 import { ALEX, NEWEST, ROUTES, STATUS, TODAY } from '../../shared/__tests__/fixtures.ts';
@@ -22,6 +23,13 @@ const Page = () => {
 const loadedRoutes = {
   [ROUTES.status]: ok(STATUS),
   [ROUTES.ownEntries]: ok({ today: TODAY, user: ALEX, entries: [NEWEST] }),
+};
+
+const LATE_STATUS: StatusAnswer = {
+  today: TODAY,
+  lastEntryOn: '2026-11-29',
+  daysSinceLastEntry: 9,
+  reminderDue: true,
 };
 
 const openLayout = (routes: Parameters<typeof fakeApi>[0] = {}) => {
@@ -99,6 +107,44 @@ describe('ModuleLayout', () => {
     const tabList = within(container).getByRole('navigation', { name: 'Views' });
     const page = screen.getByText('Page content');
     expect(tabList.compareDocumentPosition(page)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
+  it('should show the note when the reminder is due', async () => {
+    // When
+    const { container } = openLayout({ [ROUTES.status]: ok(LATE_STATUS) });
+
+    // Then
+    const note = await screen.findByText('Your last weight is 9 days old.');
+    const tabList = within(container).getByRole('navigation', { name: 'Views' });
+    const page = screen.getByText('Page content');
+    expect(tabList.compareDocumentPosition(note)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(note.compareDocumentPosition(page)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
+  it('should hide it when it is not', async () => {
+    // Given
+    openLayout();
+
+    // When
+    openDialog();
+
+    // Then
+    await waitFor(() => {
+      expect(screen.getByLabelText('Date')).toHaveValue('2026-12-08');
+    });
+
+    expect(screen.queryByText(/^Your last weight is/)).not.toBeInTheDocument();
+  });
+
+  it('should open the add dialog from the note', async () => {
+    // Given
+    openLayout({ [ROUTES.status]: ok(LATE_STATUS) });
+
+    // When
+    fireEvent.click(await screen.findByRole('button', { name: 'Add weight' }));
+
+    // Then
+    expect(screen.getByRole('dialog', { name: 'Add weight' })).toBeInTheDocument();
   });
 
   it('should open the add weight dialog on today for a page', async () => {

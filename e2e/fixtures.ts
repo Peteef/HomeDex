@@ -9,3 +9,10 @@ export const PROJECTS = {
   desktopChrome: 'desktop-chrome',
   desktopSafari: 'desktop-safari',
 } as const;
+
+// Each of these projects needs a late user of its own: they run at the same time, and a new weight
+// ends the user's reminder in all of them.
+export const E2E_LATE_USERS: Record<string, { username: string; password: string }> = {
+  [PROJECTS.iphone13Mini]: { username: 'Nora', password: 'fake-e2e-password' },
+  [PROJECTS.desktopChrome]: { username: 'Owen', password: 'fake-e2e-password' },
+};

@@ -38,6 +38,12 @@ export default {
     noWeightsYet: {
       message: 'Nie ma jeszcze żadnej wagi. Dodaj pierwszą.',
     },
+    reminderNote: {
+      message_one: 'Twoja ostatnia waga ma {{count}} dzień.',
+      message_few: 'Twoja ostatnia waga ma {{count}} dni.',
+      message_many: 'Twoja ostatnia waga ma {{count}} dni.',
+      message_other: 'Twoja ostatnia waga ma {{count}} dnia.',
+    },
   },
   layout: {
     title: 'Fit Monitor',

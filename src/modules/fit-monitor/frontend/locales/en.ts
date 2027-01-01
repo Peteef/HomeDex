@@ -35,6 +35,10 @@ export default {
     noWeightsYet: {
       message: 'No weights yet. Add your first one.',
     },
+    reminderNote: {
+      message_one: 'Your last weight is {{count}} day old.',
+      message_other: 'Your last weight is {{count}} days old.',
+    },
   },
   layout: {
     title: 'Fit Monitor',
