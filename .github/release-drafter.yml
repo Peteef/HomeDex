@@ -4,7 +4,7 @@
 # The format is described in docs/releases.md.
 name-template: 'v$RESOLVED_VERSION'
 tag-template: 'v$RESOLVED_VERSION'
-change-template: '- $TITLE (#$NUMBER)'
+change-template: '- $CHANGE_TITLE ($CHANGE_REFERENCE)'
 change-title-escapes: '\<*_&'
 no-changes-template: '- No pull requests'
 # The blank lines before $CHANGES separate it from the Release notes, which the release job passes as

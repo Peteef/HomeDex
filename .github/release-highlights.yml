@@ -2,7 +2,7 @@
 # minor and major pull request's description, which explains the change to the people using HomeDex.
 template: |
   $CHANGES
-change-template: "$BODY\n"
+change-template: "$CHANGE_BODY\n"
 no-changes-template: ''
 
 replacers:
