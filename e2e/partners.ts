@@ -11,7 +11,7 @@ interface AccountsBody {
   accounts: { username: string; partnerSlot: number | null }[];
 }
 
-const generatedSprite = async (page: Page): Promise<Buffer> => {
+export const generatedSprite = async (page: Page): Promise<Buffer> => {
   const dataUrl = await page.evaluate((size) => {
     const canvas = document.createElement('canvas');
     canvas.width = size;

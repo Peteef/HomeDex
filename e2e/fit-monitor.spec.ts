@@ -16,7 +16,10 @@ import {
   stubChartWithPartners,
   stubDueReminder,
   stubEntries,
+  stubMissingPlaceArt,
+  stubNoWeights,
   stubOneUserChart,
+  stubPlaceArt,
 } from './fitMonitor.ts';
 import { stubPartnerArt } from './partners.ts';
 import { E2E_GREETING, fixClock, LATE_EVENING, MORNING, signIn } from './session.ts';
@@ -1741,4 +1744,280 @@ test.describe('fit monitor reminder', () => {
       }
     });
   });
+});
+
+const TITLE_ART = 'place-title.webp';
+const EMPTY_ART = 'place-empty.webp';
+const REMINDER_ART = 'place-reminder.webp';
+
+const NO_WEIGHTS_YET = 'No weights yet. Add your first one.';
+const NO_WEIGHTS_IN_PERIOD = 'No weights in this period.';
+const EMPTY_ART_SIZE = 96;
+const GAP_UNDER_EMPTY_ART = 12;
+
+const placeArt = (page: Page, file: string) => page.locator(`img[src$="/${file}"]`);
+const allPlaceArt = (page: Page) => page.locator('img[src*="/place-"]');
+
+const openEmptyPeriod = async (page: Page): Promise<void> => {
+  await openSampleChart(page);
+  await periodButton(page, '1M').click();
+  await expect(page.getByText(NO_WEIGHTS_IN_PERIOD, { exact: true })).toBeVisible();
+};
+
+const openWithoutWeights = async (page: Page, path: string): Promise<void> => {
+  await stubEntries(page);
+  await stubNoWeights(page);
+  await page.goto(path);
+  await expect(page.getByText(NO_WEIGHTS_YET)).toBeVisible();
+};
+
+const EMPTY_STATES = [
+  {
+    state: 'an empty Chart',
+    message: NO_WEIGHTS_YET,
+    open: (page: Page) => openWithoutWeights(page, FIT_MONITOR_PATH),
+  },
+  {
+    state: 'empty Entries',
+    message: NO_WEIGHTS_YET,
+    open: (page: Page) => openWithoutWeights(page, FIT_MONITOR_ENTRIES_PATH),
+  },
+  { state: 'an empty period', message: NO_WEIGHTS_IN_PERIOD, open: openEmptyPeriod },
+];
+
+const REMINDER_STATES = [
+  {
+    state: 'Chart with the note',
+    open: (page: Page) => openSampleReminder(page, FIT_MONITOR_PATH),
+  },
+  {
+    state: 'Entries with the note',
+    open: (page: Page) => openSampleReminder(page, FIT_MONITOR_ENTRIES_PATH),
+  },
+];
+
+const coveredByArt = (page: Page) =>
+  allPlaceArt(page).evaluateAll((images) => {
+    const overlap = (one: DOMRect, other: DOMRect): boolean =>
+      Math.min(one.right, other.right) - Math.max(one.left, other.left) > 0.5 &&
+      Math.min(one.bottom, other.bottom) - Math.max(one.top, other.top) > 0.5;
+
+    const textBoxes = (element: Element) =>
+      [...element.childNodes]
+        .filter((node) => node.nodeType === Node.TEXT_NODE && node.textContent?.trim() !== '')
+        .flatMap((node) => {
+          const range = document.createRange();
+          range.selectNode(node);
+          return [...range.getClientRects()].map((box) => ({
+            name: node.textContent,
+            box,
+          }));
+        });
+
+    const controls = [...document.querySelectorAll('a, button, input, select, textarea')].map(
+      (element) => ({
+        name: element.outerHTML.slice(0, 80),
+        box: element.getBoundingClientRect(),
+      }),
+    );
+
+    const content = [...controls, ...[...document.body.querySelectorAll('*')].flatMap(textBoxes)];
+
+    return images.flatMap((image) =>
+      content
+        .filter(({ box }) => overlap(image.getBoundingClientRect(), box))
+        .map(({ name }) => name),
+    );
+  });
+
+test.describe('fit monitor art', () => {
+  test.beforeEach(async ({ page }) => {
+    await fixClock(page);
+    await signIn(page);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+  });
+
+  test('should show the title art at the right edge on both tabs', async ({ page }) => {
+    // Given
+    await stubPlaceArt(page);
+    await openSampleChart(page);
+
+    for (const view of ['Chart', 'Entries']) {
+      // When
+      await tab(page, view).click();
+      await expect(viewHeading(page)).toHaveText([view]);
+
+      // Then
+      const art = await boxOf(placeArt(page, TITLE_ART));
+      const section = await boxOf(page.getByRole('region', { name: view }));
+      expect(art.x + art.width).toBeCloseTo(section.x + section.width, 0);
+    }
+  });
+
+  test('should centre the title art on the title on a phone', async ({ page }, testInfo) => {
+    test.skip(!isPhone(testInfo), 'Phones only');
+
+    // Given
+    await stubPlaceArt(page);
+
+    // When
+    await openSampleChart(page);
+
+    // Then
+    const art = await boxOf(placeArt(page, TITLE_ART));
+    const heading = await boxOf(title(page));
+    expect(art).toMatchObject({ width: 56, height: 56 });
+    expect(art.y + art.height / 2).toBeCloseTo(heading.y + heading.height / 2, 0);
+  });
+
+  test('should stand the title art on the line of the tabs on desktop', async ({
+    page,
+  }, testInfo) => {
+    test.skip(isPhone(testInfo), 'Desktop only');
+
+    // Given
+    await stubPlaceArt(page);
+
+    // When
+    await openSampleChart(page);
+
+    // Then
+    const art = await boxOf(placeArt(page, TITLE_ART));
+    const tabList = await boxOf(tabs(page));
+    const gapToTheLine = tabList.y + tabList.height - (art.y + art.height);
+    expect(art).toMatchObject({ width: 80, height: 80 });
+    expect(gapToTheLine).toBeGreaterThanOrEqual(0);
+    expect(gapToTheLine).toBeLessThanOrEqual(2);
+  });
+
+  test('should let clicks through the title art', async ({ page }) => {
+    // Given
+    await stubPlaceArt(page);
+    await openSampleChart(page);
+    const art = placeArt(page, TITLE_ART);
+    await expect(art).toBeVisible();
+
+    // When
+    const takesClicks = await art.evaluate((image) => {
+      const { left, top, width, height } = image.getBoundingClientRect();
+      return document.elementFromPoint(left + width / 2, top + height / 2) === image;
+    });
+
+    // Then
+    expect(takesClicks).toBe(false);
+  });
+
+  test('should show the reminder art left of the message on desktop', async ({
+    page,
+  }, testInfo) => {
+    test.skip(isPhone(testInfo), 'Desktop only');
+
+    // Given
+    await stubPlaceArt(page);
+
+    // When
+    await openSampleReminder(page, FIT_MONITOR_PATH);
+
+    // Then
+    const art = await boxOf(placeArt(page, REMINDER_ART));
+    const message = await boxOf(reminderMessage(page));
+    expect(art).toMatchObject({ width: 44, height: 44 });
+    expect(art.x + art.width).toBeLessThanOrEqual(message.x);
+  });
+
+  test('should hide the reminder art on a phone', async ({ page }, testInfo) => {
+    test.skip(!isPhone(testInfo), 'Phones only');
+
+    // Given
+    await stubPlaceArt(page);
+
+    // When
+    await openSampleReminder(page, FIT_MONITOR_PATH);
+
+    // Then
+    await expect(placeArt(page, TITLE_ART)).toBeVisible();
+    await expect(placeArt(page, REMINDER_ART)).toBeHidden();
+  });
+
+  test('should keep the note and the page in place when art shows', async ({ page }) => {
+    // Given
+    await stubMissingPlaceArt(page);
+    await openSampleReminder(page, FIT_MONITOR_PATH);
+    await expect(allPlaceArt(page)).toHaveCount(0);
+    const noteWithoutArt = await boxOf(reminderNote(page));
+    const chartWithoutArt = await boxOf(page.getByRole('region', { name: 'Chart' }));
+
+    // When
+    await stubPlaceArt(page);
+    await openSampleReminder(page, FIT_MONITOR_PATH);
+    await expect(placeArt(page, TITLE_ART)).toBeVisible();
+
+    // Then
+    expect(await boxOf(reminderNote(page))).toEqual(noteWithoutArt);
+    expect(await boxOf(page.getByRole('region', { name: 'Chart' }))).toEqual(chartWithoutArt);
+  });
+
+  for (const { state, message, open } of EMPTY_STATES) {
+    test(`should make room above the message of ${state} only when its art exists`, async ({
+      page,
+    }) => {
+      // Given
+      await stubMissingPlaceArt(page);
+      await open(page);
+      await expect(allPlaceArt(page)).toHaveCount(0);
+      const withoutArt = await boxOf(page.getByText(message, { exact: true }));
+
+      // When
+      await stubPlaceArt(page);
+      await open(page);
+
+      // Then
+      const art = await boxOf(placeArt(page, EMPTY_ART));
+      const withArt = await boxOf(page.getByText(message, { exact: true }));
+      expect(art).toMatchObject({ width: EMPTY_ART_SIZE, height: EMPTY_ART_SIZE });
+      expect(art.x + art.width / 2).toBeCloseTo(withArt.x + withArt.width / 2, 0);
+      expect(withArt.y - (art.y + art.height)).toBeCloseTo(GAP_UNDER_EMPTY_ART, 0);
+      expect(withArt.y - withoutArt.y).toBeCloseTo(EMPTY_ART_SIZE + GAP_UNDER_EMPTY_ART, 0);
+    });
+  }
+
+  for (const { state, open } of [...REMINDER_STATES, ...EMPTY_STATES]) {
+    test(`should cover no text and no control with the art of ${state}`, async ({ page }) => {
+      // Given
+      await stubPlaceArt(page);
+
+      // When
+      await open(page);
+      await expect(placeArt(page, TITLE_ART)).toBeVisible();
+
+      // Then
+      expect(await coveredByArt(page)).toEqual([]);
+    });
+
+    for (const [time, at] of [
+      ['day', MORNING],
+      ['night', LATE_EVENING],
+    ] as const) {
+      test(`should have no accessibility or colour contrast violations with the art of ${state} by ${time}`, async ({
+        page,
+      }, testInfo) => {
+        // Given
+        await fixClock(page, at);
+        await stubPlaceArt(page);
+        await open(page);
+        await expect(placeArt(page, TITLE_ART)).toBeVisible();
+
+        // When
+        const results = await new AxeBuilder({ page }).analyze();
+
+        // Then
+        expect(results.violations).toEqual([]);
+
+        await testInfo.attach(`art of ${state} by ${time}.png`, {
+          body: await page.screenshot({ fullPage: true }),
+          contentType: 'image/png',
+        });
+      });
+    }
+  }
 });

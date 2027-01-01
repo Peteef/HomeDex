@@ -230,6 +230,19 @@ describe('EntriesPage', () => {
     expect(openAddWeight).toHaveBeenCalledOnce();
   });
 
+  it('should show the art of the empty state when you have no entries', async () => {
+    // When
+    renderPage({ [ROUTES.ownEntries]: ok({ today: TODAY, user: ALEX, entries: [] }) });
+
+    // Then
+    const empty = await screen.findByText('No weights yet. Add your first one.');
+
+    expect(empty.parentElement?.querySelector('img')).toHaveAttribute(
+      'src',
+      '/media/modules/fit-monitor/place-empty.webp',
+    );
+  });
+
   it('should say there are no entries when another user has none', async () => {
     // Given
     renderPage({ [ROUTES.robinEntries]: ok({ today: TODAY, user: ROBIN, entries: [] }) });

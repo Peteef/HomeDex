@@ -57,6 +57,14 @@ const openDialog = () => {
   return screen.getByRole('dialog', { name: 'Add weight' });
 };
 
+const TITLE_ART = '/media/modules/fit-monitor/place-title.webp';
+const REMINDER_ART = '/media/modules/fit-monitor/place-reminder.webp';
+
+const imagesIn = (container: HTMLElement) => [...container.querySelectorAll('img')];
+
+const sourcesIn = (container: HTMLElement) =>
+  imagesIn(container).map((image) => image.getAttribute('src'));
+
 const linkTargets = (navigation: HTMLElement) =>
   within(navigation)
     .getAllByRole('link')
@@ -145,6 +153,35 @@ describe('ModuleLayout', () => {
 
     // Then
     expect(screen.getByRole('dialog', { name: 'Add weight' })).toBeInTheDocument();
+  });
+
+  it('should show only the title art when no reminder is due', () => {
+    // When
+    const { container } = openLayout();
+
+    // Then
+    expect(sourcesIn(container)).toEqual([TITLE_ART]);
+  });
+
+  it('should show the reminder art with the note', async () => {
+    // When
+    const { container } = openLayout({ [ROUTES.status]: ok(LATE_STATUS) });
+    await screen.findByText('Your last weight is 9 days old.');
+
+    // Then
+    expect(sourcesIn(container)).toEqual([TITLE_ART, REMINDER_ART]);
+  });
+
+  it('should leave no image when the title art is missing', () => {
+    // Given
+    const { container } = openLayout();
+
+    // When
+    imagesIn(container).forEach((image) => fireEvent.error(image));
+
+    // Then
+    expect(imagesIn(container)).toEqual([]);
+    expect(screen.getByRole('heading', { level: 1, name: 'Fit Monitor' })).toBeInTheDocument();
   });
 
   it('should open the add weight dialog on today for a page', async () => {

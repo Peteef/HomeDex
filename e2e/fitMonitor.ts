@@ -1,5 +1,6 @@
 import type { Page, Route } from '@playwright/test';
 import { E2E_SECOND_USER, E2E_USER, PROJECTS } from './fixtures.ts';
+import { generatedSprite } from './partners.ts';
 
 export const FIT_MONITOR_PATH = '/m/fit-monitor';
 export const FIT_MONITOR_ENTRIES_PATH = `${FIT_MONITOR_PATH}/entries`;
@@ -253,6 +254,28 @@ const CARD_USERS = [...CHART_USERS, LATE_CHART_USER, NEVER_WEIGHED_IN_CHART_USER
 
 export const stubChartForCards = (page: Page): Promise<void> =>
   routeChart(page, chartOf(CARD_USERS));
+
+export const stubNoWeights = async (page: Page): Promise<void> => {
+  await routeChart(page, chartOf([NEVER_WEIGHED_IN_CHART_USER]));
+
+  await page.route(`**${API_PATH}/entries`, (route: Route) =>
+    route.fulfill({ json: { today: TODAY, user: SAMPLE_USERS[0], entries: [] } }),
+  );
+};
+
+const PLACE_ART_FILES = '**/media/modules/fit-monitor/place-*.webp';
+
+export const stubPlaceArt = async (page: Page): Promise<void> => {
+  const art = await generatedSprite(page);
+
+  await page.route(PLACE_ART_FILES, (route: Route) =>
+    route.fulfill({ body: art, contentType: 'image/png' }),
+  );
+};
+
+export const stubMissingPlaceArt = async (page: Page): Promise<void> => {
+  await page.route(PLACE_ART_FILES, (route: Route) => route.fulfill({ status: 404 }));
+};
 
 const CARD_PARTNER_SLOTS: Record<string, number> = { Alex: 3, Sam: 7, Lee: 12 };
 

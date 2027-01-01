@@ -1,11 +1,13 @@
-import { Button, LoadFailed, LoadingStatus } from '#platform/frontend';
+import { Button, LoadFailed, LoadingStatus, moduleArtUrl } from '#platform/frontend';
 import { valueIf } from '#platform/shared';
 import { Download, Plus, Upload } from 'lucide-react';
 import { useState } from 'react';
+import manifest from '../../../manifest.ts';
 import type { Entry } from '../../../shared/api.ts';
 import { NoWeightsYet } from '../../components/no-weights-yet/NoWeightsYet.tsx';
 import { Section } from '../../components/section/Section.tsx';
 import { useOpenAddWeight } from '../../features/add-weight/index.ts';
+import { PLACE_FILES } from '../../features/art/index.ts';
 import { csvFileName, entriesCsv } from '../../features/csv/index.ts';
 import {
   useDeleteEntryWithUndo,
@@ -29,6 +31,8 @@ import { UserPicker } from './components/UserPicker.tsx';
 import { downloadCsv } from './internal/downloadCsv.ts';
 import { useEditEntryForm } from './internal/useEditEntryForm.ts';
 import { useImportDialog } from './internal/useImportDialog.ts';
+
+const EMPTY_ART = moduleArtUrl(manifest.id, PLACE_FILES.empty);
 
 export const EntriesPage = () => {
   const text = useText('entries');
@@ -85,7 +89,7 @@ export const EntriesPage = () => {
 
   const renderOwnEntries = (own: Entry[]) =>
     own.length === 0 ? (
-      <NoWeightsYet onAddWeight={openAddWeight} />
+      <NoWeightsYet artSrc={EMPTY_ART} onAddWeight={openAddWeight} />
     ) : (
       <>
         <div className="lg:hidden">

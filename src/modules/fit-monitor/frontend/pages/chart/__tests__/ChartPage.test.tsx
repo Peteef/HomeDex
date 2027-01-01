@@ -36,6 +36,10 @@ const renderPage = (routes: Parameters<typeof fakeApi>[0] = { [ROUTES.chart3M]: 
   };
 };
 
+const EMPTY_ART = '/media/modules/fit-monitor/place-empty.webp';
+
+const artAbove = (message: HTMLElement) => message.parentElement?.querySelector('img');
+
 const periodButton = (name: string) =>
   within(screen.getByRole('group', { name: 'Period' })).getByRole('button', { name });
 
@@ -254,6 +258,17 @@ describe('ChartPage', () => {
     // Then
     expect(await screen.findByText('No weights in this period.')).toBeInTheDocument();
     expect(screen.queryByRole('list', { name: 'Legend' })).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['nobody has entries', NOBODY_WEIGHED_IN, 'No weights yet. Add your first one.'],
+    ['nobody has entries in the period', NOTHING_IN_PERIOD, 'No weights in this period.'],
+  ])('should show the art of the empty state when %s', async (_, chart, message) => {
+    // When
+    renderPage({ [ROUTES.chart3M]: ok(chart) });
+
+    // Then
+    expect(artAbove(await screen.findByText(message))).toHaveAttribute('src', EMPTY_ART);
   });
 
   it('should open Add weight from the button above the chart', () => {

@@ -3,8 +3,12 @@ import i18next from 'i18next';
 import { describe, expect, it, vi } from 'vitest';
 import { ReminderNote } from '../ReminderNote.tsx';
 
+const ART = '/media/modules/shopping-list/basket.webp';
+
 const renderNote = (daysSinceLastEntry: number, onAddWeight = vi.fn()) =>
-  render(<ReminderNote daysSinceLastEntry={daysSinceLastEntry} onAddWeight={onAddWeight} />);
+  render(
+    <ReminderNote daysSinceLastEntry={daysSinceLastEntry} artSrc={ART} onAddWeight={onAddWeight} />,
+  );
 
 describe('ReminderNote', () => {
   it.each([
@@ -35,6 +39,29 @@ describe('ReminderNote', () => {
     // Then
     expect(screen.getByText(message)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Dodaj wagę' })).toBeInTheDocument();
+  });
+
+  it('should show its art before the message', () => {
+    // When
+    const { container } = renderNote(9);
+
+    // Then
+    const art = container.querySelector('img');
+    const message = screen.getByText('Your last weight is 9 days old.');
+    expect(art).toHaveAttribute('src', ART);
+    expect(art?.compareDocumentPosition(message)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
+  it('should leave no image when its art is missing', () => {
+    // Given
+    const { container } = renderNote(9);
+
+    // When
+    container.querySelectorAll('img').forEach((image) => fireEvent.error(image));
+
+    // Then
+    expect(container.querySelector('img')).toBeNull();
+    expect(screen.getByText('Your last weight is 9 days old.')).toBeInTheDocument();
   });
 
   it('should call back when Add weight is pressed', () => {

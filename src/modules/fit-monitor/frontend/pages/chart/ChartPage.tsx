@@ -1,13 +1,15 @@
-import { Button, LoadFailed, LoadingStatus, partnerArtUrl } from '#platform/frontend';
+import { Button, LoadFailed, LoadingStatus, moduleArtUrl, partnerArtUrl } from '#platform/frontend';
 import { applyIfNotNull, valueIf } from '#platform/shared';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
+import manifest from '../../../manifest.ts';
 import type { ChartAnswer, ShownUser } from '../../../shared/api.ts';
 import { DEFAULT_PERIOD } from '../../../shared/periods.ts';
 import type { Period } from '../../../shared/periods.ts';
 import { NoWeightsYet } from '../../components/no-weights-yet/NoWeightsYet.tsx';
 import { Section } from '../../components/section/Section.tsx';
 import { useOpenAddWeight } from '../../features/add-weight/index.ts';
+import { PLACE_FILES } from '../../features/art/index.ts';
 import { useChart } from '../../features/chart/index.ts';
 import { useText } from '../../locales/index.ts';
 import { ChartLegend } from './components/ChartLegend.tsx';
@@ -19,6 +21,7 @@ import { TrendSwitch } from './components/TrendSwitch.tsx';
 import { WeightChart } from './components/WeightChart.tsx';
 import { hasAnyEntry, hasEntriesInPeriod } from './internal/chartUsers.ts';
 
+const EMPTY_ART = moduleArtUrl(manifest.id, PLACE_FILES.empty);
 const LOADING_NEXT_PERIOD_CLASSES = 'opacity-50';
 
 const partnerArtOf = ({ partnerSlot }: ShownUser): string | null =>
@@ -42,7 +45,7 @@ export const ChartPage = () => {
 
   const renderChartOrEmptyState = (chart: ChartAnswer) => {
     if (!chart.users.some(hasAnyEntry)) {
-      return <NoWeightsYet onAddWeight={openAddWeight} />;
+      return <NoWeightsYet artSrc={EMPTY_ART} onAddWeight={openAddWeight} />;
     }
 
     return (
@@ -55,7 +58,7 @@ export const ChartPage = () => {
 
   const renderChartOrEmptyPeriod = (chart: ChartAnswer) => {
     if (!chart.users.some(hasEntriesInPeriod)) {
-      return <EmptyPeriod />;
+      return <EmptyPeriod artSrc={EMPTY_ART} />;
     }
 
     return (
